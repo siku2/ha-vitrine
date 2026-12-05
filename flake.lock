@@ -1,0 +1,167 @@
+{
+  "nodes": {
+    "cornucopia": {
+      "inputs": {
+        "nixpkgs": [
+          "ephemeris",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1789501636,
+        "narHash": "sha256-UBx4jIMfzabIcR8HMSaKbKGU/ezPidUxI+7dF7U3P6Y=",
+        "owner": "inomotech-foss",
+        "repo": "cornucopia",
+        "rev": "336224d4815abb555987607a940bbd3769f67f89",
+        "type": "github"
+      },
+      "original": {
+        "owner": "inomotech-foss",
+        "ref": "feat/shared-runtime-crate",
+        "repo": "cornucopia",
+        "type": "github"
+      }
+    },
+    "crane": {
+      "locked": {
+        "lastModified": 1793576233,
+        "narHash": "sha256-F53BB9a44pOYWyxQxzBBh7rmZybX29Ah1ETaG5D02JI=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "4866304b6bd1ad48412ad90bcd3b1a6296f3affd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
+    "ephemeris": {
+      "inputs": {
+        "cornucopia": "cornucopia",
+        "crane": "crane",
+        "flake-parts": "flake-parts",
+        "nixpkgs": "nixpkgs",
+        "rust-overlay": "rust-overlay",
+        "treefmt-nix": "treefmt-nix",
+        "vale-ai-tells": "vale-ai-tells"
+      },
+      "locked": {
+        "lastModified": 1796442098,
+        "narHash": "sha256-XTWfPrwrKdRgEh6cEmgD9ZsiDyMqOWjB6WHQT/wiU/U=",
+        "ref": "refs/heads/main",
+        "rev": "990da76648adc8a691f5997a76d581ec9d9c4f81",
+        "revCount": 2023,
+        "type": "git",
+        "url": "https://codeberg.org/inomotech/ephemeris"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://codeberg.org/inomotech/ephemeris"
+      }
+    },
+    "flake-parts": {
+      "inputs": {
+        "nixpkgs-lib": [
+          "ephemeris",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793576659,
+        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1793341285,
+        "narHash": "sha256-Y1CiZ4SoBUjLQyQM/pY+rS2dXD3CHLPstF0lmOc73D4=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "1c89083e451e891152365b799595cf7790a43325",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "ephemeris": "ephemeris"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "ephemeris",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793523538,
+        "narHash": "sha256-vHPjEGxtV+StSLW9DJpa3c3gt0UD0s1q4nC98AZ0N0c=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "c85ccd343087c57da6021cafa1647142ad03e32e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "treefmt-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "ephemeris",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791885023,
+        "narHash": "sha256-C3alQ2MEt0zVrUSho5NUDo3jmhbff72++bfwoqT9Omo=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "0d6d739a833ba9a9c93034862e4a7b061a062a1c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "vale-ai-tells": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791750286,
+        "narHash": "sha256-dupHjRylFhFvUGOCKn1tWJzo8Nbt/4ZENz/4KPcawmM=",
+        "owner": "tbhb",
+        "repo": "vale-ai-tells",
+        "rev": "51f646e366ba7c9dcb078ebeae345b7ff353eb3b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tbhb",
+        "repo": "vale-ai-tells",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

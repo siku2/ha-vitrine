@@ -1,0 +1,23 @@
+{
+  "name": "ha-vitrine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --minify --format=esm --target=es2022 --outfile=dist/ha-vitrine.js",
+    "check": "tsc --noEmit"
+  },
+  "description": "Custom dashboard cards for Home Assistant.",
+  "engines": {
+    "node": "26"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/siku2/ha-vitrine"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
