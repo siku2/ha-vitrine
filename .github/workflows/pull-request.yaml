@@ -9,6 +9,71 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-26.04
+    needs:
+      - repository
+      - typescript
+    if: ${{ always() }}
+    steps:
+      - name: Require upstream jobs
+        run: |
+          status=0
+          expect() {
+            test "$2" = success || {
+              echo "$1"
+              status=1
+            }
+          }
+          check_job() {
+            case "$2" in
+              failure | cancelled)
+                echo "job $1 $2"
+                status=1
+                ;;
+            esac
+          }
+          check_job repository '${{ needs.repository.result }}'
+          check_job typescript '${{ needs.typescript.result }}'
+          expect "repository checks failed" '${{ needs.repository.outputs.checks-outcome }}'
+          expect "plan failed or missing" '${{ needs.repository.outputs.plan-outcome }}'
+          exit "$status"
+      - name: Check out repository
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: 'false'
+          sparse-checkout: |-
+            flake.nix
+            flake.lock
+          sparse-checkout-cone-mode: 'false'
+        continue-on-error: true
+      - name: Install Nix
+        if: ${{ always() }}
+        uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b
+        with:
+          install_options: '--yes'
+        continue-on-error: true
+      - name: Download reports
+        if: ${{ always() }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          merge-multiple: 'true'
+          path: .ephemeris/reports
+          pattern: reports-*
+        continue-on-error: true
+      - id: summary
+        name: Build summary
+        if: ${{ always() }}
+        run: |
+          summary="$(nix run --inputs-from . ephemeris#.cli.x86_64-linux -- report summary .ephemeris/reports)"
+          echo "$summary"
+          {
+            echo '## Checks'
+            echo "$summary"
+          } >> "$GITHUB_STEP_SUMMARY"
+        continue-on-error: true
   repository:
     name: repository
     runs-on: ubuntu-26.04

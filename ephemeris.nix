@@ -1,5 +1,16 @@
 { lib, ephemerisInputs, ... }:
 
+let
+  repositoryAdmin = {
+    actorType = "RepositoryRole";
+    actorId = 5;
+  };
+  # siku2-bot, the GitHub App the workflows act as
+  bot = {
+    actorType = "Integration";
+    actorId = 1292334;
+  };
+in
 {
   perSystem =
     { config, ... }:
@@ -31,7 +42,73 @@
         owner = "siku2";
         name = "ha-vitrine";
       };
+      github = {
+        visibility = "public";
+        defaultBranch = "main";
+        topics = [
+          "ephemeris"
+          "hacs"
+          "home-assistant"
+          "lovelace"
+        ];
+        hasIssues = true;
+        hasProjects = false;
+        hasWiki = false;
+        hasPullRequests = true;
+        hasDiscussions = false;
+        pullRequestCreationPolicy = "all";
+        isTemplate = false;
+        allowSquashMerge = true;
+        allowMergeCommit = false;
+        allowRebaseMerge = true;
+        allowAutoMerge = true;
+        deleteBranchOnMerge = true;
+        allowUpdateBranch = true;
+        squashMergeCommitTitle = "COMMIT_OR_PR_TITLE";
+        squashMergeCommitMessage = "COMMIT_MESSAGES";
+        mergeCommitTitle = "MERGE_MESSAGE";
+        mergeCommitMessage = "PR_TITLE";
+        archived = false;
+        webCommitSignoffRequired = false;
+        immutableReleases = true;
+
+        actions = {
+          permissions.shaPinningRequired = true;
+          workflow = { };
+        };
+
+        security = {
+          vulnerabilityAlerts = false;
+          automatedSecurityFixes = false;
+        };
+
+        rulesets.rulesets.main = {
+          bypassActors = [
+            repositoryAdmin
+            bot
+          ];
+          rules = {
+            deletion = true;
+            nonFastForward = true;
+            requiredLinearHistory = true;
+            pullRequest = {
+              requiredApprovingReviewCount = 0;
+              dismissStaleReviewsOnPush = true;
+              allowedMergeMethods = [
+                "squash"
+                "rebase"
+              ];
+            };
+            requiredStatusChecks.strictRequiredStatusChecksPolicy = true;
+          };
+        };
+      };
     };
+
+    release.github.tagRuleset.bypassActors = [
+      repositoryAdmin
+      bot
+    ];
 
     license.enable = true;
     gitignore = {
@@ -80,13 +157,31 @@
 
     runners."ubuntu-26.04".system = "x86_64-linux";
     workflowDefaults.runsOn = "ubuntu-26.04";
-    credentials.forge = [ { value.secret = "GITHUB_TOKEN"; } ];
+    # GITHUB_TOKEN covers local runs with `GITHUB_TOKEN=$(gh auth token)`.
+    credentials.forge = [
+      {
+        githubApp = {
+          appId.variable = "EPHEMERIS_APP_ID";
+          privateKey.secret = "EPHEMERIS_APP_PRIVATE_KEY";
+          permissions = {
+            administration = "write";
+            contents = "write";
+            pullRequests = "write";
+            workflows = "write";
+          };
+        };
+      }
+      { value.environment = "GITHUB_TOKEN"; }
+    ];
 
     checkWorkflow = {
       enable = true;
       name = "Pull request";
+      gate.enable = true;
+      requiredRule = "main";
     };
     releaseWorkflow.enable = true;
+    repositoryWorkflow.enable = true;
 
     release = {
       enable = true;
