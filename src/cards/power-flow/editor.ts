@@ -167,6 +167,9 @@ export class PowerFlowCardEditor extends LitElement {
   private changed(ev: CustomEvent<{ value: PowerFlowConfig }>): void {
     ev.stopPropagation();
     const config = prune(ev.detail.value) as PowerFlowConfig;
+    // A producer without a sensor isn't valid yet.
+    if (config.producers) config.producers = config.producers.filter((p) => p.entity);
+    if (config.producers?.length === 0) delete config.producers;
     this.config = config;
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
   }

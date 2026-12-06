@@ -2,14 +2,14 @@ import type { EnergyPrefs } from "../src/ha/energy";
 import type { HassEntity, HomeAssistant } from "../src/ha/hass";
 
 const devices: EnergyPrefs["device_consumption"] = [
-    { stat_rate: "sensor.server", name: "Server" },
-    { stat_rate: "sensor.internet", name: "Internet" },
-    { stat_rate: "sensor.kitchen", name: "Kitchen" },
-    { stat_rate: "sensor.laundry", name: "Laundry" },
-    { stat_rate: "sensor.grill", name: "Grill" },
-    { stat_rate: "sensor.wallbox", name: "Wallbox" },
-    { stat_rate: "sensor.wallbox_grid", name: "Wallbox grid", included_in_stat: "sensor.wallbox" },
-    { stat_rate: "sensor.wallbox_solar", name: "Wallbox solar", included_in_stat: "sensor.wallbox" },
+  { stat_rate: "sensor.server", name: "Server" },
+  { stat_rate: "sensor.internet", name: "Internet" },
+  { stat_rate: "sensor.kitchen", name: "Kitchen" },
+  { stat_rate: "sensor.laundry", name: "Laundry" },
+  { stat_rate: "sensor.grill", name: "Grill" },
+  { stat_rate: "sensor.wallbox", name: "Wallbox" },
+  { stat_rate: "sensor.wallbox_grid", name: "Wallbox grid", included_in_stat: "sensor.wallbox" },
+  { stat_rate: "sensor.wallbox_solar", name: "Wallbox solar", included_in_stat: "sensor.wallbox" },
 ];
 
 const entity = (id: string, value: number, unit = "W", icon?: string): HassEntity => ({

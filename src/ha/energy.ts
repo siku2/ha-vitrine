@@ -39,11 +39,12 @@ export const sourcesOf = <T extends EnergySource["type"]>(
 ): Extract<EnergySource, { type: T }>[] =>
   (prefs?.energy_sources ?? []).filter((s): s is Extract<EnergySource, { type: T }> => s.type === type);
 
-// The energy dashboard settings, or null if the request failed or the energy integration isn't set up.
+// The energy dashboard settings, empty if it isn't set up, or null if the request failed.
 export const fetchEnergyPrefs = async (hass: HomeAssistant): Promise<EnergyPrefs | null> => {
   try {
     return await hass.callWS<EnergyPrefs>({ type: "energy/get_prefs" });
-  } catch {
+  } catch (err) {
+    if ((err as { code?: unknown } | null)?.code === "not_found") return { energy_sources: [], device_consumption: [] };
     return null;
   }
 };

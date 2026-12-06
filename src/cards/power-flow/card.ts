@@ -95,7 +95,7 @@ export class PowerFlowCard extends LitElement {
   };
   private prefs?: EnergyPrefs;
   private prefsRequested = false;
-  // The card waits for the first request, so tiles from the energy dashboard don't pop in.
+  // Without a full config, the card waits for the first request, so tiles from the energy dashboard don't pop in.
   private prefsSettled = false;
   private sources?: Sources;
   private soc: number | null = null;
@@ -233,7 +233,9 @@ export class PowerFlowCard extends LitElement {
 
     const meter = (m: Meter) => {
       const power = readMeter(hass, m);
-      return { entity: m.terms[0]!.entity, power: power ?? 0, available: power !== null };
+      // A sum of several sensors has no entity to open.
+      const entity = m.terms.length === 1 ? m.terms[0]!.entity : undefined;
+      return { entity, power: power ?? 0, available: power !== null };
     };
 
     const top: Spec[] = src.producers.map((p, i) => ({
@@ -325,7 +327,8 @@ export class PowerFlowCard extends LitElement {
   private sync(): void {
     const hass = this._hass;
     const c = this.config;
-    if (!hass || !c || !this.sources || !this.prefsSettled) return;
+    if (!hass || !c || !this.sources) return;
+    if (!this.prefsSettled && !(c.producers && c.grid && c.battery)) return;
     const { soc, rows, totals } = this.specs(hass, c, this.sources);
     this.soc = soc;
     const seen = new Set<string>();
