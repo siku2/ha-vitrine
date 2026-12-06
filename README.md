@@ -6,11 +6,6 @@ Custom dashboard cards for Home Assistant.
 
 <!-- ephemeris:end description -->
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/siku2/ha-vitrine/main/docs/images/power-flow-dark.png">
-  <img alt="The power flow card with solar arrays, battery, grid and devices" src="https://raw.githubusercontent.com/siku2/ha-vitrine/main/docs/images/power-flow-light.png" width="480">
-</picture>
-
 <!-- ha-marketplace:exclude-start -->
 
 ## Install

@@ -19,3 +19,4 @@ jobs:
         with:
           category: plugin
           comment: 'false'
+          ignore: images

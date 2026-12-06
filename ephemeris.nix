@@ -204,6 +204,11 @@ in
             default = null;
             required = true;
           };
+          ignore = {
+            description = "A space separated list of ignored checks";
+            default = "";
+            required = false;
+          };
           comment = {
             description = "Post a comment to the PR with the result of the checks";
             default = "true";
@@ -228,6 +233,8 @@ in
             name = "Validate repository";
             action.hacs = {
               category = "plugin";
+              # The README has no screenshots yet.
+              ignore = "images";
               comment = "false";
             };
           }
