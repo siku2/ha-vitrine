@@ -25,6 +25,10 @@ npm run build
 
 The bundle is written to `dist/ha-vitrine.js`.
 
+`npm run storybook` starts Storybook at <http://localhost:6006>.
+It shows every card and component with simulated Home Assistant data.
+The toolbar switches the theme, the card width and the language.
+
 <!-- ephemeris:begin license -->
 
 ## License

@@ -111,10 +111,7 @@ in
     ];
 
     license.enable = true;
-    gitignore = {
-      enable = true;
-      entries = [ "/dist/" ];
-    };
+    gitignore.enable = true;
     direnv.enable = true;
     readme = {
       enable = true;
@@ -135,7 +132,10 @@ in
       ];
     };
     nix.enable = true;
-    typos.enable = true;
+    typos = {
+      enable = true;
+      default.extendWords.hass = "hass";
+    };
     vale = {
       enable = true;
       basedOnStyles = [ "ai-tells" ];
@@ -149,6 +149,7 @@ in
     typescript = {
       enable = true;
       node.version = 26;
+      storybook.enable = true;
       npmrc = {
         save-exact = true;
         engine-strict = true;
