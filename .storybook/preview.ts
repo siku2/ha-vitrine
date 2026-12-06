@@ -1,0 +1,32 @@
+import addonA11y from "@storybook/addon-a11y";
+import addonDocs from "@storybook/addon-docs";
+import { definePreview } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./ha-stubs";
+
+export default definePreview({
+  addons: [addonA11y(), addonDocs()],
+  globalTypes: {
+    theme: {
+      description: "Home Assistant theme",
+      toolbar: { title: "Theme", icon: "mirror", items: ["light", "dark"], dynamicTitle: true },
+    },
+    width: {
+      description: "Card width, like a column in the sections view",
+      toolbar: { title: "Width", icon: "ruler", items: ["340", "420", "500"], dynamicTitle: true },
+    },
+    language: {
+      description: "Home Assistant language",
+      toolbar: { title: "Language", icon: "globe", items: ["en", "de"], dynamicTitle: true },
+    },
+  },
+  initialGlobals: { theme: "light", width: "500", language: "en" },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (story, { globals }) => html`
+      <div class="theme ${globals.theme}">
+        <div style="width: ${globals.width}px">${story()}</div>
+      </div>
+    `,
+  ],
+});
