@@ -187,6 +187,54 @@ in
       gate.enable = true;
       requiredRule = "main";
     };
+    # Marketplace (former HACS) repository validation.
+    actions.hacs = {
+      source.repository = {
+        host = "github.com";
+        owner = "hacs";
+        name = "action";
+      };
+      version = "22.5.0";
+      digest = "d556e736723344f83838d08488c983a15381059a";
+      data = {
+        pin = "https://github.com/hacs/action@d556e736723344f83838d08488c983a15381059a";
+        inputs = {
+          category = {
+            description = "The category of repository";
+            default = null;
+            required = true;
+          };
+          comment = {
+            description = "Post a comment to the PR with the result of the checks";
+            default = "true";
+            required = false;
+          };
+        };
+        outputs = { };
+      };
+    };
+    workflows.marketplace = {
+      name = "Marketplace";
+      "on" = {
+        pull_request = { };
+        push.branches = [ "main" ];
+        workflow_dispatch = { };
+      };
+      permissions.contents = "read";
+      jobs.validate = {
+        name = "Validate";
+        steps = [
+          {
+            name = "Validate repository";
+            action.hacs = {
+              category = "plugin";
+              comment = "false";
+            };
+          }
+        ];
+      };
+    };
+
     releaseWorkflow.enable = true;
     repositoryWorkflow.enable = true;
 
