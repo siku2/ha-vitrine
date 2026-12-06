@@ -8,11 +8,12 @@ Custom dashboard cards for Home Assistant.
 
 ## Install
 
-1. In HACS, open the menu and choose **Custom repositories**.
-2. Add `https://github.com/siku2/ha-vitrine` with the type **Dashboard**.
+1. In Home Assistant, go to **Settings** > **Marketplace** and select **Add from link**.
+2. Enter `siku2/ha-vitrine` and select **Add**. If you're asked for the type, select **Dashboard**.
 3. Install **Vitrine** and reload the browser.
 
-HACS adds the dashboard resource for you.
+The Marketplace adds the dashboard resource for you.
+Adding a repository by link requires a GitHub connection in the Marketplace.
 
 ## Development
 
