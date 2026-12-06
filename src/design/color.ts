@@ -3,7 +3,38 @@ export type CssColor = string & { readonly cssColor: unique symbol };
 
 export const cssVar = (name: `--${string}`): CssColor => `var(${name})` as CssColor;
 
-export const userColor = (value: string): CssColor => value as CssColor;
+// The colors of HA's color picker. Like in HA's own cards, these names refer to the theme variables.
+const THEME_COLORS = new Set([
+  "primary",
+  "accent",
+  "red",
+  "pink",
+  "purple",
+  "deep-purple",
+  "indigo",
+  "blue",
+  "light-blue",
+  "cyan",
+  "teal",
+  "green",
+  "light-green",
+  "lime",
+  "yellow",
+  "amber",
+  "orange",
+  "deep-orange",
+  "brown",
+  "light-grey",
+  "grey",
+  "dark-grey",
+  "blue-grey",
+  "black",
+  "white",
+]);
+
+// Converts a theme color name or any CSS color from the config.
+export const userColor = (value: string): CssColor =>
+  (THEME_COLORS.has(value) ? `var(--${value}-color)` : value) as CssColor;
 
 export const mix = (color: CssColor, percent: number): CssColor =>
   `color-mix(in srgb, ${color} ${percent}%, transparent)` as CssColor;

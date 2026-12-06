@@ -1,6 +1,4 @@
 import type { EnergyColors } from "../../design/energy";
-import type { StringKey } from "../../design/i18n";
-import { en } from "../../design/i18n/en";
 import type { LineStyle } from "./layout";
 
 export interface ProducerConfig {
@@ -10,11 +8,25 @@ export interface ProducerConfig {
   color?: string;
 }
 
+export const LABEL_KEYS = [
+  "grid",
+  "battery",
+  "house",
+  "other",
+  "autarky",
+  "production",
+  "consumption",
+  "unavailable",
+] as const;
+
+export type LabelKey = (typeof LABEL_KEYS)[number];
+
+// Unset sensors come from the energy dashboard.
 export interface PowerFlowConfig {
   type: string;
   producers?: ProducerConfig[];
-  grid: string;
-  battery: string;
+  grid?: string;
+  battery?: string;
   battery_soc?: string;
   house?: string;
   autarky?: string;
@@ -22,7 +34,7 @@ export interface PowerFlowConfig {
   threshold?: number;
   colors?: EnergyColors;
   lines?: LineStyle;
-  labels?: Partial<Record<StringKey, string>>;
+  labels?: Partial<Record<LabelKey, string>>;
 }
 
 type Shape = Record<string, unknown>;
@@ -49,8 +61,7 @@ const stringMap = (value: unknown, keys: readonly string[], key: string): void =
 export const parseConfig = (config: unknown): PowerFlowConfig => {
   expect(isObject(config), "Invalid configuration");
   const c = config as Shape;
-  for (const key of ["grid", "battery"]) expect(typeof c[key] === "string", `${key} is required`);
-  for (const key of ["battery_soc", "house", "autarky"]) optional(c[key], "string", key);
+  for (const key of ["grid", "battery", "battery_soc", "house", "autarky"]) optional(c[key], "string", key);
   for (const key of ["max_consumers", "threshold"]) optional(c[key], "number", key);
   expect(c.lines === undefined || c.lines === "curved" || c.lines === "busbar", "lines must be curved or busbar");
   if (c.producers !== undefined) {
@@ -61,6 +72,6 @@ export const parseConfig = (config: unknown): PowerFlowConfig => {
     }
   }
   stringMap(c.colors, ["solar", "grid", "battery", "consumer"], "colors");
-  stringMap(c.labels, Object.keys(en), "labels");
+  stringMap(c.labels, LABEL_KEYS, "labels");
   return c as unknown as PowerFlowConfig;
 };

@@ -1,19 +1,16 @@
 import type { EnergyPrefs } from "../src/ha/energy";
 import type { HassEntity, HomeAssistant } from "../src/ha/hass";
 
-const prefs: EnergyPrefs = {
-  energy_sources: [],
-  device_consumption: [
-    { stat_rate: "sensor.server", name: "Server" },
-    { stat_rate: "sensor.internet", name: "Internet" },
-    { stat_rate: "sensor.kitchen", name: "Kitchen" },
-    { stat_rate: "sensor.laundry", name: "Laundry" },
-    { stat_rate: "sensor.grill", name: "Grill" },
-    { stat_rate: "sensor.wallbox", name: "Wallbox" },
-    { stat_rate: "sensor.wallbox_grid", name: "Wallbox grid", included_in_stat: "sensor.wallbox" },
-    { stat_rate: "sensor.wallbox_solar", name: "Wallbox solar", included_in_stat: "sensor.wallbox" },
-  ],
-};
+const devices: EnergyPrefs["device_consumption"] = [
+  { stat_rate: "sensor.server", name: "Server" },
+  { stat_rate: "sensor.internet", name: "Internet" },
+  { stat_rate: "sensor.kitchen", name: "Kitchen" },
+  { stat_rate: "sensor.laundry", name: "Laundry" },
+  { stat_rate: "sensor.grill", name: "Grill" },
+  { stat_rate: "sensor.wallbox", name: "Wallbox" },
+  { stat_rate: "sensor.wallbox_grid", name: "Wallbox grid", included_in_stat: "sensor.wallbox" },
+  { stat_rate: "sensor.wallbox_solar", name: "Wallbox solar", included_in_stat: "sensor.wallbox" },
+];
 
 const entity = (id: string, value: number, unit = "W", icon?: string): HassEntity => ({
   entity_id: id,
@@ -40,8 +37,18 @@ export class Simulation {
   private soc = 30;
   private readonly producers: typeof PRODUCERS;
 
+  private readonly prefs: EnergyPrefs;
+
   constructor(producers = 4) {
     this.producers = PRODUCERS.slice(0, producers);
+    this.prefs = {
+      energy_sources: [
+        ...this.producers.map((p) => ({ type: "solar" as const, stat_rate: `sensor.pv_${p.id}`, name: p.name })),
+        { type: "grid", stat_rate: "sensor.grid" },
+        { type: "battery", stat_rate: "sensor.battery_discharge", stat_soc: "sensor.battery_soc" },
+      ],
+      device_consumption: devices,
+    };
   }
 
   tick(language: string): HomeAssistant {
@@ -78,6 +85,7 @@ export class Simulation {
     this.producers.forEach((p, i) => add(`sensor.pv_${p.id}`, solar[i]!));
     add("sensor.grid", battery - surplus);
     add("sensor.battery", battery);
+    add("sensor.battery_discharge", -battery);
     add("sensor.battery_soc", this.soc, "%");
     add("sensor.house", house);
     for (const [k, v] of Object.entries(devices)) {
@@ -88,7 +96,7 @@ export class Simulation {
       language,
       locale: { language },
       states,
-      callWS: async <T>() => prefs as T,
+      callWS: async <T>() => this.prefs as T,
     };
   }
 }

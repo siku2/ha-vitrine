@@ -6,7 +6,7 @@ import { type RingSegment, ring, ringStyles } from "../../components/ring";
 import "../../components/vitrine-tile";
 import { type CssColor, cssVar, mix, shade, userColor } from "../../design/color";
 import { applyEnergyColors, energyColor, energyStyles } from "../../design/energy";
-import { type StringKey, localize } from "../../design/i18n";
+import { localize } from "../../design/i18n";
 import { FrameLoop, approach, easeFactor } from "../../design/motion";
 import { tokens } from "../../design/tokens";
 import { moreInfo } from "../../ha/actions";
@@ -14,8 +14,10 @@ import { type EnergyPrefs, fetchEnergyPrefs } from "../../ha/energy";
 import { readNumber, readPower } from "../../ha/entity";
 import { formatPercent, formatPower } from "../../ha/format";
 import type { HomeAssistant } from "../../ha/hass";
-import { type PowerFlowConfig, type ProducerConfig, parseConfig } from "./config";
+import { type LabelKey, type PowerFlowConfig, parseConfig } from "./config";
 import { selectConsumers } from "./consumers";
+import { type Meter, type Sources, readMeter, readSoc, resolveSources, sourceEntities } from "./sources";
+import { stubConfig } from "./stub";
 import { CX, CY, H, ICON_CY, type Layout, type Row, TILE_H, W, layoutFor, rowLayout } from "./layout";
 
 type Kind = "solar" | "grid" | "battery" | "consumer" | "other";
@@ -93,6 +95,10 @@ export class PowerFlowCard extends LitElement {
   };
   private prefs?: EnergyPrefs;
   private prefsRequested = false;
+  // Without a full config, the card waits for the first request, so tiles from the energy dashboard don't pop in.
+  private prefsSettled = false;
+  private sources?: Sources;
+  private soc: number | null = null;
   private visible = true;
   private observedWrap?: Element;
   private dots?: DotCanvas;
@@ -112,17 +118,18 @@ export class PowerFlowCard extends LitElement {
     this.startLoop();
   });
 
-  static getStubConfig(): Omit<PowerFlowConfig, "type"> {
-    return {
-      grid: "sensor.grid_power",
-      battery: "sensor.battery_power",
-      battery_soc: "sensor.battery_soc",
-    };
+  static getStubConfig(hass: HomeAssistant): Promise<Omit<PowerFlowConfig, "type">> {
+    return stubConfig(hass);
+  }
+
+  static getConfigElement(): HTMLElement {
+    return document.createElement("vitrine-power-flow-card-editor");
   }
 
   // Existing nodes stay in place when the config changes, which avoids restarting their animations.
   setConfig(config: unknown): void {
     this.config = parseConfig(config);
+    this.sources = resolveSources(this.config, this.prefs);
     applyEnergyColors(this, this.config.colors);
     this.layout = layoutFor(this.config.lines ?? "curved");
     for (const node of this.nodes.values()) node.curveKey = "";
@@ -194,40 +201,28 @@ export class PowerFlowCard extends LitElement {
   }
 
   private entities(): string[] {
-    const c = this.config;
-    if (!c) return [];
-    return [
-      c.grid,
-      c.battery,
-      c.battery_soc,
-      c.house,
-      c.autarky,
-      ...this.producers().map((p) => p.entity),
-      ...(this.prefs?.device_consumption ?? []).map((d) => d.stat_rate),
-    ].filter((id): id is string => id !== undefined);
+    if (!this.sources) return [];
+    const autarky = this.config?.autarky;
+    return [...sourceEntities(this.sources), ...(autarky ? [autarky] : [])];
   }
 
   // A failed request is retried with a later hass update, like after a reconnect.
   private async loadPrefs(): Promise<void> {
     this.prefsRequested = true;
     const prefs = await fetchEnergyPrefs(this._hass!);
-    if (prefs) this.prefs = prefs;
-    else setTimeout(() => (this.prefsRequested = false), PREFS_RETRY_MS);
+    this.prefsSettled = true;
+    if (prefs) {
+      this.prefs = prefs;
+      if (this.config) this.sources = resolveSources(this.config, prefs);
+    } else setTimeout(() => (this.prefsRequested = false), PREFS_RETRY_MS);
     this.sync();
   }
 
-  private label(hass: HomeAssistant, key: StringKey): string {
+  private label(hass: HomeAssistant, key: LabelKey): string {
     return this.config?.labels?.[key] ?? localize(hass, key);
   }
 
-  private producers(): ProducerConfig[] {
-    if (this.config?.producers) return this.config.producers;
-    return (this.prefs?.energy_sources ?? [])
-      .filter((s) => s.type === "solar" && s.stat_rate)
-      .map((s) => ({ entity: s.stat_rate!, name: s.name }));
-  }
-
-  private specs(hass: HomeAssistant, c: PowerFlowConfig) {
+  private specs(hass: HomeAssistant, c: PowerFlowConfig, src: Sources) {
     const name = (entity: string, fallback?: string) => fallback || hass.states[entity]?.attributes.friendly_name || entity;
     const solar = energyColor("solar");
     const consumerColor = energyColor("consumer");
@@ -236,7 +231,14 @@ export class PowerFlowCard extends LitElement {
       return { power: power ?? 0, available: power !== null };
     };
 
-    const top: Spec[] = this.producers().map((p, i) => ({
+    const meter = (m: Meter) => {
+      const power = readMeter(hass, m);
+      // A sum of several sensors has no entity to open.
+      const entity = m.terms.length === 1 ? m.terms[0]!.entity : undefined;
+      return { entity, power: power ?? 0, available: power !== null };
+    };
+
+    const top: Spec[] = src.producers.map((p, i) => ({
       id: `solar:${p.entity}`,
       kind: "solar",
       entity: p.entity,
@@ -248,42 +250,39 @@ export class PowerFlowCard extends LitElement {
     }));
     const production = top.reduce((a, s) => a + Math.max(s.power, 0), 0);
 
-    const grid: Spec = {
+    const grid: Spec | undefined = src.grid && {
       id: "grid",
       kind: "grid",
-      entity: c.grid,
       name: this.label(hass, "grid"),
       icon: "mdi:transmission-tower",
       color: energyColor("grid"),
-      ...read(c.grid),
+      ...meter(src.grid),
       inbound: true,
     };
 
-    const soc = readNumber(hass, c.battery_soc);
-    const battery: Spec = {
+    const soc = readSoc(hass, src.soc);
+    const battery: Spec | undefined = src.battery && {
       id: "battery",
       kind: "battery",
-      entity: c.battery,
       name: this.label(hass, "battery"),
       icon: soc === null ? "mdi:home-battery-outline" : mdiBattery(soc),
       color: energyColor("battery"),
-      ...read(c.battery),
+      ...meter(src.battery),
       inbound: false,
     };
 
-    const house = c.house ? read(c.house) : undefined;
+    // A missing grid or battery counts as 0 W, an unavailable one makes the balance unknown.
+    const gridOk = !grid || grid.available;
+    const house = src.house ? read(src.house) : undefined;
     const consumption = house
       ? house.available
         ? house.power
         : null
-      : grid.available && battery.available
-        ? Math.max(0, production + grid.power - battery.power)
+      : !src.incomplete && gridOk && (!battery || battery.available)
+        ? Math.max(0, production + (grid?.power ?? 0) - (battery?.power ?? 0))
         : null;
 
-    // Nested devices are already part of their parent, so only top-level devices count.
-    const devices = (this.prefs?.device_consumption ?? [])
-      .filter((d) => d.stat_rate && !d.included_in_stat)
-      .map((d) => ({ entity: d.stat_rate!, name: d.name, power: readPower(hass, d.stat_rate) ?? 0 }));
+    const devices = src.devices.map((d) => ({ ...d, power: readPower(hass, d.entity) ?? 0 }));
     const consumers = selectConsumers(devices, this.shown, this.threshold, c.max_consumers ?? 3);
 
     const bottom: Spec[] = consumers.map((d) => ({
@@ -300,7 +299,7 @@ export class PowerFlowCard extends LitElement {
     bottom.push({
       id: "other",
       kind: "other",
-      entity: c.house,
+      entity: src.house,
       name: this.label(hass, consumers.length > 0 ? "other" : "house"),
       icon: "mdi:home-outline",
       color: consumerColor,
@@ -312,19 +311,26 @@ export class PowerFlowCard extends LitElement {
     // Same formula as the self-sufficiency gauge of the HA energy dashboard.
     const autarky =
       readNumber(hass, c.autarky) ??
-      (consumption !== null && consumption > 0 && grid.available
-        ? (1 - Math.min(1, Math.max(grid.power, 0) / consumption)) * 100
+      (consumption !== null && consumption > 0 && gridOk && !src.incomplete
+        ? (1 - Math.min(1, Math.max(grid?.power ?? 0, 0) / consumption)) * 100
         : null);
 
-    const rows: Record<Row, Spec[]> = { top, bottom, left: [battery], right: [grid] };
-    return { rows, totals: { autarky, production, consumption } satisfies Record<TotalKey, number | null> };
+    const rows: Record<Row, Spec[]> = {
+      top,
+      bottom,
+      left: battery ? [battery] : [],
+      right: grid ? [grid] : [],
+    };
+    return { soc, rows, totals: { autarky, production, consumption } satisfies Record<TotalKey, number | null> };
   }
 
   private sync(): void {
     const hass = this._hass;
     const c = this.config;
-    if (!hass || !c) return;
-    const { rows, totals } = this.specs(hass, c);
+    if (!hass || !c || !this.sources) return;
+    if (!this.prefsSettled && !(c.producers && c.grid && c.battery)) return;
+    const { soc, rows, totals } = this.specs(hass, c, this.sources);
+    this.soc = soc;
     const seen = new Set<string>();
 
     for (const [row, specs] of Object.entries(rows) as [Row, Spec[]][]) {
@@ -477,10 +483,9 @@ export class PowerFlowCard extends LitElement {
 
   protected render() {
     const hass = this._hass;
-    const c = this.config;
-    if (!hass || !c) return nothing;
+    if (!hass || !this.config) return nothing;
     const nodes = [...this.nodes.values()];
-    const soc = readNumber(hass, c.battery_soc);
+    const soc = this.soc;
     const autarky = this.totals.autarky.cur;
 
     return html`

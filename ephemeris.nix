@@ -135,6 +135,12 @@ in
     typos = {
       enable = true;
       default.extendWords.hass = "hass";
+      # Translations aren't English.
+      files.extendExclude = [
+        "src/design/i18n/*.ts"
+        "!src/design/i18n/en.ts"
+        "!src/design/i18n/index.ts"
+      ];
     };
     vale = {
       enable = true;

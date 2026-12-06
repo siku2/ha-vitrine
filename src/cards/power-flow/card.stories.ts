@@ -12,6 +12,7 @@ const meta = preview.meta({
   // Stops the simulation when another story is shown.
   beforeEach: () => () => clearInterval(timer),
   args: {
+    energyDashboard: false,
     lines: "curved" as "curved" | "busbar",
     producers: 4,
     max_consumers: 3,
@@ -22,6 +23,7 @@ const meta = preview.meta({
     interval: 1000,
   },
   argTypes: {
+    energyDashboard: { description: "Leave the sensors unset and use the energy dashboard settings" },
     lines: { control: "inline-radio", options: ["curved", "busbar"] },
     producers: { control: { type: "range", min: 0, max: PRODUCERS.length }, description: "Number of solar arrays" },
     max_consumers: { control: { type: "range", min: 1, max: 6 } },
@@ -37,12 +39,15 @@ const meta = preview.meta({
   render: (args, { globals }) => {
     clearInterval(timer);
     const card = document.createElement("vitrine-power-flow-card") as Card;
-    card.setConfig({
-      type: "custom:vitrine-power-flow-card",
+    const sensors = {
       producers: PRODUCERS.slice(0, args.producers).map((p) => ({ entity: `sensor.pv_${p.id}`, name: p.name })),
       grid: args.gridAvailable ? "sensor.grid" : "sensor.missing",
       battery: "sensor.battery",
       battery_soc: "sensor.battery_soc",
+    };
+    card.setConfig({
+      type: "custom:vitrine-power-flow-card",
+      ...(args.energyDashboard ? {} : sensors),
       max_consumers: args.max_consumers,
       threshold: args.threshold,
       lines: args.lines,
@@ -66,5 +71,7 @@ export const Busbar = meta.story({ args: { lines: "busbar" } });
 export const Night = meta.story({ args: { second: 50, live: false } });
 
 export const ManyProducers = meta.story({ args: { producers: PRODUCERS.length, max_consumers: 5 } });
+
+export const EnergyDashboard = meta.story({ args: { energyDashboard: true } });
 
 export const MissingGridSensor = meta.story({ args: { gridAvailable: false } });
