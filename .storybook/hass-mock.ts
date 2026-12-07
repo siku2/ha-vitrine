@@ -1,5 +1,6 @@
 import type { EnergyPrefs } from "~/ha/energy";
 import type { HassEntity, HomeAssistant, ValuePart } from "~/ha/hass";
+import type { HaStringKey } from "~/ha/strings";
 
 const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.server", name: "Server" },
@@ -13,7 +14,7 @@ const devices: EnergyPrefs["device_consumption"] = [
 ];
 
 // The few HA frontend strings that the cards use.
-const HA_STRINGS: Record<string, Record<string, string>> = {
+const HA_STRINGS: Record<string, Record<HaStringKey, string>> = {
   en: { "state.default.unknown": "Unknown", "state.default.unavailable": "Unavailable" },
   de: { "state.default.unknown": "Unbekannt", "state.default.unavailable": "Nicht verfügbar" },
 };
@@ -112,7 +113,7 @@ export class Simulation {
     return {
       locale: { language },
       formatEntityStateToParts: (stateObj) => formatParts(language, stateObj),
-      localize: (key) => HA_STRINGS[language]?.[key] ?? HA_STRINGS.en![key] ?? key,
+      localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
       states,
       callWS: async <T>() => this.prefs as T,
     };
