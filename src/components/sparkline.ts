@@ -1,10 +1,11 @@
-import { css, nothing, svg } from "lit";
-import type { CssColor } from "../design/color";
-import { type Step, stepAt, stepColor } from "../design/level";
+import { LitElement, css, html, nothing, svg } from "lit";
+import { type CssColor, cssVar } from "../design/color";
+import { type Step, levelStyles, stepAt, stepColor } from "../design/level";
+import { tokens } from "../design/tokens";
 import type { Sample } from "../ha/history";
 
-export const SPARK_W = 500;
-export const SPARK_H = 100;
+const SPARK_W = 500;
+const SPARK_H = 100;
 
 // Room for the stroke at the top.
 const TOP = 4;
@@ -19,13 +20,11 @@ export const SPARK_FILLS = ["bands", "glow", "vertical"] as const;
 // `vertical` colors each point in time by the line's value there.
 export type SparkFill = (typeof SPARK_FILLS)[number];
 
-export interface Spark {
-  // Sorted by time. The line spans the full width from the first to the last sample.
+interface Spark {
   samples: Sample[];
-  // Sorted ascending. Values below the first step use `color`.
   steps: Step[];
   color: CssColor;
-  reference?: number | null;
+  reference: number | null;
   fill: SparkFill;
 }
 
@@ -124,10 +123,16 @@ const gradient = (id: string, stops: Stop[], [x2, y2]: Point) => svg`
 `;
 
 const hline = (cls: string, y: number, stroke?: CssColor) =>
-  svg`<line class=${cls} x1="0" x2=${SPARK_W} y1=${fmt(y)} y2=${fmt(y)} style=${stroke ? `stroke: ${stroke}` : ""}></line>`;
+  svg`<line
+    class=${cls}
+    x1="0"
+    x2=${SPARK_W}
+    y1=${fmt(y)}
+    y2=${fmt(y)}
+    style=${stroke ? `stroke: ${stroke}` : ""}
+  ></line>`;
 
-// The contents of an SVG with a `0 0 SPARK_W SPARK_H` viewBox and `preserveAspectRatio="none"`.
-export const sparkline = ({ samples, steps, color, reference, fill }: Spark) => {
+const contents = ({ samples, steps, color, reference, fill }: Spark) => {
   if (samples.length === 0) return nothing;
   const values = samples.map(([, v]) => v);
   const range = reference != null ? [...values, reference] : values;
@@ -149,10 +154,11 @@ export const sparkline = ({ samples, steps, color, reference, fill }: Spark) => 
   const areaFill = colored && fill === "vertical" ? "url(#spark-time)" : stroke;
   const top = Math.min(...pts.map(([, py]) => py));
   const guides = fill === "glow" ? steps.filter((s) => s.value > lo && s.value < hi) : [];
+  const time = colored && fill === "vertical" ? timeStops(pts, values, steps, color) : undefined;
   return svg`
     <defs>
       ${colored ? gradient("spark-value", valueStops(steps, color, y), [0, SPARK_H]) : nothing}
-      ${colored && fill === "vertical" ? gradient("spark-time", timeStops(pts, values, steps, color), [SPARK_W, 0]) : nothing}
+      ${time ? gradient("spark-time", time, [SPARK_W, 0]) : nothing}
       ${
         fill === "glow"
           ? svg`
@@ -178,33 +184,96 @@ export const sparkline = ({ samples, steps, color, reference, fill }: Spark) => 
   `;
 };
 
-export const sparklineStyles = css`
-  .spark-area {
-    opacity: var(--vitrine-spark-fill-opacity, 0.15);
+// A smooth line chart that fills its box. Colors follow `steps`, which must be sorted ascending.
+// Values below the first step and lines without steps use `--vitrine-spark-color`.
+export class VitrineSparkline extends LitElement {
+  static properties = {
+    samples: { attribute: false },
+    steps: { attribute: false },
+    reference: { attribute: false },
+    fill: {},
+  };
+
+  // Sorted by time. The line spans the full width from the first to the last sample.
+  declare samples: Sample[];
+  declare steps: Step[];
+  // Drawn as a dashed line.
+  declare reference: number | null;
+  declare fill: SparkFill;
+
+  constructor() {
+    super();
+    this.samples = [];
+    this.steps = [];
+    this.reference = null;
+    this.fill = "glow";
   }
-  .spark-area.glow {
-    opacity: var(--vitrine-spark-glow-opacity, 0.35);
+
+  static styles = [
+    tokens,
+    levelStyles,
+    css`
+      :host {
+        display: block;
+        position: relative;
+        --vitrine-spark-color: var(--accent-color, #ff9800);
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .spark-area {
+        opacity: var(--vitrine-spark-fill-opacity, 0.15);
+      }
+      .spark-area.glow {
+        opacity: var(--vitrine-spark-glow-opacity, 0.35);
+      }
+      .spark-line,
+      .spark-ref,
+      .spark-guide {
+        fill: none;
+        vector-effect: non-scaling-stroke;
+      }
+      .spark-line {
+        stroke-width: var(--vitrine-spark-width, 2.5px);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .spark-ref {
+        stroke: var(--vitrine-text-secondary);
+        stroke-width: 1.5px;
+        stroke-dasharray: 4 4;
+        opacity: 0.8;
+      }
+      .spark-guide {
+        stroke-width: 1px;
+        stroke-dasharray: 2 4;
+        opacity: 0.7;
+      }
+    `,
+  ];
+
+  protected render() {
+    return html`
+      <svg viewBox="0 0 ${SPARK_W} ${SPARK_H}" preserveAspectRatio="none" aria-hidden="true">
+        ${contents({
+          samples: this.samples,
+          steps: this.steps,
+          color: cssVar("--vitrine-spark-color"),
+          reference: this.reference,
+          fill: this.fill,
+        })}
+      </svg>
+    `;
   }
-  .spark-line,
-  .spark-ref,
-  .spark-guide {
-    fill: none;
-    vector-effect: non-scaling-stroke;
+}
+
+if (!customElements.get("vitrine-sparkline")) customElements.define("vitrine-sparkline", VitrineSparkline);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "vitrine-sparkline": VitrineSparkline;
   }
-  .spark-line {
-    stroke-width: var(--vitrine-spark-width, 2.5px);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .spark-ref {
-    stroke: var(--vitrine-text-secondary);
-    stroke-width: 1.5px;
-    stroke-dasharray: 4 4;
-    opacity: 0.8;
-  }
-  .spark-guide {
-    stroke-width: 1px;
-    stroke-dasharray: 2 4;
-    opacity: 0.7;
-  }
-`;
+}
