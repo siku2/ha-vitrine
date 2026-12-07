@@ -1,5 +1,5 @@
 import type { EnergyColors } from "../../design/energy";
-import { type Shape, expect, isObject, optional } from "../../ha/validate";
+import { type Mapping, expect, expectType, isMapping } from "../../ha/validate";
 import type { LineStyle } from "./layout";
 
 export interface ProducerConfig {
@@ -40,24 +40,31 @@ export interface PowerFlowConfig {
 
 const stringMap = (value: unknown, keys: readonly string[], key: string): void => {
   if (value === undefined) return;
-  expect(isObject(value), `${key} must be a mapping`);
-  for (const [k, v] of Object.entries(value as Shape)) {
+  expect(isMapping(value), `${key} must be a mapping`);
+  for (const [k, v] of Object.entries(value as Mapping)) {
     expect(keys.includes(k), `${key}.${k} is not a known option`);
     expect(typeof v === "string", `${key}.${k} must be a string`);
   }
 };
 
 export const parseConfig = (config: unknown): PowerFlowConfig => {
-  expect(isObject(config), "Invalid configuration");
-  const c = config as Shape;
-  for (const key of ["grid", "battery", "battery_soc", "house", "autarky"]) optional(c[key], "string", key);
-  for (const key of ["max_consumers", "threshold"]) optional(c[key], "number", key);
+  expect(isMapping(config), "Invalid configuration");
+  const c = config as Mapping;
+  for (const key of ["grid", "battery", "battery_soc", "house", "autarky"]) {
+    if (c[key] !== undefined) expectType(c[key], "string", key);
+  }
+  for (const key of ["max_consumers", "threshold"]) {
+    if (c[key] !== undefined) expectType(c[key], "number", key);
+  }
   expect(c.lines === undefined || c.lines === "curved" || c.lines === "busbar", "lines must be curved or busbar");
   if (c.producers !== undefined) {
     expect(Array.isArray(c.producers), "producers must be a list");
     for (const [i, p] of (c.producers as unknown[]).entries()) {
-      expect(isObject(p) && typeof p.entity === "string", `producers[${i}].entity is required`);
-      for (const key of ["name", "icon", "color"]) optional((p as Shape)[key], "string", `producers[${i}].${key}`);
+      expect(isMapping(p) && typeof p.entity === "string", `producers[${i}].entity is required`);
+      const producer = p as Mapping;
+      for (const key of ["name", "icon", "color"]) {
+        if (producer[key] !== undefined) expectType(producer[key], "string", `producers[${i}].${key}`);
+      }
     }
   }
   stringMap(c.colors, ["solar", "grid", "battery", "consumer"], "colors");
