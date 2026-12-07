@@ -9,7 +9,7 @@ export const stubConfig = (hass: HomeAssistant): Omit<SpotlightConfig, "type"> =
   for (const deviceClass of PREFERRED) {
     const match = sensors.find((e) => e!.attributes.device_class === deviceClass);
     if (!match) continue;
-    const device = hass.entities?.[match.entity_id]?.device_id;
+    const device = hass.entities[match.entity_id]?.device_id;
     return device ? { device } : { entity: match.entity_id };
   }
   const any = sensors.find((e) => e!.attributes.state_class === "measurement");

@@ -24,12 +24,11 @@ export interface ValuePart {
 // The part of the frontend's `hass` object that the cards use.
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
-  entities?: Record<string, EntityRegistryEntry | undefined>;
-  devices?: Record<string, DeviceRegistryEntry | undefined>;
+  entities: Record<string, EntityRegistryEntry | undefined>;
+  devices: Record<string, DeviceRegistryEntry | undefined>;
   language: string;
-  locale?: { language: string; number_format?: string };
+  locale: { language: string; number_format?: string };
   themes?: unknown;
-  // Missing in older HA versions.
-  formatEntityStateToParts?(stateObj: HassEntity): ValuePart[];
+  formatEntityStateToParts(stateObj: HassEntity): ValuePart[];
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
 }

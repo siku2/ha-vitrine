@@ -1,4 +1,5 @@
 import type { EnergyPrefs } from "../src/ha/energy";
+import { withFormatter } from "./format-mock";
 import type { HassEntity, HomeAssistant } from "../src/ha/hass";
 
 const devices: EnergyPrefs["device_consumption"] = [
@@ -92,11 +93,13 @@ export class Simulation {
       add(`sensor.${k}`, v, "W", k.startsWith("wallbox") ? "mdi:ev-station" : undefined);
     }
 
-    return {
+    return withFormatter({
       language,
       locale: { language },
       states,
+      entities: {},
+      devices: {},
       callWS: async <T>() => this.prefs as T,
-    };
+    });
   }
 }

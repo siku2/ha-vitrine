@@ -1,10 +1,10 @@
 import type { HomeAssistant } from "./hass";
 
-export const language = (hass: HomeAssistant): string => hass.locale?.language ?? hass.language;
+export const language = (hass: HomeAssistant): string => hass.locale.language;
 
 // Same mapping as the HA frontend, so numbers follow the user's number format setting.
 export const numberLocale = (hass: HomeAssistant): string | string[] | undefined => {
-  switch (hass.locale?.number_format) {
+  switch (hass.locale.number_format) {
     case "comma_decimal":
       return ["en-US", "en"];
     case "decimal_comma":

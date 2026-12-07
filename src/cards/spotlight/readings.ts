@@ -53,7 +53,7 @@ const deviceCache = new WeakMap<object, Map<string, string[]>>();
 
 // The device's visible sensors, from the registry only. Scanning it on every state change would be wasteful.
 const deviceEntities = (hass: HomeAssistant, device: string): string[] => {
-  const registry = hass.entities ?? {};
+  const registry = hass.entities;
   let byDevice = deviceCache.get(registry);
   if (!byDevice) deviceCache.set(registry, (byDevice = new Map()));
   let ids = byDevice.get(device);
@@ -107,7 +107,7 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
         }
       : undefined;
 
-  const device = c.device ? hass.devices?.[c.device] : undefined;
+  const device = c.device ? hass.devices[c.device] : undefined;
   const name =
     c.name ??
     device?.name_by_user ??
