@@ -1,3 +1,4 @@
+import { SPARK_FILLS } from "../../components/sparkline";
 import { localize } from "../../design/i18n";
 import { LEVELS } from "../../design/level";
 import { type EditorKey, type Field, FormEditor, field } from "../../ha/form";
@@ -59,6 +60,12 @@ const schema = (hass: HomeAssistant): Field[] => {
         field("entity", SENSOR, "editor.graph_entity", "editor.graph_entity_helper"),
         field("hours_to_show", { number: { min: 1, max: 720, mode: "box" } }, "editor.hours_to_show"),
         field("reference", SENSOR, "editor.reference", "editor.reference_helper"),
+        field(
+          "fill",
+          { select: { mode: "dropdown", options: SPARK_FILLS.map((f) => ({ value: f, label: t(`editor.fill_${f}`) })) } },
+          "editor.fill",
+          "editor.fill_helper",
+        ),
       ],
     },
   ];

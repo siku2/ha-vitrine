@@ -1,3 +1,4 @@
+import type { SparkFill } from "../../components/sparkline";
 import { type Step, sortSteps } from "../../design/level";
 import type { HomeAssistant } from "../../ha/hass";
 import type { SpotlightConfig } from "./config";
@@ -14,7 +15,7 @@ export interface Resolved {
   name: string;
   spotlight?: Reading;
   readings: Reading[];
-  graph?: { entity: string; hours: number; reference?: string; steps: Step[] };
+  graph?: { entity: string; hours: number; reference?: string; fill: SparkFill; steps: Step[] };
 }
 
 const SPOTLIGHT_ORDER = [
@@ -89,6 +90,7 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
           entity: graphEntity,
           hours: c.graph?.hours_to_show ?? DEFAULT_HOURS,
           reference,
+          fill: c.graph?.fill ?? "glow",
           steps: graphEntity === entity ? spotlight!.steps : stepsFor(hass, graphEntity, undefined),
         }
       : undefined;

@@ -63,4 +63,9 @@ export const de: Strings = {
   "editor.hours_to_show": "Angezeigte Stunden",
   "editor.reference": "Referenzlinie",
   "editor.reference_helper": "Eine gestrichelte Linie beim aktuellen Wert dieses Sensors.",
+  "editor.fill": "Füllung",
+  "editor.fill_helper": "Einfärbung der Fläche unter der Linie. Standard: Leuchten.",
+  "editor.fill_bands": "Bänder, nach Höhe",
+  "editor.fill_glow": "Leuchten, nach unten ausblendend, mit Schwellwertlinien",
+  "editor.fill_vertical": "Senkrecht, nach dem Wert zu jedem Zeitpunkt",
 };

@@ -1,3 +1,4 @@
+import { SPARK_FILLS, type SparkFill } from "../../components/sparkline";
 import { LEVELS, type Step } from "../../design/level";
 import { type Mapping, expect, expectType, isMapping } from "../../ha/validate";
 
@@ -14,6 +15,7 @@ export interface GraphConfig {
   hours_to_show?: number;
   // Drawn as a dashed line at its current value.
   reference?: string;
+  fill?: SparkFill;
 }
 
 // With `device`, unset entities are picked from the device's sensors.
@@ -73,6 +75,10 @@ export const parseConfig = (config: unknown): SpotlightConfig => {
       if (g[key] !== undefined) expectType(g[key], "string", `graph.${key}`);
     }
     if (g.hours_to_show !== undefined) expectType(g.hours_to_show, "number", "graph.hours_to_show");
+    expect(
+      g.fill === undefined || SPARK_FILLS.includes(g.fill as never),
+      `graph.fill must be one of ${SPARK_FILLS.join(", ")}`,
+    );
     expect(g.hours_to_show === undefined || (g.hours_to_show as number) > 0, "graph.hours_to_show must be positive");
   }
   return c as unknown as SpotlightConfig;

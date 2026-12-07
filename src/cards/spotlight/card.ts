@@ -173,6 +173,7 @@ export class SpotlightCard extends LitElement {
             steps: g.steps,
             color: GRAPH,
             reference: g.reference ? readNumber(hass, g.reference) : null,
+            fill: g.fill,
           })}
         </svg>
       </div>

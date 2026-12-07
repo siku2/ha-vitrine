@@ -1,6 +1,6 @@
 import { css, nothing, svg } from "lit";
 import type { CssColor } from "../design/color";
-import { type Step, stepColor } from "../design/level";
+import { type Step, stepAt, stepColor } from "../design/level";
 import type { Sample } from "../ha/history";
 
 export const SPARK_W = 500;
@@ -13,6 +13,12 @@ const BLEND = 0.03;
 
 type Point = [number, number];
 
+export const SPARK_FILLS = ["bands", "glow", "vertical"] as const;
+
+// `bands` colors the area under the line by height. `glow` does the same and fades downwards.
+// `vertical` colors each point in time by the line's value there.
+export type SparkFill = (typeof SPARK_FILLS)[number];
+
 export interface Spark {
   // Sorted by time. The line spans the full width from the first to the last sample.
   samples: Sample[];
@@ -20,6 +26,7 @@ export interface Spark {
   steps: Step[];
   color: CssColor;
   reference?: number | null;
+  fill: SparkFill;
 }
 
 const fmt = (n: number): string => n.toFixed(1);
@@ -57,12 +64,22 @@ const linePath = (pts: Point[]): string => {
   return d;
 };
 
+interface Stop {
+  offset: number;
+  color: CssColor;
+}
+
+const colorAt = (steps: Step[], color: CssColor, v: number): CssColor => {
+  const s = stepAt(steps, v);
+  return (s && stepColor(s)) ?? color;
+};
+
 // Stops for a vertical gradient where each step colors its band of values.
-const gradientStops = (steps: Step[], color: CssColor, y: (v: number) => number) => {
+const valueStops = (steps: Step[], color: CssColor, y: (v: number) => number): Stop[] => {
   const off = (v: number) => Math.min(1, Math.max(0, y(v) / SPARK_H));
   const bands = [{ lo: -Infinity, color }];
   for (const s of steps) bands.push({ lo: s.value, color: stepColor(s) ?? color });
-  const stops: { offset: number; color: CssColor }[] = [];
+  const stops: Stop[] = [];
   bands.forEach((b, i) => {
     const hi = bands[i + 1]?.lo ?? Infinity;
     // Offsets grow downwards, so the band's top is its upper value.
@@ -77,13 +94,45 @@ const gradientStops = (steps: Step[], color: CssColor, y: (v: number) => number)
   return stops.sort((a, b) => a.offset - b.offset);
 };
 
+// Stops for a horizontal gradient that switches color where the line crosses a step.
+const timeStops = (pts: Point[], values: number[], steps: Step[], color: CssColor): Stop[] => {
+  const stops: Stop[] = [{ offset: 0, color: colorAt(steps, color, values[0]!) }];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const v0 = values[i]!;
+    const v1 = values[i + 1]!;
+    const crossed = steps
+      .map((s) => s.value)
+      .filter((b) => (b > Math.min(v0, v1) && b <= Math.max(v0, v1)) || b === v0)
+      .map((b) => (b - v0) / (v1 - v0))
+      .filter((f) => f > 0 && f <= 1)
+      .sort((a, b) => a - b);
+    for (const f of crossed) {
+      const offset = (pts[i]![0] + (pts[i + 1]![0] - pts[i]![0]) * f) / SPARK_W;
+      const before = colorAt(steps, color, v0 + (v1 - v0) * (f - 1e-6));
+      const after = colorAt(steps, color, v0 + (v1 - v0) * (f + 1e-6));
+      if (before !== after) stops.push({ offset, color: before }, { offset, color: after });
+    }
+  }
+  stops.push({ offset: 1, color: colorAt(steps, color, values.at(-1)!) });
+  return stops;
+};
+
+const gradient = (id: string, stops: Stop[], [x2, y2]: Point) => svg`
+  <linearGradient id=${id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2=${x2} y2=${y2}>
+    ${stops.map((s) => svg`<stop offset=${s.offset} style="stop-color: ${s.color}"></stop>`)}
+  </linearGradient>
+`;
+
+const hline = (cls: string, y: number, stroke?: CssColor) =>
+  svg`<line class=${cls} x1="0" x2=${SPARK_W} y1=${fmt(y)} y2=${fmt(y)} style=${stroke ? `stroke: ${stroke}` : ""}></line>`;
+
 // The contents of an SVG with a `0 0 SPARK_W SPARK_H` viewBox and `preserveAspectRatio="none"`.
-export const sparkline = ({ samples, steps, color, reference }: Spark) => {
+export const sparkline = ({ samples, steps, color, reference, fill }: Spark) => {
   if (samples.length === 0) return nothing;
   const values = samples.map(([, v]) => v);
-  if (reference != null) values.push(reference);
-  let lo = Math.min(...values);
-  let hi = Math.max(...values);
+  const range = reference != null ? [...values, reference] : values;
+  let lo = Math.min(...range);
+  let hi = Math.max(...range);
   const pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.05 || 1;
   lo -= pad;
   hi += pad;
@@ -94,25 +143,38 @@ export const sparkline = ({ samples, steps, color, reference }: Spark) => {
   const pts = samples.map(([t, v]): Point => [x(t), y(v)]);
   const line = linePath(pts);
   const area = `${line} L${SPARK_W},${SPARK_H} L0,${SPARK_H} Z`;
-  const stops = steps.length > 0 ? gradientStops(steps, color, y) : [];
-  const paint = stops.length > 0 ? "url(#spark-paint)" : color;
+
+  const colored = steps.length > 0;
+  const stroke = colored ? "url(#spark-value)" : color;
+  const areaFill = colored && fill === "vertical" ? "url(#spark-time)" : stroke;
+  const top = Math.min(...pts.map(([, py]) => py));
+  const guides = fill === "glow" ? steps.filter((s) => s.value > lo && s.value < hi) : [];
   return svg`
-    ${
-      stops.length > 0
-        ? svg`<defs>
-            <linearGradient id="spark-paint" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2=${SPARK_H}>
-              ${stops.map((s) => svg`<stop offset=${s.offset} style="stop-color: ${s.color}"></stop>`)}
+    <defs>
+      ${colored ? gradient("spark-value", valueStops(steps, color, y), [0, SPARK_H]) : nothing}
+      ${colored && fill === "vertical" ? gradient("spark-time", timeStops(pts, values, steps, color), [SPARK_W, 0]) : nothing}
+      ${
+        fill === "glow"
+          ? svg`
+            <linearGradient id="spark-fade" gradientUnits="userSpaceOnUse" x1="0" y1=${fmt(top)} x2="0" y2=${SPARK_H}>
+              <stop offset="0" stop-color="white"></stop>
+              <stop offset="1" stop-color="white" stop-opacity="0"></stop>
             </linearGradient>
-          </defs>`
-        : nothing
-    }
-    <path class="spark-area" d=${area} style="fill: ${paint}"></path>
-    ${
-      reference != null
-        ? svg`<line class="spark-ref" x1="0" x2=${SPARK_W} y1=${fmt(y(reference))} y2=${fmt(y(reference))}></line>`
-        : nothing
-    }
-    <path class="spark-line" d=${line} style="stroke: ${paint}"></path>
+            <mask id="spark-mask" maskUnits="userSpaceOnUse" x="0" y="0" width=${SPARK_W} height=${SPARK_H}>
+              <rect width=${SPARK_W} height=${SPARK_H} fill="url(#spark-fade)"></rect>
+            </mask>`
+          : nothing
+      }
+    </defs>
+    <path
+      class="spark-area ${fill}"
+      d=${area}
+      mask=${fill === "glow" ? "url(#spark-mask)" : "none"}
+      style="fill: ${areaFill}"
+    ></path>
+    ${guides.map((s) => hline("spark-guide", y(s.value), stepColor(s) ?? color))}
+    ${reference != null ? hline("spark-ref", y(reference)) : nothing}
+    <path class="spark-line" d=${line} style="stroke: ${stroke}"></path>
   `;
 };
 
@@ -120,8 +182,12 @@ export const sparklineStyles = css`
   .spark-area {
     opacity: var(--vitrine-spark-fill-opacity, 0.15);
   }
+  .spark-area.glow {
+    opacity: var(--vitrine-spark-glow-opacity, 0.35);
+  }
   .spark-line,
-  .spark-ref {
+  .spark-ref,
+  .spark-guide {
     fill: none;
     vector-effect: non-scaling-stroke;
   }
@@ -135,5 +201,10 @@ export const sparklineStyles = css`
     stroke-width: 1.5px;
     stroke-dasharray: 4 4;
     opacity: 0.8;
+  }
+  .spark-guide {
+    stroke-width: 1px;
+    stroke-dasharray: 2 4;
+    opacity: 0.7;
   }
 `;
