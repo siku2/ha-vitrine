@@ -1,0 +1,116 @@
+import { type StringArgs, type StringKey, localize } from "~/design/i18n";
+
+type Mapping = Record<string, unknown>;
+
+const isMapping = (value: unknown): value is Mapping =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+type ConfigKey = Extract<StringKey, `config.${string}`>;
+
+// Config errors are thrown. HA then shows the error instead of the card.
+const fail = <K extends ConfigKey>(message: K, ...args: StringArgs<K>): never => {
+  throw new Error(localize(message, ...args));
+};
+
+// Checks a value and returns it typed. `option` is the value's path in the config, for error messages.
+export interface Schema<T> {
+  readonly check: (value: unknown, option: string) => T;
+  readonly optional?: true;
+}
+
+export type Infer<S> = S extends Schema<infer T> ? T : never;
+
+const primitive = <T>(type: "string" | "number", message: "config.string" | "config.number"): Schema<T> => ({
+  check: (value, option) => (typeof value === type ? (value as T) : fail(message, { option })),
+});
+
+export const string = (): Schema<string> => primitive("string", "config.string");
+
+export const number = (): Schema<number> => primitive("number", "config.number");
+
+export const oneOf = <const O extends readonly string[]>(options: O): Schema<O[number]> => ({
+  check: (value, option) =>
+    options.includes(value as string) ? (value as O[number]) : fail("config.one_of", { option, options }),
+});
+
+export const optional = <T>(schema: Schema<T>): Schema<T | undefined> & { optional: true } => ({
+  check: (value, option) => (value === undefined ? undefined : schema.check(value, option)),
+  optional: true,
+});
+
+// The config form adds a row before its required field is set. Rows without `pending` are skipped until then.
+export const list = <T>(item: Schema<T>, { pending }: { pending?: string } = {}): Schema<T[]> => ({
+  check: (value, option) => {
+    if (!Array.isArray(value)) return fail("config.list", { option });
+    return value.flatMap((x, i) =>
+      pending && isMapping(x) && x[pending] === undefined ? [] : [item.check(x, `${option}[${i}]`)],
+    );
+  },
+});
+
+type Shape = Record<string, Schema<unknown>>;
+
+type OptionalKeys<S extends Shape> = { [K in keyof S]: S[K] extends { optional: true } ? K : never }[keyof S];
+
+type InferShape<S extends Shape> = {
+  [K in Exclude<keyof S, OptionalKeys<S>>]: Infer<S[K]>;
+} & { [K in OptionalKeys<S>]?: Infer<S[K]> } extends infer T
+  ? { [K in keyof T]: T[K] }
+  : never;
+
+const child = (option: string, key: string): string => (option ? `${option}.${key}` : key);
+
+// Keys outside `shape` are dropped, or an error with `exact`.
+export const mapping = <S extends Shape>(shape: S, { exact = false } = {}): Schema<InferShape<S>> => ({
+  check: (value, option) => {
+    if (!isMapping(value)) return fail("config.mapping", { option });
+    if (exact) {
+      const unknown = Object.keys(value).find((k) => !Object.hasOwn(shape, k));
+      if (unknown !== undefined) fail("config.unknown", { option: child(option, unknown) });
+    }
+    const out: Mapping = {};
+    for (const [key, schema] of Object.entries(shape)) {
+      if (value[key] === undefined && !schema.optional) fail("config.required", { option: child(option, key) });
+      const checked = schema.check(value[key], child(option, key));
+      if (!isEmpty(checked)) out[key] = checked;
+    }
+    return out as InferShape<S>;
+  },
+});
+
+// A mapping with optional entries for exactly these keys.
+export const record = <const K extends readonly string[], T>(
+  keys: K,
+  value: Schema<T>,
+): Schema<Partial<Record<K[number], T>>> =>
+  mapping(Object.fromEntries(keys.map((k) => [k, optional(value)])), { exact: true }) as Schema<
+    Partial<Record<K[number], T>>
+  >;
+
+const isEmpty = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  value === "" ||
+  (Array.isArray(value) && value.length === 0) ||
+  (isMapping(value) && Object.keys(value).length === 0);
+
+// The config form keeps cleared fields as empty values. Removing them lets the defaults apply.
+const prune = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(prune).filter((v) => !isEmpty(v));
+  if (!isMapping(value)) return value;
+  const out: Mapping = {};
+  for (const [k, v] of Object.entries(value)) {
+    const pruned = prune(v);
+    if (!isEmpty(pruned)) out[k] = pruned;
+  }
+  return out;
+};
+
+// A card's `setConfig` parser. Other keys that HA adds, like `grid_options`, are dropped.
+export const cardConfig = <S extends Shape>(shape: S) => {
+  const schema = mapping({ type: string(), ...shape });
+  return (config: unknown): Infer<typeof schema> => {
+    if (!isMapping(config)) fail("config.invalid");
+    return schema.check(prune(config), "");
+  };
+};
