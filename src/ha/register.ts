@@ -1,4 +1,5 @@
-import { type StringKey, translate } from "../design/i18n";
+import { type StringKey, localize } from "../design/i18n";
+import type { ConfigForm } from "./form";
 
 interface CustomCardEntry {
   type: string;
@@ -13,43 +14,32 @@ declare global {
   }
 }
 
-type CardKey = { [K in StringKey]: K extends `card.${infer C}.name` ? C : never }[StringKey];
+// The `<slug>` of every `card.<slug>.name` string. Each card type must have one.
+type CardSlug = { [K in StringKey]: K extends `card.${infer S}.name` ? S : never }[StringKey];
 
-export interface CardDefinition {
-  type: `vitrine-${string}-card`;
-  card: CustomElementConstructor;
-  editor: CustomElementConstructor;
-  // Picks the `card.<key>.name` and `card.<key>.description` strings.
-  strings: CardKey;
-  preview?: boolean;
+// Every card comes with a config form for HA's visual editor.
+interface CardClass extends CustomElementConstructor {
+  getConfigForm(): ConfigForm;
 }
 
-// HA sets the page language to the user's language.
-const pageLanguage = (): string => document.documentElement.lang || navigator.language;
+const PREFIX = "vitrine-";
+const SUFFIX = "-card";
 
-// Another copy of the bundle may already have defined the element.
-export const registerElement = (name: string, element: CustomElementConstructor): boolean => {
-  if (customElements.get(name)) return false;
-  customElements.define(name, element);
-  return true;
-};
-
-// Every card comes with its editor, registered as `<type>-editor`.
-export const registerCard = ({ type, card, editor, strings, preview }: CardDefinition): void => {
-  const editorType = `${type}-editor`;
-  Object.assign(card, { getConfigElement: () => document.createElement(editorType) });
-  registerElement(editorType, editor);
-  if (!registerElement(type, card)) return;
+export const registerCard = (type: `vitrine-${CardSlug}-card`, card: CardClass): void => {
+  // Another copy of the bundle may already have defined the card.
+  if (customElements.get(type)) return;
+  customElements.define(type, card);
+  const slug = type.slice(PREFIX.length, -SUFFIX.length) as CardSlug;
   window.customCards ??= [];
   // The card picker reads these when it opens, so they follow the current language.
   window.customCards.push({
     type,
-    preview,
+    preview: true,
     get name() {
-      return translate(pageLanguage(), `card.${strings}.name`);
+      return localize(`card.${slug}.name`);
     },
     get description() {
-      return translate(pageLanguage(), `card.${strings}.description`);
+      return localize(`card.${slug}.description`);
     },
   });
 };
