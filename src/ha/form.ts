@@ -8,6 +8,7 @@ export interface Field {
   flatten?: boolean;
   title?: string;
   schema?: Field[];
+  context?: Record<string, string>;
 }
 
 // What a card's static `getConfigForm` returns. HA renders the editor from it.

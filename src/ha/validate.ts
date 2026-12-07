@@ -13,7 +13,7 @@ export const expect = <K extends ConfigKey>(ok: boolean, message: K, ...args: St
 };
 
 // Missing values pass. The card or HA fills in a default.
-export const expectType = (value: unknown, type: "string" | "number", option: string): void =>
+export const expectType = (value: unknown, type: "string" | "number" | "boolean", option: string): void =>
   expect(value === undefined || typeof value === type, `config.${type}`, { option });
 
 export const expectOneOf = (value: unknown, options: readonly string[], option: string): void =>

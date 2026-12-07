@@ -29,3 +29,10 @@ export const formatPower = (hass: HomeAssistant, watts: number): Quantity => {
 
 export const formatPercent = (hass: HomeAssistant, value: number): Quantity =>
   format(hass, String(Math.round(value)), "%");
+
+// A numeric sensor state. Null if the state isn't a number.
+export const formatState = (hass: HomeAssistant, entity: string): Quantity | null => {
+  const st = hass.states[entity];
+  if (!st || !Number.isFinite(parseFloat(st.state))) return null;
+  return hass.formatEntityStateToParts(st) as unknown as Quantity;
+};

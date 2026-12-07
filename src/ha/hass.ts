@@ -3,6 +3,19 @@ import type { HaStringKey } from "./strings";
 
 export type { HassEntity };
 
+export interface EntityRegistryEntry {
+  entity_id: string;
+  device_id?: string | null;
+  entity_category?: string | null;
+  hidden?: boolean;
+}
+
+export interface DeviceRegistryEntry {
+  id: string;
+  name?: string | null;
+  name_by_user?: string | null;
+}
+
 export interface ValuePart {
   type: "value" | "literal" | "unit";
   value: string;
@@ -11,6 +24,8 @@ export interface ValuePart {
 // The part of the frontend's `hass` object that the cards use.
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
+  entities: Record<string, EntityRegistryEntry | undefined>;
+  devices: Record<string, DeviceRegistryEntry | undefined>;
   locale: { language: string };
   localize(key: HaStringKey): string;
   formatEntityStateToParts(stateObj: HassEntity, state?: string): ValuePart[];
