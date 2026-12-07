@@ -1,8 +1,8 @@
 import { Chain, Curve, type FlowPath, type Point } from "../../components/curve";
 import { type RingGeometry, polar } from "../../components/ring";
 
-export const W = 480;
-export const H = 440;
+export const W = 400;
+export const H = 400;
 const SLOT = 96;
 const TILE_W = 92;
 export const TILE_H = 92;
@@ -88,7 +88,7 @@ const busLayout = (): Layout => {
   };
 };
 
-export const layoutFor = (style: LineStyle): Layout => (style === "busbar" ? busLayout() : fanLayout(50, 26));
+export const layoutFor = (style: LineStyle): Layout => (style === "busbar" ? busLayout() : fanLayout(56, 24));
 
 // Places `n` tiles centered in a row. Each line meets the ring at its own angle.
 // Rows with many tiles get narrower slots so they still fit the card.
