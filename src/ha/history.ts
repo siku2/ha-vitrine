@@ -4,7 +4,7 @@ import type { HomeAssistant } from "./hass";
 export type Sample = readonly [number, number];
 
 interface StatisticValue {
-  start: number | string;
+  start: number;
   mean?: number | null;
 }
 
@@ -13,27 +13,28 @@ interface HistoryState {
   lu: number;
 }
 
-const toMs = (t: number | string): number => (typeof t === "number" ? t : Date.parse(t));
-
-const HOUR = 3_600_000;
-
-const statistics = async (hass: HomeAssistant, entity: string, start: Date, step: number): Promise<Sample[]> => {
+const statistics = async (
+  hass: HomeAssistant,
+  entity: string,
+  start: Temporal.Instant,
+  step: Temporal.Duration,
+): Promise<Sample[]> => {
   const result = await hass.callWS<Record<string, StatisticValue[]>>({
     type: "recorder/statistics_during_period",
-    start_time: start.toISOString(),
+    start_time: start.toString(),
     statistic_ids: [entity],
-    period: step < HOUR ? "5minute" : "hour",
+    period: Temporal.Duration.compare(step, { hours: 1 }) < 0 ? "5minute" : "hour",
     types: ["mean"],
   });
   return (result[entity] ?? []).flatMap((v) =>
-    typeof v.mean === "number" && Number.isFinite(v.mean) ? [[toMs(v.start), v.mean] as const] : [],
+    typeof v.mean === "number" && Number.isFinite(v.mean) ? [[v.start, v.mean] as const] : [],
   );
 };
 
-const history = async (hass: HomeAssistant, entity: string, start: Date): Promise<Sample[]> => {
+const history = async (hass: HomeAssistant, entity: string, start: Temporal.Instant): Promise<Sample[]> => {
   const result = await hass.callWS<Record<string, HistoryState[]>>({
     type: "history/history_during_period",
-    start_time: start.toISOString(),
+    start_time: start.toString(),
     entity_ids: [entity],
     minimal_response: true,
     no_attributes: true,
@@ -45,9 +46,13 @@ const history = async (hass: HomeAssistant, entity: string, start: Date): Promis
 };
 
 // Long-term statistics where the entity has them, recorded states otherwise.
-// `step` is the finest time resolution in ms the caller needs.
-export const fetchSamples = async (hass: HomeAssistant, entity: string, from: number, step: number): Promise<Sample[]> => {
-  const start = new Date(from);
+// `step` is the finest time resolution the caller needs.
+export const fetchSamples = async (
+  hass: HomeAssistant,
+  entity: string,
+  start: Temporal.Instant,
+  step: Temporal.Duration,
+): Promise<Sample[]> => {
   const stats = await statistics(hass, entity, start, step);
   return stats.length > 0 ? stats : history(hass, entity, start);
 };

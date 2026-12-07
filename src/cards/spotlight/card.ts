@@ -15,7 +15,7 @@ import { spotlightForm } from "./form";
 import { type Reading, type Resolved, resolve, resolvedEntities } from "./readings";
 import { stubConfig } from "./stub";
 
-const REFRESH_MS = 5 * 60_000;
+const REFRESH = Temporal.Duration.from({ minutes: 5 });
 const ICON = cssVar("--vitrine-spot-icon");
 const DISABLED = cssVar("--vitrine-disabled");
 
@@ -35,7 +35,7 @@ export class SpotlightCard extends LitElement {
   // Null until the history for the current graph has loaded.
   private samples: Sample[] | null = null;
   private samplesKey = "";
-  private loadedAt = 0;
+  private loadedAt: Temporal.Instant | null = null;
   private timer?: ReturnType<typeof setInterval>;
 
   static getConfigForm(): ConfigForm {
@@ -74,8 +74,9 @@ export class SpotlightCard extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    this.timer = setInterval(() => this.load(), REFRESH_MS);
-    if (Date.now() - this.loadedAt > REFRESH_MS) this.load();
+    this.timer = setInterval(() => this.load(), REFRESH.total("milliseconds"));
+    const age = this.loadedAt?.until(Temporal.Now.instant());
+    if (!age || Temporal.Duration.compare(age, REFRESH) > 0) this.load();
   }
 
   disconnectedCallback(): void {
@@ -110,15 +111,16 @@ export class SpotlightCard extends LitElement {
     const g = this.resolved?.graph;
     if (!hass || !g || !this.isConnected) return;
     const key = this.samplesKey;
-    this.loadedAt = Date.now();
+    const now = Temporal.Now.instant();
+    this.loadedAt = now;
     try {
-      const span = g.hours * 3_600_000;
-      const samples = await fetchSamples(hass, g.entity, this.loadedAt - span, span / bucketCount(g.hours));
+      const step = Temporal.Duration.from({ minutes: Math.round((g.hours * 60) / bucketCount(g.hours)) });
+      const samples = await fetchSamples(hass, g.entity, now.subtract({ hours: g.hours }), step);
       if (key !== this.samplesKey) return;
       this.samples = samples;
       this.requestUpdate();
     } catch {
-      this.loadedAt = 0;
+      this.loadedAt = null;
     }
   }
 
@@ -170,8 +172,9 @@ export class SpotlightCard extends LitElement {
   }
 
   private renderGraph(hass: HomeAssistant, g: NonNullable<Resolved["graph"]>) {
-    const to = Date.now();
-    const from = to - g.hours * 3_600_000;
+    const now = Temporal.Now.instant();
+    const to = now.epochMilliseconds;
+    const from = now.subtract({ hours: g.hours }).epochMilliseconds;
     const current = readNumber(hass, g.entity);
     const samples = this.samples ?? [];
     const live: Sample[] = current === null || !this.samples ? samples : [...samples, [to, current]];

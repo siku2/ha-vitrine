@@ -93,7 +93,7 @@ export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant =>
   const entities: Record<string, EntityRegistryEntry> = {};
   const devices: HomeAssistant["devices"] = {};
   const histories = new Map<string, [number, number][]>();
-  const to = Date.now();
+  const to = Temporal.Now.instant().epochMilliseconds;
   let seed = 1;
   for (const [device, { name, sensors }] of Object.entries(DEVICES)) {
     devices[device] = { id: device, name };
@@ -120,7 +120,7 @@ export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant =>
     callWS: async <T>(msg: { type: string; [key: string]: unknown }) => {
       if (msg.type !== "recorder/statistics_during_period") return {} as T;
       const ids = msg.statistic_ids as string[];
-      const start = Date.parse(msg.start_time as string);
+      const start = Temporal.Instant.from(msg.start_time as string).epochMilliseconds;
       const out: Record<string, { start: number; mean: number }[]> = {};
       for (const id of ids) {
         out[id] = (histories.get(id) ?? []).filter(([t]) => t >= start).map(([t, v]) => ({ start: t, mean: v }));
