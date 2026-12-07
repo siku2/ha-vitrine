@@ -112,7 +112,6 @@ export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant =>
     }
   }
   return withFormatter({
-    language,
     locale: { language },
     states,
     entities,

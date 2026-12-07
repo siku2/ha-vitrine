@@ -26,7 +26,6 @@ export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
   entities: Record<string, EntityRegistryEntry | undefined>;
   devices: Record<string, DeviceRegistryEntry | undefined>;
-  language: string;
   locale: { language: string; number_format?: string };
   themes?: unknown;
   formatEntityStateToParts(stateObj: HassEntity): ValuePart[];

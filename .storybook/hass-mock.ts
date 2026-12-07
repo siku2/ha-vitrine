@@ -94,7 +94,6 @@ export class Simulation {
     }
 
     return withFormatter({
-      language,
       locale: { language },
       states,
       entities: {},

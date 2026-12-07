@@ -1,7 +1,5 @@
 import type { HomeAssistant } from "./hass";
 
-export const language = (hass: HomeAssistant): string => hass.locale.language;
-
 // Same mapping as the HA frontend, so numbers follow the user's number format setting.
 export const numberLocale = (hass: HomeAssistant): string | string[] | undefined => {
   switch (hass.locale.number_format) {
@@ -16,11 +14,11 @@ export const numberLocale = (hass: HomeAssistant): string | string[] | undefined
     case "system":
       return undefined;
     default:
-      return language(hass);
+      return hass.locale.language;
   }
 };
 
 // Languages that put a space before the percent sign, as in the HA frontend.
 const SPACE_BEFORE_PERCENT = new Set(["cs", "de", "fi", "fr", "sk", "sv"]);
 
-export const spaceBeforePercent = (hass: HomeAssistant): boolean => SPACE_BEFORE_PERCENT.has(language(hass));
+export const spaceBeforePercent = (hass: HomeAssistant): boolean => SPACE_BEFORE_PERCENT.has(hass.locale.language);
