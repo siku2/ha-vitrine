@@ -1,6 +1,6 @@
 export const en = {
-  "card.power_flow.name": "Vitrine Power Flow",
-  "card.power_flow.description": "Power flow between producers, grid, battery and consumers.",
+  "card.power-flow.name": "Vitrine Power Flow",
+  "card.power-flow.description": "Power flow between producers, grid, battery and consumers.",
   "card.spotlight.name": "Vitrine Spotlight",
   "card.spotlight.description": "One sensor with its graph and related readings, colored by thresholds.",
   grid: "Grid",
@@ -55,7 +55,7 @@ export const en = {
   "editor.level_warn": "Fair",
   "editor.level_bad": "Poor",
   "editor.graph": "Graph",
-  "editor.show_graph": "Show graph",
+  "editor.hide_graph": "Hide graph",
   "editor.graph_entity": "Graph sensor",
   "editor.graph_entity_helper": "Default: the main sensor.",
   "editor.hours_to_show": "Hours to show",

@@ -1,7 +1,7 @@
 import type { SparkFill } from "../../components/sparkline";
 import { type Step, sortSteps } from "../../design/level";
 import type { HomeAssistant } from "../../ha/hass";
-import type { SpotlightConfig } from "./config";
+import type { ReadingConfig, SpotlightConfig } from "./config";
 import { defaultSteps } from "./thresholds";
 
 export interface Reading {
@@ -73,19 +73,18 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
     : undefined;
 
   const reference = c.graph?.reference;
-  const configured =
+  const configured: ReadingConfig[] =
     c.entities ??
     (c.device
-      ? deviceSensors(hass, c.device, READING_ORDER).filter((id) => id !== entity && id !== reference)
+      ? deviceSensors(hass, c.device, READING_ORDER)
+          .filter((id) => id !== entity && id !== reference)
+          .map((id) => ({ entity: id }))
       : []);
-  const readings = configured.map((r): Reading => {
-    const conf = typeof r === "string" ? { entity: r } : r;
-    return { ...conf, steps: stepsFor(hass, conf.entity, conf.thresholds) };
-  });
+  const readings = configured.map((r): Reading => ({ ...r, steps: stepsFor(hass, r.entity, r.thresholds) }));
 
   const graphEntity = c.graph?.entity ?? entity;
   const graph =
-    c.show_graph !== false && graphEntity
+    !c.hide_graph && graphEntity
       ? {
           entity: graphEntity,
           hours: c.graph?.hours_to_show ?? DEFAULT_HOURS,

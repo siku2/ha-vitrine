@@ -1,5 +1,5 @@
 import type { EnergyColors } from "../../design/energy";
-import { type Mapping, expect, expectType, isMapping } from "../../ha/validate";
+import { type Mapping, expect, expectType, isMapping, prune } from "../../ha/validate";
 import type { LineStyle } from "./layout";
 
 export interface ProducerConfig {
@@ -49,7 +49,7 @@ const stringMap = (value: unknown, keys: readonly string[], key: string): void =
 
 export const parseConfig = (config: unknown): PowerFlowConfig => {
   expect(isMapping(config), "Invalid configuration");
-  const c = config as Mapping;
+  const c = prune(config) as Mapping;
   for (const key of ["grid", "battery", "battery_soc", "house", "autarky"]) {
     if (c[key] !== undefined) expectType(c[key], "string", key);
   }
@@ -59,6 +59,11 @@ export const parseConfig = (config: unknown): PowerFlowConfig => {
   expect(c.lines === undefined || c.lines === "curved" || c.lines === "busbar", "lines must be curved or busbar");
   if (c.producers !== undefined) {
     expect(Array.isArray(c.producers), "producers must be a list");
+    // The config form adds a producer before its sensor is picked.
+    c.producers = (c.producers as unknown[]).filter((p) => !isMapping(p) || p.entity !== undefined);
+    if ((c.producers as unknown[]).length === 0) delete c.producers;
+  }
+  if (c.producers !== undefined) {
     for (const [i, p] of (c.producers as unknown[]).entries()) {
       expect(isMapping(p) && typeof p.entity === "string", `producers[${i}].entity is required`);
       const producer = p as Mapping;

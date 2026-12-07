@@ -32,7 +32,7 @@ const meta = preview.meta({
     name: "",
     readings: [] as string[],
     thresholds: "default",
-    show_graph: true,
+    hide_graph: false,
     graph_entity: NONE,
     hours_to_show: 24,
     reference: NONE,
@@ -53,7 +53,7 @@ const meta = preview.meta({
       options: Object.keys(THRESHOLDS),
       description: "Thresholds of the main sensor. `default` uses the defaults for its device class.",
     },
-    show_graph: { control: "boolean" },
+    hide_graph: { control: "boolean" },
     graph_entity: { control: "select", options: entityOptions, description: "Empty uses the main sensor" },
     hours_to_show: { control: { type: "range", min: 1, max: 168 } },
     reference: { control: "select", options: entityOptions, description: "Dashed line at this sensor's value" },
@@ -74,9 +74,9 @@ const meta = preview.meta({
       ...(args.device ? { device: args.device } : {}),
       ...(args.entity ? { entity: args.entity } : {}),
       ...(args.name ? { name: args.name } : {}),
-      ...(args.readings.length > 0 ? { entities: args.readings } : {}),
+      ...(args.readings.length > 0 ? { entities: args.readings.map((entity: string) => ({ entity })) } : {}),
       ...(thresholds ? { thresholds } : {}),
-      ...(args.show_graph ? {} : { show_graph: false }),
+      ...(args.hide_graph ? { hide_graph: true } : {}),
       graph,
     });
     card.hass = airHass({ language: String(globals.language ?? "en"), unavailable: args.unavailable || undefined });
@@ -107,7 +107,7 @@ export const OtherGraph = meta.story({
   },
 });
 
-export const NoGraph = meta.story({ args: { device: "greenhouse", show_graph: false } });
+export const NoGraph = meta.story({ args: { device: "greenhouse", hide_graph: true } });
 
 export const NoThresholds = meta.story({
   args: { device: NONE, entity: "sensor.living_room_temperature", hours_to_show: 168 },

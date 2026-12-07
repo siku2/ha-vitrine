@@ -1,14 +1,11 @@
-import { localize } from "../../design/i18n";
-import { type EditorKey, type Field, FormEditor, field } from "../../ha/form";
-import type { HomeAssistant } from "../../ha/hass";
-import { type PowerFlowConfig, parseConfig } from "./config";
+import { localize as t } from "../../design/i18n";
+import { type ConfigForm, type Field, configForm, field } from "../../ha/form";
+import { parseConfig } from "./config";
 
 const POWER = { entity: { filter: { domain: "sensor", device_class: "power" } } };
 const COLOR = { ui_color: {} };
 
-const schema = (hass: HomeAssistant): Field[] => {
-  const t = (key: EditorKey) => localize(hass, key);
-  return [
+const schema = (): Field[] => [
     field(
       "producers",
       {
@@ -82,22 +79,6 @@ const schema = (hass: HomeAssistant): Field[] => {
         field("consumer", COLOR, "editor.color_consumer"),
       ],
     },
-  ];
-};
+];
 
-export class PowerFlowCardEditor extends FormEditor<PowerFlowConfig> {
-  protected parse(config: unknown): PowerFlowConfig {
-    return parseConfig(config);
-  }
-
-  protected buildSchema(hass: HomeAssistant): Field[] {
-    return schema(hass);
-  }
-
-  // A producer without a sensor isn't valid yet.
-  protected clean(config: PowerFlowConfig): PowerFlowConfig {
-    if (config.producers) config.producers = config.producers.filter((p) => p.entity);
-    if (config.producers?.length === 0) delete config.producers;
-    return config;
-  }
-}
+export const powerFlowForm = (): ConfigForm => configForm(schema(), parseConfig);

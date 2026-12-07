@@ -1,14 +1,12 @@
 import { SPARK_FILLS } from "../../components/sparkline";
-import { localize } from "../../design/i18n";
+import { localize as t } from "../../design/i18n";
 import { LEVELS } from "../../design/level";
-import { type EditorKey, type Field, FormEditor, field } from "../../ha/form";
-import type { HomeAssistant } from "../../ha/hass";
-import { type SpotlightConfig, parseConfig } from "./config";
+import { type ConfigForm, type Field, configForm, field } from "../../ha/form";
+import { parseConfig } from "./config";
 
 const SENSOR = { entity: { filter: { domain: "sensor" } } };
 
-const schema = (hass: HomeAssistant): Field[] => {
-  const t = (key: EditorKey) => localize(hass, key);
+const schema = (): Field[] => {
   const thresholds = {
     object: {
       multiple: true,
@@ -51,7 +49,7 @@ const schema = (hass: HomeAssistant): Field[] => {
       "editor.readings",
       "editor.readings_helper",
     ),
-    field("show_graph", { boolean: {} }, "editor.show_graph"),
+    field("hide_graph", { boolean: {} }, "editor.hide_graph"),
     {
       name: "graph",
       type: "expandable",
@@ -71,32 +69,4 @@ const schema = (hass: HomeAssistant): Field[] => {
   ];
 };
 
-export class SpotlightCardEditor extends FormEditor<SpotlightConfig> {
-  protected parse(config: unknown): SpotlightConfig {
-    return parseConfig(config);
-  }
-
-  protected buildSchema(hass: HomeAssistant): Field[] {
-    return schema(hass);
-  }
-
-  // The list editor only handles objects, so plain entity IDs become `{ entity }`.
-  protected formData(config: SpotlightConfig): object {
-    return {
-      ...config,
-      show_graph: config.show_graph ?? true,
-      entities: config.entities?.map((e) => (typeof e === "string" ? { entity: e } : e)),
-    };
-  }
-
-  // Entries without a sensor or value aren't valid yet. The graph shows by default.
-  protected clean(config: SpotlightConfig): SpotlightConfig {
-    const valid = (steps: SpotlightConfig["thresholds"]) => steps?.filter((s) => typeof s.value === "number");
-    config.thresholds = valid(config.thresholds);
-    config.entities = config.entities
-      ?.map((e) => (typeof e === "string" ? { entity: e } : { ...e, thresholds: valid(e.thresholds) }))
-      .filter((e) => e.entity);
-    if (config.show_graph) delete config.show_graph;
-    return config;
-  }
-}
+export const spotlightForm = (): ConfigForm => configForm(schema(), parseConfig);

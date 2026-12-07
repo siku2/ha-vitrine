@@ -23,10 +23,14 @@ export default definePreview({
   initialGlobals: { theme: "light", width: "500", language: "en" },
   parameters: { layout: "fullscreen" },
   decorators: [
-    (story, { globals }) => html`
+    (story, { globals }) => {
+      // HA sets the page language from the user's profile. The cards read their strings from it.
+      document.documentElement.lang = String(globals.language ?? "en");
+      return html`
       <div class="theme ${globals.theme}">
         <div style="width: ${globals.width}px">${story()}</div>
       </div>
-    `,
+    `;
+    },
   ],
 });

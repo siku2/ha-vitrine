@@ -5,11 +5,13 @@ import { type CssColor, cssVar } from "../../design/color";
 import { levelStyles, stepAt, stepColor } from "../../design/level";
 import { tokens } from "../../design/tokens";
 import { moreInfo } from "../../ha/actions";
+import type { ConfigForm } from "../../ha/form";
 import { readNumber } from "../../ha/entity";
 import { type StateParts, formatState } from "../../ha/format";
 import type { HomeAssistant } from "../../ha/hass";
 import { type Sample, bucket, fetchSamples } from "../../ha/history";
 import { type SpotlightConfig, parseConfig } from "./config";
+import { spotlightForm } from "./form";
 import { type Reading, type Resolved, resolve, resolvedEntities } from "./readings";
 import { stubConfig } from "./stub";
 
@@ -36,6 +38,10 @@ export class SpotlightCard extends LitElement {
   private samplesKey = "";
   private loadedAt = 0;
   private timer?: ReturnType<typeof setInterval>;
+
+  static getConfigForm(): ConfigForm {
+    return spotlightForm();
+  }
 
   static getStubConfig(hass: HomeAssistant): Omit<SpotlightConfig, "type"> {
     return stubConfig(hass);

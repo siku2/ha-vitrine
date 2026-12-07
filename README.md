@@ -6,13 +6,16 @@ Custom dashboard cards for Home Assistant.
 
 <!-- ephemeris:end description -->
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Install
 
-1. In HACS, open the menu and choose **Custom repositories**.
-2. Add `https://github.com/siku2/ha-vitrine` with the type **Dashboard**.
+1. In Home Assistant, go to **Settings** > **Marketplace** and select **Add from link**.
+2. Enter `siku2/ha-vitrine` and select **Add**. If you're asked for the type, select **Dashboard**.
 3. Install **Vitrine** and reload the browser.
 
-HACS adds the dashboard resource for you.
+The Marketplace adds the dashboard resource for you.
+Adding a repository by link requires a GitHub connection in the Marketplace.
 
 ## Development
 
@@ -28,6 +31,8 @@ The bundle is written to `dist/ha-vitrine.js`.
 `npm run storybook` starts Storybook at <http://localhost:6006>.
 It shows every card and component with simulated Home Assistant data.
 The toolbar switches the theme, the card width and the language.
+
+<!-- ha-marketplace:exclude-end -->
 
 <!-- ephemeris:begin license -->
 
