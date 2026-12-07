@@ -1,29 +1,31 @@
-import type { HomeAssistant } from "./hass";
-import { numberLocale, spaceBeforePercent } from "./locale";
+import type { HassEntity, HomeAssistant, ValuePart } from "./hass";
 
-const NBSP = String.fromCharCode(0xa0);
+declare const brand: unique symbol;
 
-const formatters = new Map<string, Intl.NumberFormat>();
+// HA's formatted parts, already in the order of the user's locale. Only this module builds them.
+export type Quantity = readonly ValuePart[] & { readonly [brand]: true };
 
-export const formatNumber = (hass: HomeAssistant, value: number, options: Intl.NumberFormatOptions = {}): string => {
-  const locale = numberLocale(hass);
-  const opts = hass.locale.number_format === "none" ? { ...options, useGrouping: false } : options;
-  const key = JSON.stringify([locale, opts]);
-  let formatter = formatters.get(key);
-  if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, opts);
-    formatters.set(key, formatter);
-  }
-  return formatter.format(value);
+// Not a real entity, so no entity settings like display precision apply.
+const VALUE_ENTITY = "vitrine.value";
+
+// HA formats the number and places the unit, following the user's language and number format.
+// Trailing zeros in `value` are kept, so it also sets the precision.
+const format = (hass: HomeAssistant, value: string, unit: string): Quantity => {
+  const stateObj: HassEntity = {
+    entity_id: VALUE_ENTITY,
+    state: value,
+    attributes: { unit_of_measurement: unit },
+    last_changed: "",
+    last_updated: "",
+    context: { id: "", parent_id: null, user_id: null },
+  };
+  return hass.formatEntityStateToParts(stateObj) as unknown as Quantity;
 };
 
-export const formatPower = (hass: HomeAssistant, watts: number): string => {
+export const formatPower = (hass: HomeAssistant, watts: number): Quantity => {
   const abs = Math.abs(watts);
-  if (abs >= 1000) {
-    return `${formatNumber(hass, abs / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${NBSP}kW`;
-  }
-  return `${formatNumber(hass, Math.round(abs))}${NBSP}W`;
+  return abs >= 1000 ? format(hass, (abs / 1000).toFixed(2), "kW") : format(hass, String(Math.round(abs)), "W");
 };
 
-export const formatPercent = (hass: HomeAssistant, value: number): string =>
-  `${formatNumber(hass, Math.round(value))}${spaceBeforePercent(hass) ? NBSP : ""}%`;
+export const formatPercent = (hass: HomeAssistant, value: number): Quantity =>
+  format(hass, String(Math.round(value)), "%");

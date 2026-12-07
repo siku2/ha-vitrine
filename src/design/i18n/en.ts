@@ -8,7 +8,6 @@ export const en = {
   autarky: "Autarky",
   production: "Production",
   consumption: "Consumption",
-  unavailable: "Unavailable",
   "editor.producers": "Producers",
   "editor.producers_helper": "Default: solar from the energy dashboard.",
   "editor.entity": "Power sensor",
