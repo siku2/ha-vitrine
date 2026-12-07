@@ -25,5 +25,28 @@ export const formatPower = (hass: HomeAssistant, watts: number): string => {
   return `${formatNumber(hass, Math.round(abs))}${NBSP}W`;
 };
 
-export const formatPercent = (hass: HomeAssistant, value: number): string =>
+export interface StateParts {
+  value: string;
+  unit: string;
+  // Whether a space separates value and unit, as in the HA frontend.
+  space: boolean;
+}
+
+const decimals = (state: string): number => state.split(".")[1]?.length ?? 0;
+
+// A numeric sensor state split into value and unit, or null if the state isn't a number.
+export const formatState = (hass: HomeAssistant, entity: string): StateParts | null => {
+  const st = hass.states[entity];
+  const v = st ? parseFloat(st.state) : NaN;
+  if (!st || !Number.isFinite(v)) return null;
+  const precision = hass.entities?.[entity]?.display_precision ?? decimals(st.state);
+  const unit = st.attributes.unit_of_measurement ?? "";
+  return {
+    value: formatNumber(hass, v, { minimumFractionDigits: precision, maximumFractionDigits: precision }),
+    unit,
+    space: unit === "%" ? spaceBeforePercent(hass) : unit !== "" && unit !== "°",
+  };
+};
+
+export const formatPercent =(hass: HomeAssistant, value: number): string =>
   `${formatNumber(hass, Math.round(value))}${spaceBeforePercent(hass) ? NBSP : ""}%`;

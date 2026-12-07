@@ -1,4 +1,5 @@
 import type { EnergyColors } from "../../design/energy";
+import { type Shape, expect, isObject, optional } from "../../ha/validate";
 import type { LineStyle } from "./layout";
 
 export interface ProducerConfig {
@@ -37,17 +38,6 @@ export interface PowerFlowConfig {
   labels?: Partial<Record<LabelKey, string>>;
 }
 
-type Shape = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Shape => typeof value === "object" && value !== null && !Array.isArray(value);
-
-const expect = (ok: boolean, message: string): void => {
-  if (!ok) throw new Error(message);
-};
-
-const optional = (value: unknown, type: "string" | "number", key: string): void =>
-  expect(value === undefined || typeof value === type, `${key} must be a ${type}`);
-
 const stringMap = (value: unknown, keys: readonly string[], key: string): void => {
   if (value === undefined) return;
   expect(isObject(value), `${key} must be a mapping`);
@@ -57,7 +47,6 @@ const stringMap = (value: unknown, keys: readonly string[], key: string): void =
   }
 };
 
-// Throws on invalid config. HA then shows the error instead of the card.
 export const parseConfig = (config: unknown): PowerFlowConfig => {
   expect(isObject(config), "Invalid configuration");
   const c = config as Shape;
