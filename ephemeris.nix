@@ -255,6 +255,8 @@ in
         };
         tagPrefix = "v";
         changelog = "CHANGELOG.md";
+        versioning = "calver";
+        automaticBump = "patch";
       };
       artifacts.ha-vitrine.bundle.asset = {
         package = "ha-vitrine";
