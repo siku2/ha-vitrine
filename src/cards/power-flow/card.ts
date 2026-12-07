@@ -54,8 +54,6 @@ const CONSUMER_DOTS = mix(cssVar("--vitrine-text-secondary"), 70);
 const DISABLED = cssVar("--vitrine-disabled");
 const DEFAULT_THRESHOLD = 10;
 const PREFS_RETRY_MS = 30_000;
-const ARROW_LEFT = String.fromCharCode(0x2190);
-const ARROW_RIGHT = String.fromCharCode(0x2192);
 
 interface FlowNode extends Spec {
   row: Row;
@@ -439,13 +437,22 @@ export class PowerFlowCard extends LitElement {
 
   private tileState(hass: HomeAssistant, node: FlowNode): string {
     if (!node.available) return this.label(hass, "unavailable");
-    const power = quantityText(formatPower(hass, node.cur.power));
-    if (node.row !== "left" && node.row !== "right") return power;
-    // Battery and grid flow both ways. The arrow points along the line, toward the ring or away from it.
-    if (Math.abs(node.cur.power) < this.threshold) return power;
+    return quantityText(formatPower(hass, node.cur.power));
+  }
+
+  // Battery and grid flow both ways. The arrow sits on the side facing the ring and points along the line.
+  private tileArrow(node: FlowNode) {
+    if (node.row !== "left" && node.row !== "right") return undefined;
+    if (!node.available || Math.abs(node.cur.power) < this.threshold) return undefined;
     const intoRing = flowPower(node, node.cur.power) > 0;
     const pointsRight = node.row === "left" ? intoRing : !intoRing;
-    return `${pointsRight ? ARROW_RIGHT : ARROW_LEFT} ${power}`;
+    const direction =
+      node.kind === "battery" ? (intoRing ? "discharging" : "charging") : intoRing ? "importing" : "exporting";
+    return {
+      icon: pointsRight ? "mdi:arrow-right" : "mdi:arrow-left",
+      label: localize(direction),
+      end: node.row === "left",
+    };
   }
 
   private total(hass: HomeAssistant, key: "production" | "consumption") {
@@ -462,10 +469,10 @@ export class PowerFlowCard extends LitElement {
     const y = this.layout.totalY;
     if (y === undefined) return nothing;
     return html`
-      <div class="total" style="top: ${(y / H) * 100}%" title=${this.label(hass, "production")}>
+      <div class="total" style="top: ${(y / H) * 100}%" title=${this.label(hass, "production")} aria-hidden="true">
         ${this.total(hass, "production")}
       </div>
-      <div class="total" style="top: ${((H - y) / H) * 100}%" title=${this.label(hass, "consumption")}>
+      <div class="total" style="top: ${((H - y) / H) * 100}%" title=${this.label(hass, "consumption")} aria-hidden="true">
         ${this.total(hass, "consumption")}
       </div>
     `;
@@ -480,15 +487,22 @@ export class PowerFlowCard extends LitElement {
     return svg`
       <path id="arc-top" d=${top} fill="none"></path>
       <path id="arc-bottom" d=${bottom} fill="none"></path>
-      <text class="arc-total">
+      <text class="arc-total" aria-hidden="true">
         <title>${this.label(hass, "production")}</title>
         <textPath href="#arc-top" startOffset="50%">${this.svgTotal(hass, "production")}</textPath>
       </text>
-      <text class="arc-total">
+      <text class="arc-total" aria-hidden="true">
         <title>${this.label(hass, "consumption")}</title>
         <textPath href="#arc-bottom" startOffset="50%">${this.svgTotal(hass, "consumption")}</textPath>
       </text>
     `;
+  }
+
+  // The drawn totals have their label only as a tooltip, so screen readers get both from here.
+  private renderTotalsForScreenReaders(hass: HomeAssistant) {
+    return (["production", "consumption"] as const).map(
+      (key) => html`<span class="visually-hidden">${this.label(hass, key)} ${this.total(hass, key)}</span>`,
+    );
   }
 
   protected render() {
@@ -511,7 +525,7 @@ export class PowerFlowCard extends LitElement {
           </svg>
           <canvas></canvas>
           <span class="probe"></span>
-          ${this.renderBusTotals(hass)}
+          ${this.renderBusTotals(hass)} ${this.renderTotalsForScreenReaders(hass)}
           <div class="center">
             <div class="value">
               ${autarky === null ? missingValue(hass) : quantity(formatPercent(hass, autarky))}
@@ -523,6 +537,7 @@ export class PowerFlowCard extends LitElement {
             (n) => n.id,
             (n) => {
               const interactive = n.entity !== undefined && n.target.opacity > 0;
+              const arrow = this.tileArrow(n);
               return html`
                 <vitrine-tile
                   class=${n.row}
@@ -535,6 +550,9 @@ export class PowerFlowCard extends LitElement {
                   .interactive=${interactive}
                   .name=${n.name}
                   .state=${this.tileState(hass, n)}
+                  .stateIcon=${arrow?.icon}
+                  .stateIconLabel=${arrow?.label}
+                  .stateIconEnd=${arrow?.end ?? false}
                   @click=${() => interactive && moreInfo(this, n.entity!)}
                 ></vitrine-tile>
               `;
@@ -558,7 +576,9 @@ export class PowerFlowCard extends LitElement {
       ha-card {
         padding: var(--vitrine-spacing);
       }
+      /* Battery left and grid right are positions in the diagram, not reading order. */
       .wrap {
+        direction: ltr;
         position: relative;
         width: 100%;
         aspect-ratio: ${W} / ${H};
@@ -578,6 +598,14 @@ export class PowerFlowCard extends LitElement {
       }
       .probe {
         display: none;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       .total {
         position: absolute;
