@@ -194,7 +194,6 @@ export class SpotlightCard extends LitElement {
                 role="button"
                 tabindex="0"
                 title=${name}
-                aria-label=${name}
                 @click=${() => moreInfo(this, r.entity)}
                 @keydown=${activate}
               >
@@ -204,6 +203,7 @@ export class SpotlightCard extends LitElement {
                   .stateObj=${hass.states[r.entity]}
                   .icon=${r.icon}
                 ></ha-state-icon>
+                <span class="sr-only">${name}</span>
                 <div class="state">${this.renderState(formatState(hass, r.entity))}</div>
               </div>
             `;
@@ -334,6 +334,14 @@ export class SpotlightCard extends LitElement {
       }
       .state .unit {
         color: var(--vitrine-text-secondary);
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
     `,
   ];
