@@ -1,33 +1,10 @@
-import { LitElement, html, nothing } from "lit";
-import { type StringKey, localize } from "../../design/i18n";
+import { localize } from "../../design/i18n";
+import { type EditorKey, type Field, FormEditor, field } from "../../ha/form";
 import type { HomeAssistant } from "../../ha/hass";
 import { type PowerFlowConfig, parseConfig } from "./config";
 
-// The subset of HA's `ha-form` schema that the editor uses.
-interface Field {
-  name: string;
-  selector?: Record<string, unknown>;
-  type?: "expandable";
-  flatten?: boolean;
-  title?: string;
-  schema?: Field[];
-}
-
 const POWER = { entity: { filter: { domain: "sensor", device_class: "power" } } };
 const COLOR = { ui_color: {} };
-
-type EditorKey = Extract<StringKey, `editor.${string}`>;
-
-// Labels and helpers are keyed by the field object, because the color fields reuse names like `grid`.
-const LABELS = new WeakMap<Field, EditorKey>();
-const HELPERS = new WeakMap<Field, EditorKey>();
-
-const field = (name: string, selector: Record<string, unknown>, label: EditorKey, helper?: EditorKey): Field => {
-  const f = { name, selector };
-  LABELS.set(f, label);
-  if (helper) HELPERS.set(f, helper);
-  return f;
-};
 
 const schema = (hass: HomeAssistant): Field[] => {
   const t = (key: EditorKey) => localize(hass, key);
@@ -108,69 +85,19 @@ const schema = (hass: HomeAssistant): Field[] => {
   ];
 };
 
-const isEmpty = (value: unknown): boolean =>
-  value === undefined ||
-  value === "" ||
-  (Array.isArray(value) && value.length === 0) ||
-  (typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === 0);
-
-// Cleared fields come back as empty values. They are removed so the defaults apply again.
-const prune = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(prune);
-  if (typeof value !== "object" || value === null) return value;
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value)) {
-    const pruned = prune(v);
-    if (!isEmpty(pruned)) out[k] = pruned;
-  }
-  return out;
-};
-
-export class PowerFlowCardEditor extends LitElement {
-  static properties = { hass: { attribute: false }, config: { state: true } };
-
-  declare hass?: HomeAssistant;
-  declare private config?: PowerFlowConfig;
-  private schemaFor?: { language: string; schema: Field[] };
-
-  // An invalid config makes HA switch to the YAML editor.
-  setConfig(config: unknown): void {
-    this.config = parseConfig(config);
+export class PowerFlowCardEditor extends FormEditor<PowerFlowConfig> {
+  protected parse(config: unknown): PowerFlowConfig {
+    return parseConfig(config);
   }
 
-  private schema(hass: HomeAssistant): Field[] {
-    if (this.schemaFor?.language !== hass.language) this.schemaFor = { language: hass.language, schema: schema(hass) };
-    return this.schemaFor.schema;
+  protected buildSchema(hass: HomeAssistant): Field[] {
+    return schema(hass);
   }
 
-  protected render() {
-    const hass = this.hass;
-    if (!hass || !this.config) return nothing;
-    return html`
-      <ha-form
-        .hass=${hass}
-        .data=${this.config}
-        .schema=${this.schema(hass)}
-        .computeLabel=${(f: Field) => {
-          const key = LABELS.get(f);
-          return key ? localize(hass, key) : undefined;
-        }}
-        .computeHelper=${(f: Field) => {
-          const key = HELPERS.get(f);
-          return key ? localize(hass, key) : undefined;
-        }}
-        @value-changed=${this.changed}
-      ></ha-form>
-    `;
-  }
-
-  private changed(ev: CustomEvent<{ value: PowerFlowConfig }>): void {
-    ev.stopPropagation();
-    const config = prune(ev.detail.value) as PowerFlowConfig;
-    // A producer without a sensor isn't valid yet.
+  // A producer without a sensor isn't valid yet.
+  protected clean(config: PowerFlowConfig): PowerFlowConfig {
     if (config.producers) config.producers = config.producers.filter((p) => p.entity);
     if (config.producers?.length === 0) delete config.producers;
-    this.config = config;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+    return config;
   }
 }
