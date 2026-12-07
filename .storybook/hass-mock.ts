@@ -93,7 +93,6 @@ export class Simulation {
     }
 
     return {
-      language,
       locale: { language },
       states,
       callWS: async <T>() => this.prefs as T,

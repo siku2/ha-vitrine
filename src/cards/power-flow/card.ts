@@ -198,7 +198,7 @@ export class PowerFlowCard extends LitElement {
   }
 
   private affects(old: HomeAssistant, hass: HomeAssistant): boolean {
-    if (old.language !== hass.language || old.locale !== hass.locale || old.themes !== hass.themes) return true;
+    if (old.locale !== hass.locale || old.themes !== hass.themes) return true;
     return this.entities().some((id) => old.states[id] !== hass.states[id]);
   }
 

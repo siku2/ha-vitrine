@@ -7,7 +7,7 @@ const formatters = new Map<string, Intl.NumberFormat>();
 
 export const formatNumber = (hass: HomeAssistant, value: number, options: Intl.NumberFormatOptions = {}): string => {
   const locale = numberLocale(hass);
-  const opts = hass.locale?.number_format === "none" ? { ...options, useGrouping: false } : options;
+  const opts = hass.locale.number_format === "none" ? { ...options, useGrouping: false } : options;
   const key = JSON.stringify([locale, opts]);
   let formatter = formatters.get(key);
   if (!formatter) {
