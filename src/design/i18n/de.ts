@@ -1,6 +1,8 @@
 import type { Strings } from "./en";
 
 export const de: Strings = {
+  "card.power-flow.name": "Vitrine Energiefluss",
+  "card.power-flow.description": "Energiefluss zwischen Erzeugern, Netz, Batterie und Verbrauchern.",
   grid: "Netz",
   battery: "Batterie",
   house: "Haus",

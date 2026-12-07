@@ -1,3 +1,6 @@
+import { type StringKey, localize } from "../design/i18n";
+import type { ConfigForm } from "./form";
+
 interface CustomCardEntry {
   type: string;
   name: string;
@@ -11,15 +14,32 @@ declare global {
   }
 }
 
-// Another copy of the bundle may already have defined the element.
-export const registerElement = (name: string, element: CustomElementConstructor): boolean => {
-  if (customElements.get(name)) return false;
-  customElements.define(name, element);
-  return true;
-};
+// The `<slug>` of every `card.<slug>.name` string. Each card type must have one.
+type CardSlug = { [K in StringKey]: K extends `card.${infer S}.name` ? S : never }[StringKey];
 
-export const registerCard = (type: string, element: CustomElementConstructor, entry: Omit<CustomCardEntry, "type">) => {
-  if (!registerElement(type, element)) return;
+// Every card comes with a config form for HA's visual editor.
+interface CardClass extends CustomElementConstructor {
+  getConfigForm(): ConfigForm;
+}
+
+const PREFIX = "vitrine-";
+const SUFFIX = "-card";
+
+export const registerCard = (type: `vitrine-${CardSlug}-card`, card: CardClass): void => {
+  // Another copy of the bundle may already have defined the card.
+  if (customElements.get(type)) return;
+  customElements.define(type, card);
+  const slug = type.slice(PREFIX.length, -SUFFIX.length) as CardSlug;
   window.customCards ??= [];
-  window.customCards.push({ type, ...entry });
+  // The card picker reads these when it opens, so they follow the current language.
+  window.customCards.push({
+    type,
+    preview: true,
+    get name() {
+      return localize(`card.${slug}.name`);
+    },
+    get description() {
+      return localize(`card.${slug}.description`);
+    },
+  });
 };

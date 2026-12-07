@@ -1,4 +1,6 @@
 export const en = {
+  "card.power-flow.name": "Vitrine Power Flow",
+  "card.power-flow.description": "Power flow between producers, grid, battery and consumers.",
   grid: "Grid",
   battery: "Battery",
   house: "House",
