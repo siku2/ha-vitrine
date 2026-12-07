@@ -15,14 +15,14 @@ interface HistoryState {
 
 const toMs = (t: number | string): number => (typeof t === "number" ? t : Date.parse(t));
 
-const statistics = async (hass: HomeAssistant, entity: string, start: Date): Promise<Sample[]> => {
-  const hours = (Date.now() - start.getTime()) / 3_600_000;
+const HOUR = 3_600_000;
+
+const statistics = async (hass: HomeAssistant, entity: string, start: Date, step: number): Promise<Sample[]> => {
   const result = await hass.callWS<Record<string, StatisticValue[]>>({
     type: "recorder/statistics_during_period",
     start_time: start.toISOString(),
     statistic_ids: [entity],
-    // 5-minute statistics are only kept as long as the recorder keeps states.
-    period: hours <= 72 ? "5minute" : "hour",
+    period: step < HOUR ? "5minute" : "hour",
     types: ["mean"],
   });
   return (result[entity] ?? []).flatMap((v) =>
@@ -45,9 +45,10 @@ const history = async (hass: HomeAssistant, entity: string, start: Date): Promis
 };
 
 // Long-term statistics where the entity has them, recorded states otherwise.
-export const fetchSamples = async (hass: HomeAssistant, entity: string, hours: number): Promise<Sample[]> => {
-  const start = new Date(Date.now() - hours * 3_600_000);
-  const stats = await statistics(hass, entity, start);
+// `step` is the finest time resolution in ms the caller needs.
+export const fetchSamples = async (hass: HomeAssistant, entity: string, from: number, step: number): Promise<Sample[]> => {
+  const start = new Date(from);
+  const stats = await statistics(hass, entity, start, step);
   return stats.length > 0 ? stats : history(hass, entity, start);
 };
 

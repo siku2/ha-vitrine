@@ -112,7 +112,8 @@ export class SpotlightCard extends LitElement {
     const key = this.samplesKey;
     this.loadedAt = Date.now();
     try {
-      const samples = await fetchSamples(hass, g.entity, g.hours);
+      const span = g.hours * 3_600_000;
+      const samples = await fetchSamples(hass, g.entity, this.loadedAt - span, span / bucketCount(g.hours));
       if (key !== this.samplesKey) return;
       this.samples = samples;
       this.requestUpdate();
