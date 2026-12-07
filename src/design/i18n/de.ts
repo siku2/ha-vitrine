@@ -10,7 +10,6 @@ export const de: Strings = {
   autarky: "Autarkie",
   production: "Erzeugung",
   consumption: "Verbrauch",
-  unavailable: "Nicht verfügbar",
   "editor.producers": "Erzeuger",
   "editor.producers_helper": "Standard: Solar aus dem Energie-Dashboard.",
   "editor.entity": "Leistungssensor",

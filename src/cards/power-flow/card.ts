@@ -3,6 +3,7 @@ import { repeat } from "lit/directives/repeat.js";
 import type { FlowPath } from "~/components/curve";
 import { DotCanvas, type DotLayer, FlowDots, flowLine, flowLineStyles } from "~/components/flow-line";
 import { type RingSegment, ring, ringStyles } from "~/components/ring";
+import { quantity, quantityText, svgQuantity } from "~/components/quantity";
 import "~/components/vitrine-tile";
 import { type CssColor, cssVar, mix, shade, userColor } from "~/design/color";
 import { applyEnergyColors, energyColor, energyStyles } from "~/design/energy";
@@ -13,7 +14,7 @@ import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
 import { type EnergyPrefs, fetchEnergyPrefs } from "~/ha/energy";
 import { readNumber, readPower } from "~/ha/entity";
-import { formatPercent, formatPower } from "~/ha/format";
+import { type Quantity, formatPercent, formatPower } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type LabelKey, type PowerFlowConfig, parseConfig } from "./config";
 import { powerFlowForm } from "./form";
@@ -221,7 +222,9 @@ export class PowerFlowCard extends LitElement {
   }
 
   private label(key: LabelKey): string {
-    return this.config?.labels?.[key] ?? localize(key);
+    const custom = this.config?.labels?.[key];
+    if (custom) return custom;
+    return key === "unavailable" ? this._hass!.localize("state.default.unavailable") : localize(key);
   }
 
   private specs(hass: HomeAssistant, c: PowerFlowConfig, src: Sources) {
@@ -436,7 +439,7 @@ export class PowerFlowCard extends LitElement {
 
   private tileState(hass: HomeAssistant, node: FlowNode): string {
     if (!node.available) return this.label("unavailable");
-    const power = formatPower(hass, node.cur.power);
+    const power = quantityText(formatPower(hass, node.cur.power));
     if (node.row !== "left" && node.row !== "right") return power;
     // Battery and grid flow both ways. The arrow points along the line, toward the ring or away from it.
     if (Math.abs(node.cur.power) < this.threshold) return power;
@@ -445,9 +448,9 @@ export class PowerFlowCard extends LitElement {
     return `${pointsRight ? ARROW_RIGHT : ARROW_LEFT} ${power}`;
   }
 
-  private totalText(hass: HomeAssistant, key: "production" | "consumption"): string {
+  private total(hass: HomeAssistant, key: "production" | "consumption"): Quantity | null {
     const value = this.totals[key].cur;
-    return value === null ? "-" : formatPower(hass, value);
+    return value === null ? null : formatPower(hass, value);
   }
 
   private renderBusTotals(hass: HomeAssistant) {
@@ -455,10 +458,10 @@ export class PowerFlowCard extends LitElement {
     if (y === undefined) return nothing;
     return html`
       <div class="total" style="top: ${(y / H) * 100}%" title=${this.label("production")}>
-        ${this.totalText(hass, "production")}
+        ${quantity(hass, this.total(hass, "production"))}
       </div>
       <div class="total" style="top: ${((H - y) / H) * 100}%" title=${this.label("consumption")}>
-        ${this.totalText(hass, "consumption")}
+        ${quantity(hass, this.total(hass, "consumption"))}
       </div>
     `;
   }
@@ -474,11 +477,11 @@ export class PowerFlowCard extends LitElement {
       <path id="arc-bottom" d=${bottom} fill="none"></path>
       <text class="arc-total">
         <title>${this.label("production")}</title>
-        <textPath href="#arc-top" startOffset="50%">${this.totalText(hass, "production")}</textPath>
+        <textPath href="#arc-top" startOffset="50%">${svgQuantity(hass, this.total(hass, "production"))}</textPath>
       </text>
       <text class="arc-total">
         <title>${this.label("consumption")}</title>
-        <textPath href="#arc-bottom" startOffset="50%">${this.totalText(hass, "consumption")}</textPath>
+        <textPath href="#arc-bottom" startOffset="50%">${svgQuantity(hass, this.total(hass, "consumption"))}</textPath>
       </text>
     `;
   }
@@ -506,7 +509,7 @@ export class PowerFlowCard extends LitElement {
           ${this.renderBusTotals(hass)}
           <div class="center">
             <div class="value">
-              ${autarky === null ? "-" : html`${Math.round(autarky)}<span class="unit">%</span>`}
+              ${quantity(hass, autarky === null ? null : formatPercent(hass, autarky))}
             </div>
             <div class="label">${this.label("autarky")}</div>
           </div>
@@ -523,7 +526,7 @@ export class PowerFlowCard extends LitElement {
                   .icon=${n.icon}
                   .hass=${hass}
                   .stateObj=${n.kind === "consumer" && n.entity ? hass.states[n.entity] : undefined}
-                  .badge=${n.kind === "battery" && soc !== null ? formatPercent(hass, soc) : undefined}
+                  .badge=${n.kind === "battery" && soc !== null ? quantityText(formatPercent(hass, soc)) : undefined}
                   .interactive=${interactive}
                   .name=${n.name}
                   .state=${this.tileState(hass, n)}
@@ -611,7 +614,6 @@ export class PowerFlowCard extends LitElement {
       }
       .center .unit {
         font-size: 0.6em;
-        margin-left: 0.1em;
         color: var(--vitrine-text-secondary);
       }
       .center .label {
