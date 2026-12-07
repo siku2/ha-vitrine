@@ -1,5 +1,5 @@
-import { Chain, Curve, type FlowPath, type Point } from "../../components/curve";
-import { type RingGeometry, polar } from "../../components/ring";
+import { Chain, Curve, type FlowPath, type Point } from "~/components/curve";
+import { type RingGeometry, polar } from "~/components/ring";
 
 export const W = 400;
 export const H = 400;

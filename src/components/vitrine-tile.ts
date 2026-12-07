@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
-import { tokens } from "../design/tokens";
-import type { HassEntity, HomeAssistant } from "../ha/hass";
+import { tokens } from "~/design/tokens";
+import type { HassEntity, HomeAssistant } from "~/ha/hass";
 
 // Icon on a tinted circle with name and state below, styled after the HA tile card.
 // Sizes are in em, so setting font-size on the host scales the whole tile.
