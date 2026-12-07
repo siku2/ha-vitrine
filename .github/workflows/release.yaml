@@ -55,7 +55,7 @@ jobs:
           if [ -n "$EPHEMERIS_RELEASE_VERSION" ]; then proposal_args+=(--version "$EPHEMERIS_RELEASE_VERSION"); fi
           if [ -n "$EPHEMERIS_RELEASE_REVISION" ]; then proposal_args+=(--revision "$EPHEMERIS_RELEASE_REVISION"); fi
           if [ "$EPHEMERIS_RELEASE_REGENERATE" = 'true' ]; then proposal_args+=(--regenerate); fi
-          nix run .#ephemeris -- release --repository . proposal "${proposal_args[@]}" --forge-repo "$EPHEMERIS_RELEASE_REPOSITORY" --forge-url 'https://api.github.com' --date "$(date -u +%F)"
+          nix run .#ephemeris -- release --repository . proposal "${proposal_args[@]}" --forge-repo "$EPHEMERIS_RELEASE_REPOSITORY" --forge-url 'https://api.github.com'
         env:
           EPHEMERIS_APP_ID: ${{ vars.EPHEMERIS_APP_ID }}
           EPHEMERIS_APP_PRIVATE_KEY: ${{ secrets.EPHEMERIS_APP_PRIVATE_KEY }}
