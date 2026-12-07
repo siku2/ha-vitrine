@@ -1,12 +1,11 @@
 import type { HomeAssistant } from "~/ha/hass";
 import type { SpotlightConfig } from "./config";
-
-const PREFERRED = ["radon", "carbon_dioxide", "pm25", "volatile_organic_compounds_parts", "temperature"];
+import { SPOTLIGHT_ORDER } from "./readings";
 
 // The card picker preview. Prefers a device with an air quality sensor.
 export const stubConfig = (hass: HomeAssistant): Omit<SpotlightConfig, "type"> => {
   const sensors = Object.values(hass.states).filter((e) => !!e && e.entity_id.startsWith("sensor."));
-  for (const deviceClass of PREFERRED) {
+  for (const deviceClass of SPOTLIGHT_ORDER) {
     const match = sensors.find((e) => e!.attributes.device_class === deviceClass);
     if (!match) continue;
     const device = hass.entities[match.entity_id]?.device_id;

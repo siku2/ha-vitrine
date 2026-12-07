@@ -8,7 +8,6 @@ export interface EntityRegistryEntry {
   device_id?: string | null;
   entity_category?: string | null;
   hidden?: boolean;
-  display_precision?: number;
 }
 
 export interface DeviceRegistryEntry {

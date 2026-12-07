@@ -101,7 +101,7 @@ const timeStops = (pts: Point[], values: number[], steps: Step[], color: CssColo
     const v1 = values[i + 1]!;
     const crossed = steps
       .map((s) => s.value)
-      .filter((b) => (b > Math.min(v0, v1) && b <= Math.max(v0, v1)) || b === v0)
+      .filter((b) => b > Math.min(v0, v1) && b <= Math.max(v0, v1))
       .map((b) => (b - v0) / (v1 - v0))
       .filter((f) => f > 0 && f <= 1)
       .sort((a, b) => a - b);

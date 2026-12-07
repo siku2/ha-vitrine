@@ -18,7 +18,8 @@ export interface Resolved {
   graph?: { entity: string; hours: number; reference?: string; fill: SparkFill; steps: Step[] };
 }
 
-const SPOTLIGHT_ORDER = [
+// Device classes for the main sensor, in order of preference.
+export const SPOTLIGHT_ORDER = [
   "radon",
   "carbon_dioxide",
   "pm25",

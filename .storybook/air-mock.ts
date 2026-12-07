@@ -107,7 +107,6 @@ export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant =>
         entity_id: id,
         device_id: device,
         entity_category: s.category ?? null,
-        display_precision: decimals(s.value),
       };
     }
   }
@@ -127,7 +126,7 @@ export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant =>
       return out as T;
     },
   };
-};;
+};
 
 export const ENTITY_IDS = Object.entries(DEVICES).flatMap(([device, { sensors }]) =>
   sensors.map((s) => `sensor.${device}_${s.key}`),
