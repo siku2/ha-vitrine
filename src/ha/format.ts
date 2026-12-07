@@ -1,7 +1,9 @@
 import type { HassEntity, HomeAssistant, ValuePart } from "./hass";
 
-// A formatted value in display order.
-export type Quantity = ValuePart[];
+declare const brand: unique symbol;
+
+// HA's formatted parts, already in the order of the user's locale. Only this module builds them.
+export type Quantity = readonly ValuePart[] & { readonly [brand]: true };
 
 // Not a real entity, so no entity settings like display precision apply.
 const VALUE_ENTITY = "vitrine.value";
@@ -17,7 +19,7 @@ const format = (hass: HomeAssistant, value: string, unit: string): Quantity => {
     last_updated: "",
     context: { id: "", parent_id: null, user_id: null },
   };
-  return hass.formatEntityStateToParts(stateObj);
+  return hass.formatEntityStateToParts(stateObj) as unknown as Quantity;
 };
 
 export const formatPower = (hass: HomeAssistant, watts: number): Quantity => {

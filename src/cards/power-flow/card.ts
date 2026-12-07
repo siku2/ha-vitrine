@@ -221,8 +221,10 @@ export class PowerFlowCard extends LitElement {
     this.sync();
   }
 
-  private label(key: Exclude<LabelKey, "unavailable">): string {
-    return this.config?.labels?.[key] ?? localize(key);
+  private label(hass: HomeAssistant, key: LabelKey): string {
+    const custom = this.config?.labels?.[key];
+    if (custom) return custom;
+    return key === "unavailable" ? hass.localize("state.default.unavailable") : localize(key);
   }
 
   private specs(hass: HomeAssistant, c: PowerFlowConfig, src: Sources) {
@@ -256,7 +258,7 @@ export class PowerFlowCard extends LitElement {
     const grid: Spec | undefined = src.grid && {
       id: "grid",
       kind: "grid",
-      name: this.label("grid"),
+      name: this.label(hass, "grid"),
       icon: "mdi:transmission-tower",
       color: energyColor("grid"),
       ...meter(src.grid),
@@ -267,7 +269,7 @@ export class PowerFlowCard extends LitElement {
     const battery: Spec | undefined = src.battery && {
       id: "battery",
       kind: "battery",
-      name: this.label("battery"),
+      name: this.label(hass, "battery"),
       icon: soc === null ? "mdi:home-battery-outline" : mdiBattery(soc),
       color: energyColor("battery"),
       ...meter(src.battery),
@@ -303,7 +305,7 @@ export class PowerFlowCard extends LitElement {
       id: "other",
       kind: "other",
       entity: src.house,
-      name: this.label(consumers.length > 0 ? "other" : "house"),
+      name: this.label(hass, consumers.length > 0 ? "other" : "house"),
       icon: "mdi:home-outline",
       color: consumerColor,
       power: consumption === null ? 0 : Math.max(0, consumption - shownPower),
@@ -436,7 +438,7 @@ export class PowerFlowCard extends LitElement {
   }
 
   private tileState(hass: HomeAssistant, node: FlowNode): string {
-    if (!node.available) return this.config?.labels?.unavailable ?? hass.localize("state.default.unavailable");
+    if (!node.available) return this.label(hass, "unavailable");
     const power = quantityText(formatPower(hass, node.cur.power));
     if (node.row !== "left" && node.row !== "right") return power;
     // Battery and grid flow both ways. The arrow points along the line, toward the ring or away from it.
@@ -460,10 +462,10 @@ export class PowerFlowCard extends LitElement {
     const y = this.layout.totalY;
     if (y === undefined) return nothing;
     return html`
-      <div class="total" style="top: ${(y / H) * 100}%" title=${this.label("production")}>
+      <div class="total" style="top: ${(y / H) * 100}%" title=${this.label(hass, "production")}>
         ${this.total(hass, "production")}
       </div>
-      <div class="total" style="top: ${((H - y) / H) * 100}%" title=${this.label("consumption")}>
+      <div class="total" style="top: ${((H - y) / H) * 100}%" title=${this.label(hass, "consumption")}>
         ${this.total(hass, "consumption")}
       </div>
     `;
@@ -479,11 +481,11 @@ export class PowerFlowCard extends LitElement {
       <path id="arc-top" d=${top} fill="none"></path>
       <path id="arc-bottom" d=${bottom} fill="none"></path>
       <text class="arc-total">
-        <title>${this.label("production")}</title>
+        <title>${this.label(hass, "production")}</title>
         <textPath href="#arc-top" startOffset="50%">${this.svgTotal(hass, "production")}</textPath>
       </text>
       <text class="arc-total">
-        <title>${this.label("consumption")}</title>
+        <title>${this.label(hass, "consumption")}</title>
         <textPath href="#arc-bottom" startOffset="50%">${this.svgTotal(hass, "consumption")}</textPath>
       </text>
     `;
@@ -514,7 +516,7 @@ export class PowerFlowCard extends LitElement {
             <div class="value">
               ${autarky === null ? missingValue(hass) : quantity(formatPercent(hass, autarky))}
             </div>
-            <div class="label">${this.label("autarky")}</div>
+            <div class="label">${this.label(hass, "autarky")}</div>
           </div>
           ${repeat(
             nodes,
