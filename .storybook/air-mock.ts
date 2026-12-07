@@ -39,14 +39,11 @@ const RADON_TWO_AVERAGES: Sensor[] = [
   { key: "humidity", deviceClass: "humidity", unit: "%", value: 57, swing: 0.05 },
 ];
 
-const OUTSIDE: Sensor[] = [{ key: "pressure", deviceClass: "atmospheric_pressure", unit: "hPa", value: 1012.36, swing: 0.01 }];
-
 export const DEVICES: Record<string, { name: string; sensors: Sensor[] }> = {
   living_room: { name: "Living room", sensors: FULL },
   hallway: { name: "Hallway", sensors: BASIC },
   greenhouse: { name: "Greenhouse", sensors: NO_RADON },
   workshop: { name: "Workshop", sensors: RADON_TWO_AVERAGES },
-  weather: { name: "Weather station", sensors: OUTSIDE },
 };
 
 const decimals = (v: number): number => (Number.isInteger(v) ? 0 : (String(v).split(".")[1]?.length ?? 0));

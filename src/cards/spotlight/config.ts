@@ -10,8 +10,6 @@ export interface ReadingConfig {
 }
 
 export interface GraphConfig {
-  // Defaults to the spotlight entity.
-  entity?: string;
   hours_to_show?: number;
   // Drawn as a dashed line at its current value.
   reference?: string;
@@ -77,9 +75,7 @@ export const parseConfig = (config: unknown): SpotlightConfig => {
   if (c.graph !== undefined) {
     expect(isMapping(c.graph), "graph must be a mapping");
     const g = c.graph as Mapping;
-    for (const key of ["entity", "reference"]) {
-      if (g[key] !== undefined) expectType(g[key], "string", `graph.${key}`);
-    }
+    if (g.reference !== undefined) expectType(g.reference, "string", "graph.reference");
     if (g.hours_to_show !== undefined) expectType(g.hours_to_show, "number", "graph.hours_to_show");
     expect(g.hours_to_show === undefined || (g.hours_to_show as number) > 0, "graph.hours_to_show must be positive");
     expect(

@@ -33,7 +33,6 @@ const meta = preview.meta({
     readings: [] as string[],
     thresholds: "default",
     hide_graph: false,
-    graph_entity: NONE,
     hours_to_show: 24,
     reference: NONE,
     fill: "glow" as SparkFill,
@@ -54,7 +53,6 @@ const meta = preview.meta({
       description: "Thresholds of the main sensor. `default` uses the defaults for its device class.",
     },
     hide_graph: { control: "boolean" },
-    graph_entity: { control: "select", options: entityOptions, description: "Empty uses the main sensor" },
     hours_to_show: { control: { type: "range", min: 1, max: 168 } },
     reference: { control: "select", options: entityOptions, description: "Dashed line at this sensor's value" },
     fill: { control: "inline-radio", options: SPARK_FILLS, description: "`graph.fill`" },
@@ -63,7 +61,6 @@ const meta = preview.meta({
   render: (args, { globals }) => {
     const thresholds = THRESHOLDS[args.thresholds];
     const graph = {
-      ...(args.graph_entity ? { entity: args.graph_entity } : {}),
       ...(args.reference ? { reference: args.reference } : {}),
       hours_to_show: args.hours_to_show,
       fill: args.fill,
@@ -95,15 +92,6 @@ export const Reference = meta.story({
     thresholds: "custom",
     reference: "sensor.workshop_radon_longterm_average",
     readings: ["sensor.workshop_temperature", "sensor.workshop_humidity"],
-  },
-});
-
-export const OtherGraph = meta.story({
-  args: {
-    device: "greenhouse",
-    entity: "sensor.weather_pressure",
-    name: "Greenhouse",
-    readings: ["sensor.greenhouse_temperature", "sensor.greenhouse_humidity", "sensor.greenhouse_vocs"],
   },
 });
 

@@ -16,6 +16,11 @@ export interface DeviceRegistryEntry {
   name_by_user?: string | null;
 }
 
+export interface ValuePart {
+  type: "value" | "literal" | "unit";
+  value: string;
+}
+
 // The part of the frontend's `hass` object that the cards use.
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
@@ -24,5 +29,7 @@ export interface HomeAssistant {
   language: string;
   locale?: { language: string; number_format?: string };
   themes?: unknown;
+  // Missing in older HA versions.
+  formatEntityStateToParts?(stateObj: HassEntity): ValuePart[];
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
 }

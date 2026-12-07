@@ -56,8 +56,6 @@ export const en = {
   "editor.level_bad": "Poor",
   "editor.graph": "Graph",
   "editor.hide_graph": "Hide graph",
-  "editor.graph_entity": "Graph sensor",
-  "editor.graph_entity_helper": "Default: the main sensor.",
   "editor.hours_to_show": "Hours to show",
   "editor.reference": "Reference line",
   "editor.reference_helper": "A dashed line at this sensor's current value.",

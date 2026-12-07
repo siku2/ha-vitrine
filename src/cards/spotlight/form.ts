@@ -11,7 +11,6 @@ const schema = (): Field[] => {
     object: {
       multiple: true,
       label_field: "value",
-      description_field: "level",
       fields: {
         value: { label: t("editor.from"), required: true, selector: { number: { mode: "box", step: "any" } } },
         level: {
@@ -28,7 +27,8 @@ const schema = (): Field[] => {
     field("device", { device: { entity: [{ domain: "sensor" }] } }, "editor.device", "editor.device_helper"),
     field("entity", SENSOR, "editor.main", "editor.main_helper"),
     field("name", { text: {} }, "editor.name"),
-    field("icon", { icon: {} }, "editor.icon"),
+    // The icon picker shows the main sensor's icon as the default.
+    Object.assign(field("icon", { icon: {} }, "editor.icon"), { context: { icon_entity: "entity" } }),
     field("thresholds", thresholds, "editor.thresholds", "editor.thresholds_helper"),
     field(
       "entities",
@@ -36,8 +36,8 @@ const schema = (): Field[] => {
         object: {
           multiple: true,
           reorder: true,
-          label_field: "name",
-          description_field: "entity",
+          label_field: "entity",
+          description_field: "name",
           fields: {
             entity: { label: t("editor.sensor"), required: true, selector: SENSOR },
             name: { label: t("editor.name"), selector: { text: {} } },
@@ -55,12 +55,13 @@ const schema = (): Field[] => {
       type: "expandable",
       title: t("editor.graph"),
       schema: [
-        field("entity", SENSOR, "editor.graph_entity", "editor.graph_entity_helper"),
         field("hours_to_show", { number: { min: 1, max: 720, mode: "box" } }, "editor.hours_to_show"),
         field("reference", SENSOR, "editor.reference", "editor.reference_helper"),
         field(
           "fill",
-          { select: { mode: "dropdown", options: SPARK_FILLS.map((f) => ({ value: f, label: t(`editor.fill_${f}`) })) } },
+          {
+            select: { mode: "dropdown", options: SPARK_FILLS.map((f) => ({ value: f, label: t(`editor.fill_${f}`) })) },
+          },
           "editor.fill",
           "editor.fill_helper",
         ),

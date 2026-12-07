@@ -1,14 +1,14 @@
 import { LitElement, css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import { SPARK_H, SPARK_W, sparkline, sparklineStyles } from "../../components/sparkline";
+import "../../components/sparkline";
 import { type CssColor, cssVar } from "../../design/color";
 import { levelStyles, stepAt, stepColor } from "../../design/level";
 import { tokens } from "../../design/tokens";
 import { moreInfo } from "../../ha/actions";
 import type { ConfigForm } from "../../ha/form";
 import { readNumber } from "../../ha/entity";
-import { type StateParts, formatState } from "../../ha/format";
-import type { HomeAssistant } from "../../ha/hass";
+import { formatState } from "../../ha/format";
+import type { HomeAssistant, ValuePart } from "../../ha/hass";
 import { type Sample, bucket, fetchSamples } from "../../ha/history";
 import { type SpotlightConfig, parseConfig } from "./config";
 import { spotlightForm } from "./form";
@@ -17,7 +17,6 @@ import { stubConfig } from "./stub";
 
 const REFRESH_MS = 5 * 60_000;
 const ICON = cssVar("--vitrine-spot-icon");
-const GRAPH = cssVar("--vitrine-spot-graph");
 const DISABLED = cssVar("--vitrine-disabled");
 
 // About two points per hour, which keeps the line smooth for slow sensors like radon.
@@ -133,10 +132,14 @@ export class SpotlightCard extends LitElement {
     return r.name ?? hass.states[r.entity]?.attributes.friendly_name ?? r.entity;
   }
 
-  private renderState(parts: StateParts | null) {
+  // Separated value and unit may wrap onto two lines. Without a space between them, they stay together.
+  private renderState(parts: ValuePart[] | null) {
     if (!parts) return html`<span>-</span>`;
-    if (!parts.space) return html`<span>${parts.value}${parts.unit}</span>`;
-    return html`<span>${parts.value}</span><span class="unit">${parts.unit}</span>`;
+    const separated = parts.some((p) => p.type === "literal" && p.value.trim() === "");
+    if (!separated) return html`<span>${parts.map((p) => p.value).join("")}</span>`;
+    return parts
+      .filter((p) => p.type !== "literal" || p.value.trim() !== "")
+      .map((p) => (p.type === "unit" ? html`<span class="unit">${p.value}</span>` : html`<span>${p.value}</span>`));
   }
 
   private renderHeader(hass: HomeAssistant, r: Resolved) {
@@ -171,18 +174,16 @@ export class SpotlightCard extends LitElement {
     const current = readNumber(hass, g.entity);
     const samples = this.samples ?? [];
     const live: Sample[] = current === null || !this.samples ? samples : [...samples, [to, current]];
+    // The header opens the same entity, so the graph is only a larger target for the pointer.
     return html`
-      <div class="graph interactive" @click=${() => moreInfo(this, g.entity)}>
-        <svg viewBox="0 0 ${SPARK_W} ${SPARK_H}" preserveAspectRatio="none" aria-hidden="true">
-          ${sparkline({
-            samples: bucket(live, from, to, bucketCount(g.hours)),
-            steps: g.steps,
-            color: GRAPH,
-            reference: g.reference ? readNumber(hass, g.reference) : null,
-            fill: g.fill,
-          })}
-        </svg>
-      </div>
+      <vitrine-sparkline
+        class="graph"
+        .samples=${bucket(live, from, to, bucketCount(g.hours))}
+        .steps=${g.steps}
+        .reference=${g.reference ? readNumber(hass, g.reference) : null}
+        .fill=${g.fill}
+        @click=${() => moreInfo(this, g.entity)}
+      ></vitrine-sparkline>
     `;
   }
 
@@ -234,12 +235,10 @@ export class SpotlightCard extends LitElement {
   static styles = [
     tokens,
     levelStyles,
-    sparklineStyles,
     css`
       :host {
         display: block;
         --vitrine-spot-icon: var(--state-icon-color, #44739e);
-        --vitrine-spot-graph: var(--accent-color, #ff9800);
       }
       ha-card {
         height: 100%;
@@ -296,12 +295,7 @@ export class SpotlightCard extends LitElement {
         flex: 1;
         min-height: var(--vitrine-spot-graph-height, 96px);
         margin-top: 8px;
-      }
-      .graph svg {
-        display: block;
-        width: 100%;
-        height: 100%;
-        min-height: inherit;
+        cursor: pointer;
       }
       .readings {
         display: grid;

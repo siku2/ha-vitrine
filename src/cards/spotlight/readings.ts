@@ -48,20 +48,34 @@ const rank = (order: string[], deviceClass: unknown): number => {
   return i < 0 ? Infinity : i;
 };
 
-// Visible sensors of the device with a device class from `order`, sorted by it.
-const deviceSensors = (hass: HomeAssistant, device: string, order: string[]): string[] =>
-  Object.values(hass.entities ?? {})
-    .filter(
-      (e) =>
-        !!e &&
-        e.device_id === device &&
-        !e.hidden &&
-        !e.entity_category &&
-        e.entity_id.startsWith("sensor.") &&
-        rank(order, hass.states[e.entity_id]?.attributes.device_class) < Infinity,
-    )
-    .map((e) => e!.entity_id)
-    .sort((a, b) => rank(order, hass.states[a]?.attributes.device_class) - rank(order, hass.states[b]?.attributes.device_class));
+// Keyed by the registry, which HA replaces when it changes.
+const deviceCache = new WeakMap<object, Map<string, string[]>>();
+
+// The device's visible sensors, from the registry only. Scanning it on every state change would be wasteful.
+const deviceEntities = (hass: HomeAssistant, device: string): string[] => {
+  const registry = hass.entities ?? {};
+  let byDevice = deviceCache.get(registry);
+  if (!byDevice) deviceCache.set(registry, (byDevice = new Map()));
+  let ids = byDevice.get(device);
+  if (!ids) {
+    ids = Object.values(registry)
+      .filter(
+        (e) => !!e && e.device_id === device && !e.hidden && !e.entity_category && e.entity_id.startsWith("sensor."),
+      )
+      .map((e) => e!.entity_id);
+    byDevice.set(device, ids);
+  }
+  return ids;
+};
+
+// Sensors of the device with a device class from `order`, sorted by it.
+// The device class comes from the state, which may lack it while the sensor is unavailable.
+const deviceSensors = (hass: HomeAssistant, device: string, order: string[]): string[] => {
+  const rankOf = (id: string) => rank(order, hass.states[id]?.attributes.device_class);
+  return deviceEntities(hass, device)
+    .filter((id) => rankOf(id) < Infinity)
+    .sort((a, b) => rankOf(a) - rankOf(b));
+};
 
 const stepsFor = (hass: HomeAssistant, entity: string, steps: Step[] | undefined): Step[] =>
   sortSteps(steps ?? defaultSteps(hass, entity) ?? []);
@@ -82,15 +96,14 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
       : []);
   const readings = configured.map((r): Reading => ({ ...r, steps: stepsFor(hass, r.entity, r.thresholds) }));
 
-  const graphEntity = c.graph?.entity ?? entity;
   const graph =
-    !c.hide_graph && graphEntity
+    !c.hide_graph && spotlight
       ? {
-          entity: graphEntity,
+          entity: spotlight.entity,
           hours: c.graph?.hours_to_show ?? DEFAULT_HOURS,
           reference,
           fill: c.graph?.fill ?? "glow",
-          steps: graphEntity === entity ? spotlight!.steps : stepsFor(hass, graphEntity, undefined),
+          steps: spotlight.steps,
         }
       : undefined;
 

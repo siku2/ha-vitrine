@@ -58,8 +58,6 @@ export const de: Strings = {
   "editor.level_bad": "Schlecht",
   "editor.graph": "Verlauf",
   "editor.hide_graph": "Verlauf ausblenden",
-  "editor.graph_entity": "Sensor für den Verlauf",
-  "editor.graph_entity_helper": "Standard: der Hauptsensor.",
   "editor.hours_to_show": "Angezeigte Stunden",
   "editor.reference": "Referenzlinie",
   "editor.reference_helper": "Eine gestrichelte Linie beim aktuellen Wert dieses Sensors.",
