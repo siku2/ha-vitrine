@@ -1,7 +1,9 @@
 import { css } from "lit";
 import { type CssColor, cssVar, userColor } from "./color";
 
-export type EnergyRole = "solar" | "grid" | "battery" | "consumer";
+export const ENERGY_ROLES = ["solar", "grid", "battery", "consumer"] as const;
+
+export type EnergyRole = (typeof ENERGY_ROLES)[number];
 
 export type EnergyColors = Partial<Record<EnergyRole, string>>;
 
@@ -19,7 +21,7 @@ export const energyColor = (role: EnergyRole): CssColor => cssVar(`--vitrine-ene
 
 // Applies config overrides on top of the theme. Roles without an override fall back to `energyStyles`.
 export const applyEnergyColors = (host: HTMLElement, colors: EnergyColors | undefined): void => {
-  for (const role of ["solar", "grid", "battery", "consumer"] as const) {
+  for (const role of ENERGY_ROLES) {
     const color = colors?.[role];
     if (color) host.style.setProperty(`--vitrine-energy-${role}`, userColor(color));
     else host.style.removeProperty(`--vitrine-energy-${role}`);
