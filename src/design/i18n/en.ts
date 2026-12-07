@@ -1,3 +1,10 @@
+import type { Lists } from "./list";
+
+// The config option that a message is about.
+interface Option {
+  option: string;
+}
+
 export const en = {
   "card.power-flow.name": "Vitrine Power Flow",
   "card.power-flow.description": "Power flow between producers, grid, battery and consumers.",
@@ -41,6 +48,15 @@ export const en = {
   "editor.color_grid": "Grid",
   "editor.color_battery": "Battery",
   "editor.color_consumer": "Consumers",
+  "config.invalid": "Invalid configuration",
+  "config.string": ({ option }: Option) => `${option} must be text`,
+  "config.number": ({ option }: Option) => `${option} must be a number`,
+  "config.list": ({ option }: Option) => `${option} must be a list`,
+  "config.mapping": ({ option }: Option) => `${option} must be a mapping`,
+  "config.required": ({ option }: Option) => `${option} is required`,
+  "config.unknown": ({ option }: Option) => `${option} is not a known option`,
+  "config.one_of": ({ option, options }: Option & { options: readonly string[] }, { or }: Lists) =>
+    `${option} must be ${or(options)}`,
 };
 
 // Every other language must define exactly these keys. `tsc` reports missing or unknown ones.

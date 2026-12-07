@@ -1,5 +1,4 @@
 import type { Strings } from "./en";
-
 export const de: Strings = {
   "card.power-flow.name": "Vitrine Energiefluss",
   "card.power-flow.description": "Energiefluss zwischen Erzeugern, Netz, Batterie und Verbrauchern.",
@@ -43,4 +42,12 @@ export const de: Strings = {
   "editor.color_grid": "Netz",
   "editor.color_battery": "Batterie",
   "editor.color_consumer": "Verbraucher",
+  "config.invalid": "Ungültige Konfiguration",
+  "config.string": ({ option }) => `${option} muss ein Text sein`,
+  "config.number": ({ option }) => `${option} muss eine Zahl sein`,
+  "config.list": ({ option }) => `${option} muss eine Liste sein`,
+  "config.mapping": ({ option }) => `${option} muss eine Zuordnung sein`,
+  "config.required": ({ option }) => `${option} ist erforderlich`,
+  "config.unknown": ({ option }) => `${option} ist keine bekannte Option`,
+  "config.one_of": ({ option, options }, { or }) => `${option} muss ${or(options)} sein`,
 };
