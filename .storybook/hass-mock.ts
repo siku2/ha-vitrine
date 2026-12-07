@@ -1,6 +1,6 @@
 import type { EnergyPrefs } from "~/ha/energy";
-import type { HassEntity, HomeAssistant, ValuePart } from "~/ha/hass";
-import type { HaStringKey } from "~/ha/strings";
+import type { HassEntity, HomeAssistant } from "~/ha/hass";
+import { haFrontend } from "./ha-frontend";
 
 const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.server", name: "Server" },
@@ -12,23 +12,6 @@ const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.wallbox_grid", name: "Wallbox grid", included_in_stat: "sensor.wallbox" },
   { stat_rate: "sensor.wallbox_solar", name: "Wallbox solar", included_in_stat: "sensor.wallbox" },
 ];
-
-// The few HA frontend strings that the cards use.
-const HA_STRINGS: Record<string, Record<HaStringKey, string>> = {
-  en: { "state.default.unknown": "Unknown", "state.default.unavailable": "Unavailable" },
-  de: { "state.default.unknown": "Unbekannt", "state.default.unavailable": "Nicht verfügbar" },
-};
-
-// A simple stand-in for HA's state formatting. Only English leaves out the space before "%".
-const formatParts = (language: string, stateObj: HassEntity): ValuePart[] => {
-  const digits = stateObj.state.split(".")[1]?.length ?? 0;
-  const format = new Intl.NumberFormat(language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  const value: ValuePart = { type: "value", value: format.format(Number(stateObj.state)) };
-  const unit = stateObj.attributes.unit_of_measurement;
-  if (!unit) return [value];
-  const gap: ValuePart[] = unit === "%" && language === "en" ? [] : [{ type: "literal", value: "\u00a0" }];
-  return [value, ...gap, { type: "unit", value: unit }];
-};
 
 const entity = (id: string, value: number, unit = "W", icon?: string): HassEntity => ({
   entity_id: id,
@@ -111,10 +94,10 @@ export class Simulation {
     }
 
     return {
-      locale: { language },
-      formatEntityStateToParts: (stateObj) => formatParts(language, stateObj),
-      localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
+      ...haFrontend(language),
       states,
+      entities: {},
+      devices: {},
       callWS: async <T>() => this.prefs as T,
     };
   }

@@ -29,13 +29,25 @@ class HaIcon extends LitElement {
   }
 }
 
+// The icons HA picks for sensor device classes.
+const DEVICE_CLASS_ICONS: Record<string, string> = {
+  temperature: "mdi:thermometer",
+  humidity: "mdi:water-percent",
+  carbon_dioxide: "mdi:molecule-co2",
+  atmospheric_pressure: "mdi:thermometer-lines",
+  volatile_organic_compounds_parts: "mdi:molecule",
+  radon: "mdi:radioactive",
+};
+
 class HaStateIcon extends LitElement {
   static properties = { icon: {}, stateObj: { attribute: false } };
   declare icon?: string;
-  declare stateObj?: { attributes: { icon?: string } };
+  declare stateObj?: { attributes: { icon?: string; device_class?: string } };
 
   protected render() {
-    return html`<ha-icon .icon=${this.icon ?? this.stateObj?.attributes.icon ?? "mdi:flash"}></ha-icon>`;
+    const attrs = this.stateObj?.attributes;
+    const icon = this.icon ?? attrs?.icon ?? DEVICE_CLASS_ICONS[attrs?.device_class ?? ""] ?? "mdi:flash";
+    return html`<ha-icon .icon=${icon}></ha-icon>`;
   }
 }
 

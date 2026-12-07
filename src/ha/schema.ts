@@ -12,6 +12,11 @@ const fail = <K extends ConfigKey>(message: K, ...args: StringArgs<K>): never =>
   throw new Error(localize(message, ...args));
 };
 
+// For rules that span several options.
+export const expect = <K extends ConfigKey>(ok: boolean, message: K, ...args: StringArgs<K>): void => {
+  if (!ok) fail(message, ...args);
+};
+
 // Checks a value and returns it typed. `option` is the value's path in the config, for error messages.
 export interface Schema<T> {
   readonly check: (value: unknown, option: string) => T;
@@ -20,13 +25,22 @@ export interface Schema<T> {
 
 export type Infer<S> = S extends Schema<infer T> ? T : never;
 
-const primitive = <T>(type: "string" | "number", message: "config.string" | "config.number"): Schema<T> => ({
-  check: (value, option) => (typeof value === type ? (value as T) : fail(message, { option })),
+const primitive = <T>(type: "string" | "number" | "boolean"): Schema<T> => ({
+  check: (value, option) => (typeof value === type ? (value as T) : fail(`config.${type}`, { option })),
 });
 
-export const string = (): Schema<string> => primitive("string", "config.string");
+export const string = (): Schema<string> => primitive("string");
 
-export const number = (): Schema<number> => primitive("number", "config.number");
+export const number = (): Schema<number> => primitive("number");
+
+export const boolean = (): Schema<boolean> => primitive("boolean");
+
+export const positive = (): Schema<number> => ({
+  check: (value, option) => {
+    const n = number().check(value, option);
+    return n > 0 ? n : fail("config.positive", { option });
+  },
+});
 
 export const oneOf = <const O extends readonly string[]>(options: O): Schema<O[number]> => ({
   check: (value, option) =>
