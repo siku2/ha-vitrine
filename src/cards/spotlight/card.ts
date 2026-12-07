@@ -41,10 +41,6 @@ export class SpotlightCard extends LitElement {
     return stubConfig(hass);
   }
 
-  static getConfigElement(): HTMLElement {
-    return document.createElement("vitrine-spotlight-card-editor");
-  }
-
   setConfig(config: unknown): void {
     this.config = parseConfig(config);
     this.sync();
