@@ -440,7 +440,7 @@ export class PowerFlowCard extends LitElement {
     return quantityText(formatPower(hass, node.cur.power));
   }
 
-  // Battery and grid flow both ways. The arrow sits on the side facing the ring and points along the line.
+  // Battery and grid flow both ways. The arrow is on the side facing the ring and points along the line.
   private tileArrow(node: FlowNode) {
     if (node.row !== "left" && node.row !== "right") return undefined;
     if (!node.available || Math.abs(node.cur.power) < this.threshold) return undefined;
