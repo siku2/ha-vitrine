@@ -6,7 +6,7 @@ interface Default {
   steps: Step[];
 }
 
-// Radon follows the WHO reference level and the Swiss limit. The others follow Airthings.
+// Radon follows the WHO and EU reference levels. The others follow Airthings.
 const DEFAULTS: Record<string, Default> = {
   radon: {
     unit: "Bq/m³",

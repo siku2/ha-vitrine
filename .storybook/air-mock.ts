@@ -10,42 +10,42 @@ interface Sensor {
   category?: "diagnostic";
 }
 
-const WAVE_PLUS: Sensor[] = [
-  { key: "radon", deviceClass: "radon", unit: "Bq/m³", value: 156, swing: 0.4 },
-  { key: "temperature", deviceClass: "temperature", unit: "°C", value: 19.8, swing: 0.05 },
-  { key: "humidity", deviceClass: "humidity", unit: "%", value: 43, swing: 0.1 },
-  { key: "carbon_dioxide", deviceClass: "carbon_dioxide", unit: "ppm", value: 1468, swing: 0.3 },
-  { key: "pressure", deviceClass: "atmospheric_pressure", unit: "mbar", value: 982.0, swing: 0.005 },
-  { key: "vocs", deviceClass: "volatile_organic_compounds_parts", unit: "ppb", value: 129, swing: 0.5 },
-  { key: "battery", deviceClass: "battery", unit: "%", value: 83, swing: 0, category: "diagnostic" },
+const FULL: Sensor[] = [
+  { key: "radon", deviceClass: "radon", unit: "Bq/m³", value: 132, swing: 0.4 },
+  { key: "temperature", deviceClass: "temperature", unit: "°C", value: 21.4, swing: 0.05 },
+  { key: "humidity", deviceClass: "humidity", unit: "%", value: 38, swing: 0.1 },
+  { key: "carbon_dioxide", deviceClass: "carbon_dioxide", unit: "ppm", value: 1240, swing: 0.3 },
+  { key: "pressure", deviceClass: "atmospheric_pressure", unit: "mbar", value: 968.0, swing: 0.005 },
+  { key: "vocs", deviceClass: "volatile_organic_compounds_parts", unit: "ppb", value: 310, swing: 0.5 },
+  { key: "battery", deviceClass: "battery", unit: "%", value: 67, swing: 0, category: "diagnostic" },
 ];
 
-const WAVE: Sensor[] = [
-  { key: "radon", deviceClass: "radon", unit: "Bq/m³", value: 202, swing: 0.3 },
-  { key: "temperature", deviceClass: "temperature", unit: "°C", value: 20.7, swing: 0.05 },
-  { key: "humidity", deviceClass: "humidity", unit: "%", value: 44, swing: 0.1 },
+const BASIC: Sensor[] = [
+  { key: "radon", deviceClass: "radon", unit: "Bq/m³", value: 118, swing: 0.3 },
+  { key: "temperature", deviceClass: "temperature", unit: "°C", value: 22.1, swing: 0.05 },
+  { key: "humidity", deviceClass: "humidity", unit: "%", value: 52, swing: 0.1 },
 ];
 
-const WAVE_MINI: Sensor[] = [
-  { key: "temperature", deviceClass: "temperature", unit: "°C", value: 5.1, swing: 0.3 },
-  { key: "humidity", deviceClass: "humidity", unit: "%", value: 71, swing: 0.1 },
-  { key: "vocs", deviceClass: "volatile_organic_compounds_parts", unit: "ppb", value: 824, swing: 0.4 },
+const NO_RADON: Sensor[] = [
+  { key: "temperature", deviceClass: "temperature", unit: "°C", value: 12.6, swing: 0.3 },
+  { key: "humidity", deviceClass: "humidity", unit: "%", value: 64, swing: 0.1 },
+  { key: "vocs", deviceClass: "volatile_organic_compounds_parts", unit: "ppb", value: 640, swing: 0.4 },
 ];
 
-const RADON_2900: Sensor[] = [
-  { key: "radon_1_day_average", deviceClass: "radon", unit: "Bq/m³", value: 278, swing: 0.25 },
-  { key: "radon_longterm_average", deviceClass: "radon", unit: "Bq/m³", value: 232, swing: 0.02 },
-  { key: "temperature", deviceClass: "temperature", unit: "°C", value: 19.2, swing: 0.03 },
-  { key: "humidity", deviceClass: "humidity", unit: "%", value: 48, swing: 0.05 },
+const RADON_TWO_AVERAGES: Sensor[] = [
+  { key: "radon_1_day_average", deviceClass: "radon", unit: "Bq/m³", value: 241, swing: 0.25 },
+  { key: "radon_longterm_average", deviceClass: "radon", unit: "Bq/m³", value: 205, swing: 0.02 },
+  { key: "temperature", deviceClass: "temperature", unit: "°C", value: 17.3, swing: 0.03 },
+  { key: "humidity", deviceClass: "humidity", unit: "%", value: 57, swing: 0.05 },
 ];
 
-const OUTSIDE: Sensor[] = [{ key: "pressure", deviceClass: "atmospheric_pressure", unit: "hPa", value: 1039.49, swing: 0.01 }];
+const OUTSIDE: Sensor[] = [{ key: "pressure", deviceClass: "atmospheric_pressure", unit: "hPa", value: 1012.36, swing: 0.01 }];
 
 export const DEVICES: Record<string, { name: string; sensors: Sensor[] }> = {
-  stubli: { name: "Stübli", sensors: WAVE_PLUS },
-  gang_eg: { name: "Erdgeschoss", sensors: WAVE },
-  wintergarten: { name: "Wintergarten", sensors: WAVE_MINI },
-  keller: { name: "Keller", sensors: RADON_2900 },
+  living_room: { name: "Living room", sensors: FULL },
+  hallway: { name: "Hallway", sensors: BASIC },
+  greenhouse: { name: "Greenhouse", sensors: NO_RADON },
+  workshop: { name: "Workshop", sensors: RADON_TWO_AVERAGES },
   weather: { name: "Weather station", sensors: OUTSIDE },
 };
 

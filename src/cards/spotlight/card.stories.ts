@@ -8,7 +8,7 @@ type Card = HTMLElement & { hass?: unknown; setConfig(config: SpotlightConfig): 
 const meta = preview.meta({
   title: "Cards/Spotlight",
   args: {
-    config: { device: "stubli" } as Omit<SpotlightConfig, "type">,
+    config: { device: "living_room" } as Omit<SpotlightConfig, "type">,
     unavailable: "",
   },
   argTypes: {
@@ -25,20 +25,20 @@ const meta = preview.meta({
 
 export const Device = meta.story({});
 
-export const FewReadings = meta.story({ args: { config: { device: "gang_eg" } } });
+export const FewReadings = meta.story({ args: { config: { device: "hallway" } } });
 
 export const Reference = meta.story({
   args: {
     config: {
-      name: "Keller",
-      entity: "sensor.keller_radon_1_day_average",
+      name: "Workshop",
+      entity: "sensor.workshop_radon_1_day_average",
       thresholds: [
         { value: 0, level: "ok" },
-        { value: 150, level: "warn" },
-        { value: 300, level: "bad" },
+        { value: 120, level: "warn" },
+        { value: 250, level: "bad" },
       ],
-      graph: { reference: "sensor.keller_radon_longterm_average" },
-      entities: ["sensor.keller_temperature", "sensor.keller_humidity"],
+      graph: { reference: "sensor.workshop_radon_longterm_average" },
+      entities: ["sensor.workshop_temperature", "sensor.workshop_humidity"],
     },
   },
 });
@@ -46,24 +46,24 @@ export const Reference = meta.story({
 export const OtherGraph = meta.story({
   args: {
     config: {
-      device: "wintergarten",
+      device: "greenhouse",
       entity: "sensor.weather_pressure",
-      name: "Wintergarten",
-      entities: ["sensor.wintergarten_temperature", "sensor.wintergarten_humidity", "sensor.wintergarten_vocs"],
+      name: "Greenhouse",
+      entities: ["sensor.greenhouse_temperature", "sensor.greenhouse_humidity", "sensor.greenhouse_vocs"],
     },
   },
 });
 
-export const NoGraph = meta.story({ args: { config: { device: "wintergarten", show_graph: false } } });
+export const NoGraph = meta.story({ args: { config: { device: "greenhouse", show_graph: false } } });
 
 export const NoThresholds = meta.story({
-  args: { config: { entity: "sensor.stubli_temperature", graph: { hours_to_show: 168 } } },
+  args: { config: { entity: "sensor.living_room_temperature", graph: { hours_to_show: 168 } } },
 });
 
 export const CustomColors = meta.story({
   args: {
     config: {
-      device: "stubli",
+      device: "living_room",
       thresholds: [
         { value: 0, color: "#009688" },
         { value: 150, color: "#ff5722" },
@@ -72,4 +72,4 @@ export const CustomColors = meta.story({
   },
 });
 
-export const Unavailable = meta.story({ args: { unavailable: "sensor.stubli_carbon_dioxide" } });
+export const Unavailable = meta.story({ args: { unavailable: "sensor.living_room_carbon_dioxide" } });
