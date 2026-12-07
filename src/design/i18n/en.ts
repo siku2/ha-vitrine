@@ -1,3 +1,10 @@
+import type { Lists } from "./list";
+
+// The config option that a message is about.
+interface Option {
+  option: string;
+}
+
 export const en = {
   "card.power-flow.name": "Vitrine Power Flow",
   "card.power-flow.description": "Power flow between producers, grid, battery and consumers.",
@@ -9,8 +16,11 @@ export const en = {
   other: "Other",
   autarky: "Autarky",
   production: "Production",
+  charging: "Charging",
+  discharging: "Discharging",
+  importing: "Importing",
+  exporting: "Exporting",
   consumption: "Consumption",
-  unavailable: "Unavailable",
   "editor.producers": "Producers",
   "editor.producers_helper": "Default: solar from the energy dashboard.",
   "editor.entity": "Power sensor",
@@ -64,6 +74,19 @@ export const en = {
   "editor.fill_bands": "Bands, by height",
   "editor.fill_glow": "Glow, fading downwards with threshold lines",
   "editor.fill_vertical": "Vertical, by the value at each point in time",
+  "config.invalid": "Invalid configuration",
+  "config.string": ({ option }: Option) => `${option} must be text`,
+  "config.number": ({ option }: Option) => `${option} must be a number`,
+  "config.boolean": ({ option }: Option) => `${option} must be true or false`,
+  "config.positive": ({ option }: Option) => `${option} must be greater than 0`,
+  "config.list": ({ option }: Option) => `${option} must be a list`,
+  "config.mapping": ({ option }: Option) => `${option} must be a mapping`,
+  "config.required": ({ option }: Option) => `${option} is required`,
+  "config.unknown": ({ option }: Option) => `${option} is not a known option`,
+  "config.one_of": ({ option, options }: Option & { options: readonly string[] }, { or }: Lists) =>
+    `${option} must be ${or(options)}`,
+  "config.required_any": ({ options }: { options: readonly string[] }, { or }: Lists) =>
+    `${or(options)} is required`,
 };
 
 // Every other language must define exactly these keys. `tsc` reports missing or unknown ones.

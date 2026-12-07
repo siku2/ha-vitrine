@@ -1,8 +1,8 @@
 import { LitElement, css, html, nothing, svg } from "lit";
-import { type CssColor, cssVar } from "../design/color";
-import { type Step, levelStyles, stepAt, stepColor } from "../design/level";
-import { tokens } from "../design/tokens";
-import type { Sample } from "../ha/history";
+import { type CssColor, cssVar } from "~/design/color";
+import { type Step, levelStyles, stepAt, stepColor } from "~/design/level";
+import { tokens } from "~/design/tokens";
+import type { Sample } from "~/ha/history";
 
 const SPARK_W = 500;
 const SPARK_H = 100;

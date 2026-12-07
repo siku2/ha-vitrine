@@ -1,15 +1,16 @@
 import { LitElement, css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import "../../components/sparkline";
-import { type CssColor, cssVar } from "../../design/color";
-import { levelStyles, stepAt, stepColor } from "../../design/level";
-import { tokens } from "../../design/tokens";
-import { moreInfo } from "../../ha/actions";
-import type { ConfigForm } from "../../ha/form";
-import { readNumber } from "../../ha/entity";
-import { formatState } from "../../ha/format";
-import type { HomeAssistant, ValuePart } from "../../ha/hass";
-import { type Sample, bucket, fetchSamples } from "../../ha/history";
+import { missingValue } from "~/components/quantity";
+import "~/components/sparkline";
+import { type CssColor, cssVar } from "~/design/color";
+import { levelStyles, stepAt, stepColor } from "~/design/level";
+import { tokens } from "~/design/tokens";
+import { moreInfo } from "~/ha/actions";
+import type { ConfigForm } from "~/ha/form";
+import { readNumber } from "~/ha/entity";
+import { type Quantity, formatState } from "~/ha/format";
+import type { HomeAssistant } from "~/ha/hass";
+import { type Sample, bucket, fetchSamples } from "~/ha/history";
 import { type SpotlightConfig, parseConfig } from "./config";
 import { spotlightForm } from "./form";
 import { type Reading, type Resolved, resolve, resolvedEntities } from "./readings";
@@ -136,8 +137,8 @@ export class SpotlightCard extends LitElement {
   }
 
   // Separated value and unit may wrap onto two lines. Without a space between them, they stay together.
-  private renderState(parts: ValuePart[] | null) {
-    if (!parts) return html`<span>-</span>`;
+  private renderState(hass: HomeAssistant, parts: Quantity | null) {
+    if (!parts) return missingValue(hass);
     const separated = parts.some((p) => p.type === "literal" && p.value.trim() === "");
     if (!separated) return html`<span>${parts.map((p) => p.value).join("")}</span>`;
     return parts
@@ -158,7 +159,7 @@ export class SpotlightCard extends LitElement {
       >
         <div class="info">
           <div class="name">${r.name}</div>
-          <div class="value">${this.renderState(formatState(hass, spot.entity))}</div>
+          <div class="value">${this.renderState(hass, formatState(hass, spot.entity))}</div>
         </div>
         <ha-state-icon
           class="icon"
@@ -215,7 +216,7 @@ export class SpotlightCard extends LitElement {
                   .icon=${r.icon}
                 ></ha-state-icon>
                 <span class="sr-only">${name}</span>
-                <div class="state">${this.renderState(formatState(hass, r.entity))}</div>
+                <div class="state">${this.renderState(hass, formatState(hass, r.entity))}</div>
               </div>
             `;
           },

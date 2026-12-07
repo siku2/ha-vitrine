@@ -1,15 +1,23 @@
+import { type StringArgs, type StringKey, localize } from "~/design/i18n";
+
 export type Mapping = Record<string, unknown>;
 
 export const isMapping = (value: unknown): value is Mapping =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 // Config errors are thrown. HA then shows the error instead of the card.
-export const expect = (ok: boolean, message: string): void => {
-  if (!ok) throw new Error(message);
+type ConfigKey = Extract<StringKey, `config.${string}`>;
+
+export const expect = <K extends ConfigKey>(ok: boolean, message: K, ...args: StringArgs<K>): void => {
+  if (!ok) throw new Error(localize(message, ...args));
 };
 
-export const expectType = (value: unknown, type: "string" | "number" | "boolean", path: string): void =>
-  expect(typeof value === type, `${path} must be a ${type}`);
+// Missing values pass. The card or HA fills in a default.
+export const expectType = (value: unknown, type: "string" | "number" | "boolean", option: string): void =>
+  expect(value === undefined || typeof value === type, `config.${type}`, { option });
+
+export const expectOneOf = (value: unknown, options: readonly string[], option: string): void =>
+  expect(value === undefined || options.includes(value as string), "config.one_of", { option, options });
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined ||

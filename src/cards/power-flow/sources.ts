@@ -1,6 +1,6 @@
-import { type EnergyPrefs, sourcesOf } from "../../ha/energy";
-import { readNumber, readPower } from "../../ha/entity";
-import type { HomeAssistant } from "../../ha/hass";
+import { type EnergyPrefs, sourcesOf } from "~/ha/energy";
+import { readNumber, readPower } from "~/ha/entity";
+import type { HomeAssistant } from "~/ha/hass";
 import type { PowerFlowConfig, ProducerConfig } from "./config";
 
 interface Term {

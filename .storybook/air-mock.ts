@@ -1,5 +1,5 @@
-import { withFormatter } from "./format-mock";
-import type { EntityRegistryEntry, HassEntity, HomeAssistant } from "../src/ha/hass";
+import type { EntityRegistryEntry, HassEntity, HomeAssistant } from "~/ha/hass";
+import { haFrontend } from "./ha-frontend";
 
 interface Sensor {
   key: string;
@@ -111,8 +111,8 @@ export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant =>
       };
     }
   }
-  return withFormatter({
-    locale: { language },
+  return {
+    ...haFrontend(language),
     states,
     entities,
     devices,
@@ -126,8 +126,8 @@ export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant =>
       }
       return out as T;
     },
-  });
-};
+  };
+};;
 
 export const ENTITY_IDS = Object.entries(DEVICES).flatMap(([device, { sensors }]) =>
   sensors.map((s) => `sensor.${device}_${s.key}`),

@@ -1,6 +1,6 @@
-import type { SparkFill } from "../../components/sparkline";
-import { type Step, sortSteps } from "../../design/level";
-import type { HomeAssistant } from "../../ha/hass";
+import type { SparkFill } from "~/components/sparkline";
+import { type Step, sortSteps } from "~/design/level";
+import type { HomeAssistant } from "~/ha/hass";
 import type { ReadingConfig, SpotlightConfig } from "./config";
 import { defaultSteps } from "./thresholds";
 

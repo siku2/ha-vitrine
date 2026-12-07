@@ -1,4 +1,5 @@
 import type { HassEntity } from "home-assistant-js-websocket";
+import type { HaStringKey } from "./strings";
 
 export type { HassEntity };
 
@@ -26,8 +27,9 @@ export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
   entities: Record<string, EntityRegistryEntry | undefined>;
   devices: Record<string, DeviceRegistryEntry | undefined>;
-  locale: { language: string; number_format?: string };
+  locale: { language: string };
+  localize(key: HaStringKey): string;
+  formatEntityStateToParts(stateObj: HassEntity, state?: string): ValuePart[];
   themes?: unknown;
-  formatEntityStateToParts(stateObj: HassEntity): ValuePart[];
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
 }

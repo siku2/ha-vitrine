@@ -1,4 +1,4 @@
-import { type StringKey, localize } from "../design/i18n";
+import { type StringKey, localize } from "~/design/i18n";
 
 // The subset of HA's `ha-form` schema that the config forms use.
 export interface Field {

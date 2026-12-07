@@ -1,6 +1,7 @@
-import { localize as t } from "../../design/i18n";
-import { type ConfigForm, type Field, configForm, field } from "../../ha/form";
+import { localize as t } from "~/design/i18n";
+import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { parseConfig } from "./config";
+import { LINE_STYLES } from "./layout";
 
 const POWER = { entity: { filter: { domain: "sensor", device_class: "power" } } };
 const COLOR = { ui_color: {} };
@@ -46,10 +47,7 @@ const schema = (): Field[] => [
           {
             select: {
               mode: "box",
-              options: [
-                { value: "curved", label: t("editor.lines_curved") },
-                { value: "busbar", label: t("editor.lines_busbar") },
-              ],
+              options: LINE_STYLES.map((value) => ({ value, label: t(`editor.lines_${value}`) })),
             },
           },
           "editor.lines",

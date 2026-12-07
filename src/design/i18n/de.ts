@@ -1,5 +1,4 @@
 import type { Strings } from "./en";
-
 export const de: Strings = {
   "card.power-flow.name": "Vitrine Energiefluss",
   "card.power-flow.description": "Energiefluss zwischen Erzeugern, Netz, Batterie und Verbrauchern.",
@@ -11,8 +10,11 @@ export const de: Strings = {
   other: "Sonstiges",
   autarky: "Autarkie",
   production: "Erzeugung",
+  charging: "Laden",
+  discharging: "Entladen",
+  importing: "Bezug",
+  exporting: "Einspeisung",
   consumption: "Verbrauch",
-  unavailable: "Nicht verfügbar",
   "editor.producers": "Erzeuger",
   "editor.producers_helper": "Standard: Solar aus dem Energie-Dashboard.",
   "editor.entity": "Leistungssensor",
@@ -66,4 +68,15 @@ export const de: Strings = {
   "editor.fill_bands": "Bänder, nach Höhe",
   "editor.fill_glow": "Leuchten, nach unten ausblendend, mit Schwellwertlinien",
   "editor.fill_vertical": "Senkrecht, nach dem Wert zu jedem Zeitpunkt",
+  "config.invalid": "Ungültige Konfiguration",
+  "config.string": ({ option }) => `${option} muss ein Text sein`,
+  "config.number": ({ option }) => `${option} muss eine Zahl sein`,
+  "config.boolean": ({ option }) => `${option} muss true oder false sein`,
+  "config.positive": ({ option }) => `${option} muss größer als 0 sein`,
+  "config.list": ({ option }) => `${option} muss eine Liste sein`,
+  "config.mapping": ({ option }) => `${option} muss eine Zuordnung sein`,
+  "config.required": ({ option }) => `${option} ist erforderlich`,
+  "config.unknown": ({ option }) => `${option} ist keine bekannte Option`,
+  "config.one_of": ({ option, options }, { or }) => `${option} muss ${or(options)} sein`,
+  "config.required_any": ({ options }, { or }) => `${or(options)} ist erforderlich`,
 };

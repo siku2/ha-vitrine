@@ -1,4 +1,4 @@
-import type { HomeAssistant } from "../../ha/hass";
+import type { HomeAssistant } from "~/ha/hass";
 import type { SpotlightConfig } from "./config";
 
 const PREFERRED = ["radon", "carbon_dioxide", "pm25", "volatile_organic_compounds_parts", "temperature"];

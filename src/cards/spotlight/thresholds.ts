@@ -1,5 +1,5 @@
-import type { Step } from "../../design/level";
-import type { HomeAssistant } from "../../ha/hass";
+import type { Step } from "~/design/level";
+import type { HomeAssistant } from "~/ha/hass";
 
 interface Default {
   unit: string;

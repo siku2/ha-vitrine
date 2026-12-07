@@ -1,7 +1,7 @@
-import { SPARK_FILLS } from "../../components/sparkline";
-import { localize as t } from "../../design/i18n";
-import { LEVELS } from "../../design/level";
-import { type ConfigForm, type Field, configForm, field } from "../../ha/form";
+import { SPARK_FILLS } from "~/components/sparkline";
+import { localize as t } from "~/design/i18n";
+import { LEVELS } from "~/design/level";
+import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { parseConfig } from "./config";
 
 const SENSOR = { entity: { filter: { domain: "sensor" } } };

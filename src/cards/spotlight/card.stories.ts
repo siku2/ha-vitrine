@@ -1,8 +1,8 @@
 import preview from "../../../.storybook/preview";
 import { DEVICES, ENTITY_IDS, airHass } from "../../../.storybook/air-mock";
-import { SPARK_FILLS, type SparkFill } from "../../components/sparkline";
-import "../../index";
-import type { Step } from "../../design/level";
+import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
+import "~/index";
+import type { Step } from "~/design/level";
 import type { SpotlightConfig } from "./config";
 
 type Card = HTMLElement & { hass?: unknown; setConfig(config: SpotlightConfig): void };

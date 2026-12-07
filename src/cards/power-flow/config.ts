@@ -1,6 +1,6 @@
-import type { EnergyColors } from "../../design/energy";
-import { type Mapping, expect, expectType, isMapping, prune } from "../../ha/validate";
-import type { LineStyle } from "./layout";
+import type { EnergyColors } from "~/design/energy";
+import { type Mapping, expect, expectOneOf, expectType, isMapping, prune } from "~/ha/validate";
+import { LINE_STYLES, type LineStyle } from "./layout";
 
 export interface ProducerConfig {
   entity: string;
@@ -38,38 +38,31 @@ export interface PowerFlowConfig {
   labels?: Partial<Record<LabelKey, string>>;
 }
 
-const stringMap = (value: unknown, keys: readonly string[], key: string): void => {
+const stringMap = (value: unknown, keys: readonly string[], option: string): void => {
   if (value === undefined) return;
-  expect(isMapping(value), `${key} must be a mapping`);
+  expect(isMapping(value), "config.mapping", { option });
   for (const [k, v] of Object.entries(value as Mapping)) {
-    expect(keys.includes(k), `${key}.${k} is not a known option`);
-    expect(typeof v === "string", `${key}.${k} must be a string`);
+    expect(keys.includes(k), "config.unknown", { option: `${option}.${k}` });
+    expectType(v, "string", `${option}.${k}`);
   }
 };
 
 export const parseConfig = (config: unknown): PowerFlowConfig => {
-  expect(isMapping(config), "Invalid configuration");
+  expect(isMapping(config), "config.invalid");
   const c = prune(config) as Mapping;
-  for (const key of ["grid", "battery", "battery_soc", "house", "autarky"]) {
-    if (c[key] !== undefined) expectType(c[key], "string", key);
-  }
-  for (const key of ["max_consumers", "threshold"]) {
-    if (c[key] !== undefined) expectType(c[key], "number", key);
-  }
-  expect(c.lines === undefined || c.lines === "curved" || c.lines === "busbar", "lines must be curved or busbar");
+  for (const key of ["grid", "battery", "battery_soc", "house", "autarky"]) expectType(c[key], "string", key);
+  for (const key of ["max_consumers", "threshold"]) expectType(c[key], "number", key);
+  expectOneOf(c.lines, LINE_STYLES, "lines");
   if (c.producers !== undefined) {
-    expect(Array.isArray(c.producers), "producers must be a list");
+    expect(Array.isArray(c.producers), "config.list", { option: "producers" });
     // The config form adds a producer before its sensor is picked.
     c.producers = (c.producers as unknown[]).filter((p) => !isMapping(p) || p.entity !== undefined);
     if ((c.producers as unknown[]).length === 0) delete c.producers;
   }
   if (c.producers !== undefined) {
     for (const [i, p] of (c.producers as unknown[]).entries()) {
-      expect(isMapping(p) && typeof p.entity === "string", `producers[${i}].entity is required`);
-      const producer = p as Mapping;
-      for (const key of ["name", "icon", "color"]) {
-        if (producer[key] !== undefined) expectType(producer[key], "string", `producers[${i}].${key}`);
-      }
+      expect(isMapping(p) && typeof p.entity === "string", "config.required", { option: `producers[${i}].entity` });
+      for (const key of ["name", "icon", "color"]) expectType((p as Mapping)[key], "string", `producers[${i}].${key}`);
     }
   }
   stringMap(c.colors, ["solar", "grid", "battery", "consumer"], "colors");

@@ -1,11 +1,12 @@
 import { LitElement, css, html, nothing } from "lit";
-import { tokens } from "../design/tokens";
-import type { HassEntity, HomeAssistant } from "../ha/hass";
+import { tokens } from "~/design/tokens";
+import type { HassEntity, HomeAssistant } from "~/ha/hass";
 
 // Icon on a tinted circle with name and state below, styled after the HA tile card.
 // Sizes are in em, so setting font-size on the host scales the whole tile.
 // With `stateObj`, HA picks the icon the same way as for its own cards, unless `icon` overrides it.
 // `badge` shows a short text on the icon. Tiles that aren't `interactive` don't act as buttons.
+// `stateIcon` sits before the state, or after it with `stateIconEnd`. Screen readers read `stateIconLabel` for it.
 export class VitrineTile extends LitElement {
   static properties = {
     icon: {},
@@ -15,6 +16,9 @@ export class VitrineTile extends LitElement {
     interactive: { type: Boolean },
     name: {},
     state: {},
+    stateIcon: {},
+    stateIconLabel: {},
+    stateIconEnd: { type: Boolean },
   };
 
   declare icon?: string;
@@ -26,9 +30,13 @@ export class VitrineTile extends LitElement {
   constructor() {
     super();
     this.interactive = true;
+    this.stateIconEnd = false;
   }
   declare name?: string;
   declare state?: string;
+  declare stateIcon?: string;
+  declare stateIconLabel?: string;
+  declare stateIconEnd: boolean;
 
   static styles = [
     tokens,
@@ -81,7 +89,7 @@ export class VitrineTile extends LitElement {
       }
       .badge {
         position: absolute;
-        right: -0.9em;
+        inset-inline-end: -0.9em;
         bottom: -0.35em;
         padding: 0 0.45em;
         border-radius: 1em;
@@ -93,14 +101,14 @@ export class VitrineTile extends LitElement {
         box-shadow: 0 0 0 0.2em var(--ha-card-background, var(--card-background-color, transparent));
         white-space: nowrap;
       }
-      ha-icon,
-      ha-state-icon {
+      .icon ha-icon,
+      .icon ha-state-icon {
         position: relative;
         display: flex;
         --mdc-icon-size: 1.71em;
       }
       .name,
-      .state {
+      .state-text {
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -112,9 +120,19 @@ export class VitrineTile extends LitElement {
         color: var(--vitrine-text);
       }
       .state {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.2em;
+        max-width: 100%;
         font-size: 0.857em;
         line-height: 1.33em;
         color: var(--vitrine-text-secondary);
+      }
+      .state ha-icon {
+        flex: none;
+        display: flex;
+        --mdc-icon-size: 1.15em;
       }
     `,
   ];
@@ -134,9 +152,18 @@ export class VitrineTile extends LitElement {
           ${this.badge === undefined ? nothing : html`<span class="badge">${this.badge}</span>`}
         </div>
         <div class="name">${this.name}</div>
-        <div class="state">${this.state}</div>
+        <div class="state">
+          ${this.stateIconEnd ? nothing : this.renderStateIcon()}
+          <span class="state-text">${this.state}</span>
+          ${this.stateIconEnd ? this.renderStateIcon() : nothing}
+        </div>
       </div>
     `;
+  }
+
+  private renderStateIcon() {
+    if (!this.stateIcon) return nothing;
+    return html`<ha-icon .icon=${this.stateIcon} role="img" aria-label=${this.stateIconLabel ?? nothing}></ha-icon>`;
   }
 
   private onKeyDown(event: KeyboardEvent): void {

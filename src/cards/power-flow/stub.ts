@@ -1,5 +1,5 @@
-import { fetchEnergyPrefs } from "../../ha/energy";
-import type { HassEntity, HomeAssistant } from "../../ha/hass";
+import { fetchEnergyPrefs } from "~/ha/energy";
+import type { HassEntity, HomeAssistant } from "~/ha/hass";
 import type { PowerFlowConfig } from "./config";
 
 type Stub = Omit<PowerFlowConfig, "type">;
