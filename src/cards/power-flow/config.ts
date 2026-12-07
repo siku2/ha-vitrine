@@ -1,5 +1,5 @@
-import type { EnergyColors } from "../../design/energy";
-import { type Mapping, expect, expectType, isMapping, prune } from "../../ha/validate";
+import type { EnergyColors } from "~/design/energy";
+import { type Mapping, expect, expectType, isMapping, prune } from "~/ha/validate";
 import type { LineStyle } from "./layout";
 
 export interface ProducerConfig {

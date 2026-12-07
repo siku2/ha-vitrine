@@ -1,5 +1,5 @@
 import { css, nothing, svg } from "lit";
-import type { CssColor } from "../design/color";
+import type { CssColor } from "~/design/color";
 
 export interface RingGeometry {
   cx: number;

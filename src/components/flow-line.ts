@@ -1,5 +1,5 @@
 import { css, svg } from "lit";
-import type { CssColor } from "../design/color";
+import type { CssColor } from "~/design/color";
 import type { FlowPath } from "./curve";
 
 const DOT_SPEED = 50;

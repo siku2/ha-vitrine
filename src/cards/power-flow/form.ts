@@ -1,5 +1,5 @@
-import { localize as t } from "../../design/i18n";
-import { type ConfigForm, type Field, configForm, field } from "../../ha/form";
+import { localize as t } from "~/design/i18n";
+import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { parseConfig } from "./config";
 
 const POWER = { entity: { filter: { domain: "sensor", device_class: "power" } } };

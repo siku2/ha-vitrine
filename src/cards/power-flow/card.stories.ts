@@ -1,6 +1,6 @@
 import preview from "../../../.storybook/preview";
 import { PRODUCERS, Simulation } from "../../../.storybook/hass-mock";
-import "../../index";
+import "~/index";
 import type { PowerFlowConfig } from "./config";
 
 type Card = HTMLElement & { hass?: unknown; setConfig(config: PowerFlowConfig): void };
