@@ -122,10 +122,6 @@ export class PowerFlowCard extends LitElement {
     return stubConfig(hass);
   }
 
-  static getConfigElement(): HTMLElement {
-    return document.createElement("vitrine-power-flow-card-editor");
-  }
-
   // Existing nodes stay in place when the config changes, which avoids restarting their animations.
   setConfig(config: unknown): void {
     this.config = parseConfig(config);
