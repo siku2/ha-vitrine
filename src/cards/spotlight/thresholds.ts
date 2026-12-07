@@ -33,7 +33,7 @@ const DEFAULTS: Record<string, Default> = {
     ],
   },
   pm25: {
-    unit: "µg/m³",
+    unit: "μg/m³",
     steps: [
       { value: 0, level: "ok" },
       { value: 10, level: "warn" },
