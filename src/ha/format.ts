@@ -13,7 +13,7 @@ const VALUE_ENTITY = "vitrine.value";
 const parts = (hass: HomeAssistant, stateObj: HassEntity, state?: string): Quantity =>
   hass.formatEntityStateToParts(stateObj, state) as unknown as Quantity;
 
-// Trailing zeros in `state` are kept, so it also sets the precision.
+// HA keeps trailing zeros in `state`, so `state` also sets the precision.
 const valueEntity = (state: string, unit: string): HassEntity => ({
   entity_id: VALUE_ENTITY,
   state,
@@ -25,9 +25,13 @@ const valueEntity = (state: string, unit: string): HassEntity => ({
 
 const integerDigits = (n: number): number => (Math.abs(n) < 1 ? 1 : Math.floor(Math.log10(Math.abs(n))) + 1);
 
-// `toFixed` keeps the sign of values that round to zero.
-const fixed = (n: number, decimals: number): string => n.toFixed(decimals).replace(/^-(?=[0.]*$)/, "");
+// `toFixed` turns small negative values into "-0".
+const fixed = (n: number, decimals: number): string => {
+  const text = n.toFixed(decimals);
+  return Number(text) === 0 ? (0).toFixed(decimals) : text;
+};
 
+// `value` is in the first unit of `scale`.
 export const formatQuantity = (hass: HomeAssistant, value: number, scale: Scale): Quantity => {
   const { units, decimals, digits } = scale;
   const texts = units.map(({ factor }, i) => {
@@ -40,7 +44,7 @@ export const formatQuantity = (hass: HomeAssistant, value: number, scale: Scale)
   return parts(hass, valueEntity(texts[i]!, units[i]!.unit));
 };
 
-// The entity's state, or `value` in the entity's unit and display precision. Null if there is no number to show.
+// The entity's state, or `value` with the entity's unit and display precision. Null without a number.
 export const formatEntity = (hass: HomeAssistant, entity: string, value?: number): Quantity | null => {
   const st = hass.states[entity];
   const number = value ?? (st ? parseFloat(st.state) : NaN);

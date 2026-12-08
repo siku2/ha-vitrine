@@ -1,12 +1,11 @@
 export interface Unit {
   readonly unit: string;
-  // How many of the scale's first unit one of this unit is.
+  // Size in the scale's first unit, like 1000 for kW in a scale that starts at W.
   readonly factor: number;
 }
 
-// Values are given in the first unit, and `units` go from small to large. The first unit shows `decimals`
-// decimals. A larger unit takes over once the value needs more than `digits` digits before the decimal point,
-// and then shows `digits` digits in total.
+// The units of a quantity, from small to large. A value uses the smallest unit that needs at most `digits`
+// digits before the decimal point. The first unit shows `decimals` decimals. Larger units show `digits` digits.
 export interface Scale {
   readonly units: readonly [Unit, ...Unit[]];
   readonly decimals: number;
