@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import "~/index";
 import type { PowerFlowConfig } from "./config";
-import { PRODUCERS, Simulation } from "../../../.storybook/hass-mock";
+import { PRODUCERS, Simulation } from "./fixtures";
 
 type Card = HTMLElement & { hass?: unknown; setConfig(config: PowerFlowConfig): void };
 

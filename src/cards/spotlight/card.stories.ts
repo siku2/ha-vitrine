@@ -3,7 +3,7 @@ import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
 import "~/index";
 import type { Step } from "~/design/level";
 import type { SpotlightConfig } from "./config";
-import { DEVICES, ENTITY_IDS, airHass } from "../../../.storybook/air-mock";
+import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
 
 type Card = HTMLElement & { hass?: unknown; setConfig(config: SpotlightConfig): void };
 

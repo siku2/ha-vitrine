@@ -2,7 +2,7 @@ import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
 import { definePreview } from "@storybook/web-components-vite";
 import { html } from "lit";
-import "./ha-stubs";
+import "~/testing/storybook/ha-stubs";
 
 export default definePreview({
   addons: [addonA11y(), addonDocs()],
