@@ -60,8 +60,8 @@ export const fetchSamples = async (
 // Averages the samples into `count` buckets of equal duration. Empty buckets are skipped.
 export const bucket = (samples: Sample[], from: number, to: number, count: number): Sample[] => {
   const size = (to - from) / count;
-  const sums = new Array<number>(count).fill(0);
-  const counts = new Array<number>(count).fill(0);
+  const sums = Array.from({ length: count }, () => 0);
+  const counts = Array.from({ length: count }, () => 0);
   for (const [t, v] of samples) {
     const i = Math.min(count - 1, Math.max(0, Math.floor((t - from) / size)));
     sums[i]! += v;

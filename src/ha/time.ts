@@ -1,0 +1,23 @@
+import type { HomeAssistant } from "./hass";
+
+// The user profile picks the browser's or the server's time zone.
+const timeZone = (hass: HomeAssistant): string =>
+  hass.locale.time_zone === "server" ? hass.config.time_zone : Temporal.Now.timeZoneId();
+
+// `language` leaves the clock to the HA language.
+const hourCycle = (hass: HomeAssistant): Intl.DateTimeFormatOptions["hourCycle"] => {
+  switch (hass.locale.time_format) {
+    case "12":
+      return "h12";
+    case "24":
+      return "h23";
+    case "system":
+      return new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle;
+    case "language":
+      return undefined;
+  }
+};
+
+// Formats in the time zone, clock and language of the user's HA profile.
+export const formatTime = (hass: HomeAssistant, at: Temporal.Instant, options: Intl.DateTimeFormatOptions): string =>
+  at.toLocaleString(hass.locale.language, { ...options, hourCycle: hourCycle(hass), timeZone: timeZone(hass) });

@@ -26,7 +26,12 @@ export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
   entities: Record<string, EntityRegistryEntry | undefined>;
   devices: Record<string, DeviceRegistryEntry | undefined>;
-  locale: { language: string };
+  locale: {
+    language: string;
+    time_zone: "local" | "server";
+    time_format: "language" | "system" | "12" | "24";
+  };
+  config: { time_zone: string };
   localize(key: HaStringKey): string;
   formatEntityStateToParts(stateObj: HassEntity, state?: string): ValuePart[];
   themes?: unknown;
