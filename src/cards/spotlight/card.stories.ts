@@ -1,5 +1,5 @@
-import preview from "../../../.storybook/preview";
-import { DEVICES, ENTITY_IDS, airHass } from "../../../.storybook/air-mock";
+import preview from "#.storybook/preview";
+import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
 import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
 import "~/index";
 import type { Step } from "~/design/level";

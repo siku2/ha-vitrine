@@ -1,6 +1,6 @@
 import type { EnergyPrefs } from "~/ha/energy";
 import type { HassEntity, HomeAssistant } from "~/ha/hass";
-import { haFrontend } from "./ha-frontend";
+import { haFrontend } from "~/ha/fixtures";
 
 const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.server", name: "Server" },

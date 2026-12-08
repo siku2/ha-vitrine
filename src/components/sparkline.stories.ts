@@ -1,5 +1,5 @@
 import { html } from "lit";
-import preview from "../../.storybook/preview";
+import preview from "#.storybook/preview";
 import type { Step } from "~/design/level";
 import type { Sample } from "~/ha/history";
 import { SPARK_FILLS, type SparkFill } from "./sparkline";

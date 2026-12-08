@@ -3,6 +3,12 @@
   "version": "2026.12.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#*": [
+      "./*",
+      "./*.ts"
+    ]
+  },
   "scripts": {
     "build": "esbuild src/index.ts --bundle --minify --format=esm --target=es2022 --outfile=dist/ha-vitrine.js",
     "check": "tsc --noEmit",

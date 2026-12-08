@@ -1,5 +1,5 @@
-import preview from "../../../.storybook/preview";
-import { PRODUCERS, Simulation } from "../../../.storybook/hass-mock";
+import preview from "#.storybook/preview";
+import { PRODUCERS, Simulation } from "./fixtures";
 import "~/index";
 import type { PowerFlowConfig } from "./config";
 

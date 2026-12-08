@@ -24,6 +24,6 @@ export const haFrontend = (
 ): Pick<HomeAssistant, "locale" | "config" | "localize" | "formatEntityStateToParts"> => ({
   locale: { language, time_zone: "local", time_format: "language" },
   config: { time_zone: "Pacific/Auckland" },
-  formatEntityStateToParts: (stateObj) => formatParts(language, stateObj),
+  formatEntityStateToParts: (stateObj, state) => formatParts(language, state === undefined ? stateObj : { ...stateObj, state }),
   localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
 });
