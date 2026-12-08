@@ -34,6 +34,8 @@ The bundle is written to `dist/ha-vitrine.js`.
 It shows every card and component with simulated Home Assistant data.
 The toolbar switches the theme, the card width and the language.
 
+`npm test` runs the unit tests.
+
 <!-- ephemeris:begin license -->
 
 ## License

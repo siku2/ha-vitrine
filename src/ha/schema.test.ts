@@ -1,0 +1,63 @@
+import { describe, expect, test } from "vitest";
+import { cardConfig, list, mapping, number, oneOf, optional, positive, string } from "./schema";
+
+describe("primitives", () => {
+  test("pass values of the right type", () => {
+    expect(string().check("a", "name")).toBe("a");
+    expect(number().check(0, "max")).toBe(0);
+  });
+
+  test("name the option in the error", () => {
+    expect(() => string().check(1, "name")).toThrow("name must be text");
+    expect(() => positive().check(0, "max")).toThrow("max must be greater than 0");
+    expect(() => oneOf(["a", "b"]).check("c", "mode")).toThrow("mode must be a or b");
+  });
+});
+
+describe("list", () => {
+  test("checks each item with its index", () => {
+    expect(list(number()).check([1, 2], "values")).toEqual([1, 2]);
+    expect(() => list(number()).check([1, "2"], "values")).toThrow("values[1] must be a number");
+  });
+
+  test("skips rows that the form added before their pending field is set", () => {
+    const rows = list(mapping({ entity: string() }), { pending: "entity" });
+    expect(rows.check([{ entity: "sensor.a" }, {}], "rows")).toEqual([{ entity: "sensor.a" }]);
+  });
+});
+
+describe("mapping", () => {
+  const shape = { entity: string(), name: optional(string()) };
+
+  test("requires the required keys", () => {
+    expect(() => mapping(shape).check({}, "")).toThrow("entity is required");
+  });
+
+  test("drops unknown keys, or rejects them with exact", () => {
+    expect(mapping(shape).check({ entity: "e", other: 1 }, "")).toEqual({ entity: "e" });
+    expect(() =>
+      mapping(shape, { exact: true }).check({ entity: "e", other: 1 }, "colors"),
+    ).toThrow("colors.other is not a known option");
+  });
+});
+
+describe("cardConfig", () => {
+  const parse = cardConfig({
+    entity: string(),
+    periods: optional(list(string())),
+    max: optional(positive()),
+  });
+
+  test("removes the empty values that the form leaves behind", () => {
+    expect(
+      parse({ type: "custom:card", entity: "e", periods: [], max: undefined, name: "" }),
+    ).toEqual({
+      type: "custom:card",
+      entity: "e",
+    });
+  });
+
+  test("rejects a config that isn't a mapping", () => {
+    expect(() => parse("card")).toThrow("Invalid configuration");
+  });
+});
