@@ -23,7 +23,8 @@ const valueEntity = (state: string, unit: string): HassEntity => ({
   context: { id: "", parent_id: null, user_id: null },
 });
 
-const integerDigits = (n: number): number => (Math.abs(n) < 1 ? 1 : Math.floor(Math.log10(Math.abs(n))) + 1);
+const integerDigits = (n: number): number =>
+  Math.abs(n) < 1 ? 1 : Math.floor(Math.log10(Math.abs(n))) + 1;
 
 // `toFixed` turns small negative values into "-0".
 const fixed = (n: number, decimals: number): string => {
@@ -45,7 +46,11 @@ export const formatQuantity = (hass: HomeAssistant, value: number, scale: Scale)
 };
 
 // The entity's state, or `value` with the entity's unit and display precision. Null without a number.
-export const formatEntity = (hass: HomeAssistant, entity: string, value?: number): Quantity | null => {
+export const formatEntity = (
+  hass: HomeAssistant,
+  entity: string,
+  value?: number,
+): Quantity | null => {
   const st = hass.states[entity];
   const number = value ?? (st ? parseFloat(st.state) : NaN);
   if (!st || !Number.isFinite(number)) return null;

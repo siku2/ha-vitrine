@@ -4,7 +4,9 @@ import { SPOTLIGHT_ORDER } from "./readings";
 
 // The card picker preview. Prefers a device with an air quality sensor.
 export const stubConfig = (hass: HomeAssistant): Omit<SpotlightConfig, "type"> => {
-  const sensors = Object.values(hass.states).filter((e) => !!e && e.entity_id.startsWith("sensor."));
+  const sensors = Object.values(hass.states).filter(
+    (e) => !!e && e.entity_id.startsWith("sensor."),
+  );
   for (const deviceClass of SPOTLIGHT_ORDER) {
     const match = sensors.find((e) => e!.attributes.device_class === deviceClass);
     if (!match) continue;

@@ -16,9 +16,28 @@ const FULL: Sensor[] = [
   { key: "temperature", deviceClass: "temperature", unit: "°C", value: 21.4, swing: 0.05 },
   { key: "humidity", deviceClass: "humidity", unit: "%", value: 38, swing: 0.1 },
   { key: "carbon_dioxide", deviceClass: "carbon_dioxide", unit: "ppm", value: 1240, swing: 0.3 },
-  { key: "pressure", deviceClass: "atmospheric_pressure", unit: "mbar", value: 968.0, swing: 0.005 },
-  { key: "vocs", deviceClass: "volatile_organic_compounds_parts", unit: "ppb", value: 310, swing: 0.5 },
-  { key: "battery", deviceClass: "battery", unit: "%", value: 67, swing: 0, category: "diagnostic" },
+  {
+    key: "pressure",
+    deviceClass: "atmospheric_pressure",
+    unit: "mbar",
+    value: 968.0,
+    swing: 0.005,
+  },
+  {
+    key: "vocs",
+    deviceClass: "volatile_organic_compounds_parts",
+    unit: "ppb",
+    value: 310,
+    swing: 0.5,
+  },
+  {
+    key: "battery",
+    deviceClass: "battery",
+    unit: "%",
+    value: 67,
+    swing: 0,
+    category: "diagnostic",
+  },
 ];
 
 const BASIC: Sensor[] = [
@@ -30,7 +49,13 @@ const BASIC: Sensor[] = [
 const NO_RADON: Sensor[] = [
   { key: "temperature", deviceClass: "temperature", unit: "°C", value: 12.6, swing: 0.3 },
   { key: "humidity", deviceClass: "humidity", unit: "%", value: 64, swing: 0.1 },
-  { key: "vocs", deviceClass: "volatile_organic_compounds_parts", unit: "ppb", value: 640, swing: 0.4 },
+  {
+    key: "vocs",
+    deviceClass: "volatile_organic_compounds_parts",
+    unit: "ppb",
+    value: 640,
+    swing: 0.4,
+  },
 ];
 
 const RADON_TWO_AVERAGES: Sensor[] = [
@@ -47,10 +72,17 @@ export const DEVICES: Record<string, { name: string; sensors: Sensor[] }> = {
   workshop: { name: "Workshop", sensors: RADON_TWO_AVERAGES },
 };
 
-const decimals = (v: number): number => (Number.isInteger(v) ? 0 : (String(v).split(".")[1]?.length ?? 0));
+const decimals = (v: number): number =>
+  Number.isInteger(v) ? 0 : (String(v).split(".")[1]?.length ?? 0);
 
 // A smooth random walk that ends at `value`, the same for every render.
-const series = (seed: number, value: number, swing: number, from: number, to: number): [number, number][] => {
+const series = (
+  seed: number,
+  value: number,
+  swing: number,
+  from: number,
+  to: number,
+): [number, number][] => {
   const step = 5 * 60_000;
   const out: [number, number][] = [];
   let s = seed;
@@ -121,7 +153,9 @@ export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant =>
       const start = Temporal.Instant.from(msg.start_time as string).epochMilliseconds;
       const out: Record<string, { start: number; mean: number }[]> = {};
       for (const id of ids) {
-        out[id] = (histories.get(id) ?? []).filter(([t]) => t >= start).map(([t, v]) => ({ start: t, mean: v }));
+        out[id] = (histories.get(id) ?? [])
+          .filter(([t]) => t >= start)
+          .map(([t, v]) => ({ start: t, mean: v }));
       }
       return out as T;
     },

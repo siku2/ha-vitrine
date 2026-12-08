@@ -18,14 +18,16 @@ const pageLanguage = (): string => document.documentElement.lang || navigator.la
 const resolve = (tag: string): Language => [tag, tag.split("-")[0]!].find(isLanguage) ?? "en";
 
 // The values of all function entries in `V`, intersected, so a key union can't skip any of them.
-type Values<V> = (V extends (values: infer A, lists: Lists) => string ? (a: A) => void : never) extends (
-  a: infer I,
-) => void
+type Values<V> = (
+  V extends (values: infer A, lists: Lists) => string ? (a: A) => void : never
+) extends (a: infer I) => void
   ? I
   : never;
 
 // Strings with values are functions of one object, which `localize` passes through.
-export type StringArgs<K extends StringKey> = [Strings[K]] extends [string] ? [] : [values: Values<Strings[K]>];
+export type StringArgs<K extends StringKey> = [Strings[K]] extends [string]
+  ? []
+  : [values: Values<Strings[K]>];
 
 export const localize = <K extends StringKey>(key: K, ...args: StringArgs<K>): string => {
   const language = resolve(pageLanguage());

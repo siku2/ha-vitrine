@@ -19,5 +19,13 @@ const hourCycle = (hass: HomeAssistant): Intl.DateTimeFormatOptions["hourCycle"]
 };
 
 // Formats in the time zone, clock and language of the user's HA profile.
-export const formatTime = (hass: HomeAssistant, at: Temporal.Instant, options: Intl.DateTimeFormatOptions): string =>
-  at.toLocaleString(hass.locale.language, { ...options, hourCycle: hourCycle(hass), timeZone: timeZone(hass) });
+export const formatTime = (
+  hass: HomeAssistant,
+  at: Temporal.Instant,
+  options: Intl.DateTimeFormatOptions,
+): string =>
+  at.toLocaleString(hass.locale.language, {
+    ...options,
+    hourCycle: hourCycle(hass),
+    timeZone: timeZone(hass),
+  });

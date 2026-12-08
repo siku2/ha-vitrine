@@ -41,7 +41,9 @@ const tangents = (pts: Point[]): number[] => {
     const m0 = slope(i - 1);
     const m1 = slope(i);
     const p = (m0 * h1 + m1 * h0) / (h0 + h1 || 1);
-    out[i] = (Math.sign(m0) + Math.sign(m1)) * Math.min(Math.abs(m0), Math.abs(m1), 0.5 * Math.abs(p)) || 0;
+    out[i] =
+      (Math.sign(m0) + Math.sign(m1)) * Math.min(Math.abs(m0), Math.abs(m1), 0.5 * Math.abs(p)) ||
+      0;
   }
   if (n > 1) {
     out[0] = (3 * slope(0) - out[1]!) / 2;
@@ -270,7 +272,8 @@ export class VitrineSparkline extends LitElement {
   }
 }
 
-if (!customElements.get("vitrine-sparkline")) customElements.define("vitrine-sparkline", VitrineSparkline);
+if (!customElements.get("vitrine-sparkline"))
+  customElements.define("vitrine-sparkline", VitrineSparkline);
 
 declare global {
   interface HTMLElementTagNameMap {

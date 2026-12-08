@@ -1,9 +1,11 @@
 import type { Strings } from "./en";
 export const de: Strings = {
   "card.power-flow.name": "Vitrine Energiefluss",
-  "card.power-flow.description": "Energiefluss zwischen Erzeugern, Netz, Batterie und Verbrauchern.",
+  "card.power-flow.description":
+    "Energiefluss zwischen Erzeugern, Netz, Batterie und Verbrauchern.",
   "card.spotlight.name": "Vitrine Spotlight",
-  "card.spotlight.description": "Ein Sensor mit Verlauf und weiteren Messwerten, nach Schwellwerten eingefärbt.",
+  "card.spotlight.description":
+    "Ein Sensor mit Verlauf und weiteren Messwerten, nach Schwellwerten eingefärbt.",
   grid: "Netz",
   battery: "Batterie",
   house: "Haus",
@@ -36,7 +38,8 @@ export const de: Strings = {
   "editor.lines_curved": "Gebogen",
   "editor.lines_busbar": "Sammelschiene",
   "editor.max_consumers": "Geräte",
-  "editor.max_consumers_helper": "Anzahl Geräte aus dem Energie-Dashboard. Der Rest wird als eine Kachel angezeigt.",
+  "editor.max_consumers_helper":
+    "Anzahl Geräte aus dem Energie-Dashboard. Der Rest wird als eine Kachel angezeigt.",
   "editor.threshold": "Schwellwert",
   "editor.threshold_helper": "Linien unter dieser Leistung zeigen keine Punkte.",
   "editor.colors": "Farben",
@@ -52,7 +55,8 @@ export const de: Strings = {
   "editor.readings": "Messwerte",
   "editor.readings_helper": "Standard: die übrigen Sensoren des Geräts.",
   "editor.thresholds": "Schwellwerte",
-  "editor.thresholds_helper": "Jede Stufe färbt die Werte ab ihrem Wert aufwärts. Standard: nach Sensortyp.",
+  "editor.thresholds_helper":
+    "Jede Stufe färbt die Werte ab ihrem Wert aufwärts. Standard: nach Sensortyp.",
   "editor.from": "Ab",
   "editor.level": "Stufe",
   "editor.level_ok": "Gut",

@@ -15,9 +15,12 @@ import {
 } from "~/ha/schema";
 
 // A step without a level or color uses the graph's default color.
-const thresholds = list(mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }), {
-  pending: "value",
-});
+const thresholds = list(
+  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }),
+  {
+    pending: "value",
+  },
+);
 
 const reading = mapping({
   entity: string(),
@@ -51,6 +54,8 @@ export type SpotlightConfig = ReturnType<typeof parse>;
 
 export const parseConfig = (config: unknown): SpotlightConfig => {
   const c = parse(config);
-  expect(c.device !== undefined || c.entity !== undefined, "config.required_any", { options: ["entity", "device"] });
+  expect(c.device !== undefined || c.entity !== undefined, "config.required_any", {
+    options: ["entity", "device"],
+  });
   return c;
 };

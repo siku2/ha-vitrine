@@ -35,7 +35,12 @@ const schema = (): Field[] => [
     "editor.battery_soc_helper",
   ),
   field("house", POWER, "editor.house", "editor.house_helper"),
-  field("autarky", { entity: { filter: { domain: "sensor" } } }, "editor.autarky", "editor.autarky_helper"),
+  field(
+    "autarky",
+    { entity: { filter: { domain: "sensor" } } },
+    "editor.autarky",
+    "editor.autarky_helper",
+  ),
   {
     name: "",
     type: "expandable",
