@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import "~/index";
+import { cardEditor } from "~/testing/editor/editor";
 import type { PowerFlowConfig } from "./config";
 import { PRODUCERS, Simulation } from "./fixtures";
 
@@ -79,3 +80,34 @@ export const ManyProducers: Story = { args: { producers: PRODUCERS.length, max_c
 export const EnergyDashboard: Story = { args: { energyDashboard: true } };
 
 export const MissingGridSensor: Story = { args: { gridAvailable: false } };
+
+export const Editor: Story = {
+  parameters: { fullWidth: true, controls: { disable: true } },
+  render: (_args, { globals }) => {
+    clearInterval(timer);
+    const language = String(globals.language ?? "en");
+    const sim = new Simulation(4);
+    for (let i = 1; i < 20; i++) sim.tick(language);
+    const card = document.createElement("vitrine-power-flow-card") as Card;
+    const hass = sim.tick(language);
+    const editor = cardEditor({
+      card,
+      hass,
+      width: Number(globals.width),
+      config: {
+        type: "custom:vitrine-power-flow-card",
+        producers: PRODUCERS.slice(0, 4).map((p) => ({ entity: `sensor.pv_${p.id}`, name: p.name })),
+        grid: "sensor.grid",
+        battery: "sensor.battery",
+        battery_soc: "sensor.battery_soc",
+        max_consumers: 3,
+        threshold: 10,
+      },
+    });
+    card.hass = hass;
+    timer = setInterval(() => {
+      card.hass = sim.tick(language);
+    }, 1000);
+    return editor;
+  },
+};

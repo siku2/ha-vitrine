@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
 import "~/index";
+import { cardEditor } from "~/testing/editor/editor";
 import type { Step } from "~/design/level";
 import type { SpotlightConfig } from "./config";
 import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
@@ -108,3 +109,24 @@ export const NoThresholds: Story = {
 export const CustomColors: Story = { args: { thresholds: "colors" } };
 
 export const Unavailable: Story = { args: { unavailable: "sensor.living_room_carbon_dioxide" } };
+
+export const Editor: Story = {
+  parameters: { fullWidth: true, controls: { disable: true } },
+  render: (_args, { globals }) => {
+    const card = document.createElement("vitrine-spotlight-card") as Card;
+    const hass = airHass({ language: String(globals.language ?? "en") });
+    const editor = cardEditor({
+      card,
+      hass,
+      width: Number(globals.width),
+      config: {
+        type: "custom:vitrine-spotlight-card",
+        device: "living_room",
+        entities: [{ entity: "sensor.living_room_temperature" }, { entity: "sensor.living_room_humidity" }],
+        graph: { hours_to_show: 24 },
+      },
+    });
+    card.hass = hass;
+    return editor;
+  },
+};

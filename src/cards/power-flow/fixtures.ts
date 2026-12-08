@@ -13,10 +13,12 @@ const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.wallbox_solar", name: "Wallbox solar", included_in_stat: "sensor.wallbox" },
 ];
 
+const DEVICE_CLASSES: Record<string, string> = { W: "power", "%": "battery" };
+
 const entity = (id: string, value: number, unit = "W", icon?: string): HassEntity => ({
   entity_id: id,
   state: String(Math.round(value)),
-  attributes: { unit_of_measurement: unit, ...(icon ? { icon } : {}) },
+  attributes: { unit_of_measurement: unit, device_class: DEVICE_CLASSES[unit], ...(icon ? { icon } : {}) },
   last_changed: "",
   last_updated: "",
   context: { id: "", parent_id: null, user_id: null },

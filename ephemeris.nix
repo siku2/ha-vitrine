@@ -140,6 +140,7 @@ in
         "src/i18n/*.ts"
         "!src/i18n/en.ts"
         "!src/i18n/index.ts"
+        "src/testing/editor/strings.ts"
       ];
     };
     vale = {
