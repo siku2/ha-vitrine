@@ -17,6 +17,8 @@ Custom dashboard cards for Home Assistant.
 The Marketplace adds the dashboard resource for you.
 Adding a repository by link requires a GitHub connection in the Marketplace.
 
+<!-- ha-marketplace:exclude-end -->
+
 ## Development
 
 Enter the dev shell with `direnv allow` or `nix develop`, then:
@@ -32,7 +34,7 @@ The bundle is written to `dist/ha-vitrine.js`.
 It shows every card and component with simulated Home Assistant data.
 The toolbar switches the theme, the card width and the language.
 
-<!-- ha-marketplace:exclude-end -->
+`npm test` runs the unit tests.
 
 <!-- ephemeris:begin license -->
 

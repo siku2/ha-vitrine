@@ -42,13 +42,16 @@ export const resolveSources = (c: PowerFlowConfig, prefs: EnergyPrefs | undefine
   const grid = sourcesOf(prefs, "grid").filter((s) => s.stat_rate);
   const batteries = sourcesOf(prefs, "battery");
   // Sources set up for energy only, without a power sensor.
-  const unmeasured = (type: "solar" | "grid" | "battery") => sourcesOf(prefs, type).some((s) => !s.stat_rate);
+  const unmeasured = (type: "solar" | "grid" | "battery") =>
+    sourcesOf(prefs, type).some((s) => !s.stat_rate);
   const home = sourcesOf(prefs, "home").find((s) => s.stat_rate);
   // Capacities only work as weights if every battery has one.
   const weighted = batteries.every((s) => typeof s.capacity === "number");
   return {
     producers: c.producers ?? solar.map((s) => ({ entity: s.stat_rate!, name: s.name })),
-    grid: meter(c.grid ? [{ entity: c.grid, sign: 1 }] : grid.map((s) => ({ entity: s.stat_rate!, sign: 1 }))),
+    grid: meter(
+      c.grid ? [{ entity: c.grid, sign: 1 }] : grid.map((s) => ({ entity: s.stat_rate!, sign: 1 })),
+    ),
     battery: meter(
       c.battery
         ? [{ entity: c.battery, sign: 1 }]
@@ -68,7 +71,9 @@ export const resolveSources = (c: PowerFlowConfig, prefs: EnergyPrefs | undefine
       .filter((d) => d.stat_rate && !d.included_in_stat)
       .map((d) => ({ entity: d.stat_rate!, name: d.name })),
     incomplete: prefs
-      ? (!c.producers && unmeasured("solar")) || (!c.grid && unmeasured("grid")) || (!c.battery && unmeasured("battery"))
+      ? (!c.producers && unmeasured("solar")) ||
+        (!c.grid && unmeasured("grid")) ||
+        (!c.battery && unmeasured("battery"))
       : !c.producers || !c.grid || !c.battery,
   };
 };

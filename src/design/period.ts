@@ -13,4 +13,5 @@ const DURATIONS: Record<Period, Temporal.Duration> = {
 export const periodDuration = (period: Period): Temporal.Duration => DURATIONS[period];
 
 // The periods in the set, shortest first.
-export const sortPeriods = (periods: ReadonlySet<Period>): Period[] => PERIODS.filter((p) => periods.has(p));
+export const sortPeriods = (periods: ReadonlySet<Period>): Period[] =>
+  PERIODS.filter((p) => periods.has(p));

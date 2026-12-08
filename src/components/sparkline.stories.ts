@@ -1,5 +1,5 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import preview from "#.storybook/preview";
 import type { Step } from "~/design/level";
 import type { Sample } from "~/ha/history";
 import { SPARK_FILLS, type SparkFill } from "./sparkline";
@@ -31,23 +31,30 @@ const samples = (shape: keyof typeof SHAPES, count: number): Sample[] =>
     return [t * 24 * 3_600_000, SHAPES[shape](t)] as const;
   });
 
-const meta = preview.meta({
+const args = {
+  fill: "glow" as SparkFill,
+  thresholds: "levels",
+  shape: "crossing" as keyof typeof SHAPES,
+  points: 48,
+  reference: true,
+  height: 96,
+};
+
+type Story = StoryObj<typeof args>;
+
+export default {
   title: "Components/Sparkline",
-  args: {
-    fill: "glow" as SparkFill,
-    thresholds: "levels",
-    shape: "crossing" as keyof typeof SHAPES,
-    points: 48,
-    reference: true,
-    height: 96,
-  },
+  args,
   argTypes: {
     fill: { control: "inline-radio", options: SPARK_FILLS },
     thresholds: { control: "inline-radio", options: Object.keys(THRESHOLDS) },
     shape: { control: "select", options: Object.keys(SHAPES) },
     points: { control: { type: "range", min: 1, max: 96 } },
     reference: { description: "Dashed line at 220" },
-    height: { control: { type: "range", min: 32, max: 240 }, description: "Height in px. The width follows the frame." },
+    height: {
+      control: { type: "range", min: 32, max: 240 },
+      description: "Height in px. The width follows the frame.",
+    },
   },
   render: (args) => html`
     <vitrine-sparkline
@@ -58,14 +65,14 @@ const meta = preview.meta({
       .fill=${args.fill}
     ></vitrine-sparkline>
   `,
-});
+} satisfies Meta<typeof args>;
 
-export const Glow = meta.story({});
+export const Glow: Story = {};
 
-export const Bands = meta.story({ args: { fill: "bands" } });
+export const Bands: Story = { args: { fill: "bands" } };
 
-export const Vertical = meta.story({ args: { fill: "vertical", shape: "wave" } });
+export const Vertical: Story = { args: { fill: "vertical", shape: "wave" } };
 
-export const NoThresholds = meta.story({ args: { thresholds: "none", reference: false } });
+export const NoThresholds: Story = { args: { thresholds: "none", reference: false } };
 
-export const SinglePoint = meta.story({ args: { points: 1 } });
+export const SinglePoint: Story = { args: { points: 1 } };

@@ -9,9 +9,11 @@ export const en = {
   "card.power-flow.name": "Vitrine Power Flow",
   "card.power-flow.description": "Power flow between producers, grid, battery and consumers.",
   "card.spotlight.name": "Vitrine Spotlight",
-  "card.spotlight.description": "One sensor with its graph and related readings, colored by thresholds.",
+  "card.spotlight.description":
+    "One sensor with its graph and related readings, colored by thresholds.",
   "card.wind.name": "Vitrine Wind",
-  "card.wind.description": "Wind rose of the recent wind, with the current speed, direction and gusts.",
+  "card.wind.description":
+    "Wind rose of the recent wind, with the current speed, direction and gusts.",
   "period.1h": "1 h",
   "period.24h": "24 h",
   "period.7d": "7 d",
@@ -47,7 +49,8 @@ export const en = {
   "editor.lines_curved": "Curved",
   "editor.lines_busbar": "Busbar",
   "editor.max_consumers": "Devices",
-  "editor.max_consumers_helper": "Number of devices from the energy dashboard. The rest is shown as one tile.",
+  "editor.max_consumers_helper":
+    "Number of devices from the energy dashboard. The rest is shown as one tile.",
   "editor.threshold": "Threshold",
   "editor.threshold_helper": "Lines below this power show no dots.",
   "editor.colors": "Colors",
@@ -63,7 +66,8 @@ export const en = {
   "editor.readings": "Readings",
   "editor.readings_helper": "Default: the other sensors of the device.",
   "editor.thresholds": "Thresholds",
-  "editor.thresholds_helper": "Each step colors the values from its value upwards. Default: by sensor type.",
+  "editor.thresholds_helper":
+    "Each step colors the values from its value upwards. Default: by sensor type.",
   "editor.from": "From",
   "editor.level": "Level",
   "editor.level_ok": "Good",
@@ -84,9 +88,11 @@ export const en = {
   "editor.speed": "Wind speed",
   "editor.gust": "Gust speed",
   "editor.image": "Picture",
-  "editor.image_helper": "URL of an aerial picture with the house in the center. It is shown under the rose.",
+  "editor.image_helper":
+    "URL of an aerial picture with the house in the center. It is shown under the rose.",
   "editor.image_rotation": "Picture rotation",
-  "editor.image_rotation_helper": "Turns the picture clockwise by this many degrees, so that north points up.",
+  "editor.image_rotation_helper":
+    "Turns the picture clockwise by this many degrees, so that north points up.",
   "editor.periods": "Periods",
   "editor.periods_helper": "Default: 1 h and 24 h.",
   "config.invalid": "Invalid configuration",

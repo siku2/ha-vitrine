@@ -1,4 +1,10 @@
-const TO_METERS_PER_SECOND: Record<string, number> = { "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704, kn: 0.514444, "ft/s": 0.3048 };
+const TO_METERS_PER_SECOND: Record<string, number> = {
+  "m/s": 1,
+  "km/h": 1 / 3.6,
+  mph: 0.44704,
+  kn: 0.514444,
+  "ft/s": 0.3048,
+};
 
 // Upper limits of Beaufort 0 to 11 in m/s.
 const BEAUFORT = [0.5, 1.5, 3.3, 5.5, 7.9, 10.7, 13.8, 17.1, 20.7, 24.4, 28.4, 32.6];
@@ -15,11 +21,14 @@ export const beaufort = (speed: number): number => {
 };
 
 export const defaultBands = (unit: string | undefined): number[] =>
-  [BEAUFORT[0]!, BEAUFORT[2]!, BEAUFORT[4]!].map((limit) => Math.max(1, Math.round(fromMetersPerSecond(limit, unit))));
+  [BEAUFORT[0]!, BEAUFORT[2]!, BEAUFORT[4]!].map((limit) =>
+    Math.max(1, Math.round(fromMetersPerSecond(limit, unit))),
+  );
 
 export const SECTORS = 16;
 
-export const sector = (deg: number): number => Math.round((((deg % 360) + 360) % 360) / (360 / SECTORS)) % SECTORS;
+export const sector = (deg: number): number =>
+  Math.round((((deg % 360) + 360) % 360) / (360 / SECTORS)) % SECTORS;
 
 export interface Rose {
   // shares[sector][band - 1] as a part of all samples. Band 0 is calm and has no direction.
@@ -34,7 +43,9 @@ export interface WindSample {
 }
 
 export const buildRose = (samples: WindSample[], bands: number[]): Rose => {
-  const shares = Array.from({ length: SECTORS }, () => Array.from({ length: bands.length }, () => 0));
+  const shares = Array.from({ length: SECTORS }, () =>
+    Array.from({ length: bands.length }, () => 0),
+  );
   let calm = 0;
   for (const s of samples) {
     const i = bands.findIndex((limit) => s.speed < limit);

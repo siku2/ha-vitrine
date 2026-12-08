@@ -1,4 +1,4 @@
-import { type StringArgs, type StringKey, localize } from "~/design/i18n";
+import { type StringArgs, type StringKey, localize } from "~/i18n";
 
 type Mapping = Record<string, unknown>;
 
@@ -13,7 +13,11 @@ const fail = <K extends ConfigKey>(message: K, ...args: StringArgs<K>): never =>
 };
 
 // For rules that span several options.
-export const expect = <K extends ConfigKey>(ok: boolean, message: K, ...args: StringArgs<K>): void => {
+export const expect = <K extends ConfigKey>(
+  ok: boolean,
+  message: K,
+  ...args: StringArgs<K>
+): void => {
   if (!ok) fail(message, ...args);
 };
 
@@ -26,7 +30,8 @@ export interface Schema<T> {
 export type Infer<S> = S extends Schema<infer T> ? T : never;
 
 const primitive = <T>(type: "string" | "number" | "boolean"): Schema<T> => ({
-  check: (value, option) => (typeof value === type ? (value as T) : fail(`config.${type}`, { option })),
+  check: (value, option) =>
+    typeof value === type ? (value as T) : fail(`config.${type}`, { option }),
 });
 
 export const string = (): Schema<string> => primitive("string");
@@ -44,7 +49,9 @@ export const positive = (): Schema<number> => ({
 
 export const oneOf = <const O extends readonly string[]>(options: O): Schema<O[number]> => ({
   check: (value, option) =>
-    options.includes(value as string) ? (value as O[number]) : fail("config.one_of", { option, options }),
+    options.includes(value as string)
+      ? (value as O[number])
+      : fail("config.one_of", { option, options }),
 });
 
 export const optional = <T>(schema: Schema<T>): Schema<T | undefined> & { optional: true } => ({
@@ -73,7 +80,9 @@ export const set = <T>(item: Schema<T>): Schema<ReadonlySet<T>> => ({
 
 type Shape = Record<string, Schema<unknown>>;
 
-type OptionalKeys<S extends Shape> = { [K in keyof S]: S[K] extends { optional: true } ? K : never }[keyof S];
+type OptionalKeys<S extends Shape> = {
+  [K in keyof S]: S[K] extends { optional: true } ? K : never;
+}[keyof S];
 
 type InferShape<S extends Shape> = {
   [K in Exclude<keyof S, OptionalKeys<S>>]: Infer<S[K]>;
@@ -84,7 +93,10 @@ type InferShape<S extends Shape> = {
 const child = (option: string, key: string): string => (option ? `${option}.${key}` : key);
 
 // Keys outside `shape` are dropped, or an error with `exact`.
-export const mapping = <S extends Shape>(shape: S, { exact = false } = {}): Schema<InferShape<S>> => ({
+export const mapping = <S extends Shape>(
+  shape: S,
+  { exact = false } = {},
+): Schema<InferShape<S>> => ({
   check: (value, option) => {
     if (!isMapping(value)) return fail("config.mapping", { option });
     if (exact) {
@@ -93,7 +105,8 @@ export const mapping = <S extends Shape>(shape: S, { exact = false } = {}): Sche
     }
     const out: Mapping = {};
     for (const [key, schema] of Object.entries(shape)) {
-      if (value[key] === undefined && !schema.optional) fail("config.required", { option: child(option, key) });
+      if (value[key] === undefined && !schema.optional)
+        fail("config.required", { option: child(option, key) });
       const checked = schema.check(value[key], child(option, key));
       if (!isEmpty(checked)) out[key] = checked;
     }

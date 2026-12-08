@@ -1,9 +1,10 @@
-import preview from "#.storybook/preview";
-import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
 import "~/index";
+import { cardEditor } from "~/testing/editor/editor";
 import type { Step } from "~/design/level";
 import type { SpotlightConfig } from "./config";
+import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
 
 type Card = HTMLElement & { hass?: unknown; setConfig(config: SpotlightConfig): void };
 
@@ -24,23 +25,35 @@ const THRESHOLDS: Record<string, Step[] | undefined> = {
   none: [],
 };
 
-const meta = preview.meta({
+const args = {
+  device: "living_room",
+  entity: NONE,
+  name: "",
+  readings: [] as string[],
+  thresholds: "default",
+  hide_graph: false,
+  hours_to_show: 24,
+  reference: NONE,
+  fill: "glow" as SparkFill,
+  unavailable: NONE,
+};
+
+type Story = StoryObj<typeof args>;
+
+export default {
   title: "Cards/Spotlight",
-  args: {
-    device: "living_room",
-    entity: NONE,
-    name: "",
-    readings: [] as string[],
-    thresholds: "default",
-    hide_graph: false,
-    hours_to_show: 24,
-    reference: NONE,
-    fill: "glow" as SparkFill,
-    unavailable: NONE,
-  },
+  args,
   argTypes: {
-    device: { control: "select", options: [NONE, ...Object.keys(DEVICES)], description: "Fills in unset sensors" },
-    entity: { control: "select", options: entityOptions, description: "Main sensor. Empty picks one from the device." },
+    device: {
+      control: "select",
+      options: [NONE, ...Object.keys(DEVICES)],
+      description: "Fills in unset sensors",
+    },
+    entity: {
+      control: "select",
+      options: entityOptions,
+      description: "Main sensor. Empty picks one from the device.",
+    },
     name: { control: "text", description: "Empty uses the device or sensor name" },
     readings: {
       control: "check",
@@ -50,13 +63,22 @@ const meta = preview.meta({
     thresholds: {
       control: "inline-radio",
       options: Object.keys(THRESHOLDS),
-      description: "Thresholds of the main sensor. `default` uses the defaults for its device class.",
+      description:
+        "Thresholds of the main sensor. `default` uses the defaults for its device class.",
     },
     hide_graph: { control: "boolean" },
     hours_to_show: { control: { type: "range", min: 1, max: 168 } },
-    reference: { control: "select", options: entityOptions, description: "Dashed line at this sensor's value" },
+    reference: {
+      control: "select",
+      options: entityOptions,
+      description: "Dashed line at this sensor's value",
+    },
     fill: { control: "inline-radio", options: SPARK_FILLS, description: "`graph.fill`" },
-    unavailable: { control: "select", options: entityOptions, description: "Shows this sensor as unavailable" },
+    unavailable: {
+      control: "select",
+      options: entityOptions,
+      description: "Shows this sensor as unavailable",
+    },
   },
   render: (args, { globals }) => {
     const thresholds = THRESHOLDS[args.thresholds];
@@ -71,21 +93,26 @@ const meta = preview.meta({
       ...(args.device ? { device: args.device } : {}),
       ...(args.entity ? { entity: args.entity } : {}),
       ...(args.name ? { name: args.name } : {}),
-      ...(args.readings.length > 0 ? { entities: args.readings.map((entity: string) => ({ entity })) } : {}),
+      ...(args.readings.length > 0
+        ? { entities: args.readings.map((entity: string) => ({ entity })) }
+        : {}),
       ...(thresholds ? { thresholds } : {}),
       ...(args.hide_graph ? { hide_graph: true } : {}),
       graph,
     });
-    card.hass = airHass({ language: String(globals.language ?? "en"), unavailable: args.unavailable || undefined });
+    card.hass = airHass({
+      language: String(globals.language ?? "en"),
+      unavailable: args.unavailable || undefined,
+    });
     return card;
   },
-});
+} satisfies Meta<typeof args>;
 
-export const Device = meta.story({});
+export const Device: Story = {};
 
-export const FewReadings = meta.story({ args: { device: "hallway" } });
+export const FewReadings: Story = { args: { device: "hallway" } };
 
-export const Reference = meta.story({
+export const Reference: Story = {
   args: {
     device: "workshop",
     entity: "sensor.workshop_radon_1_day_average",
@@ -93,14 +120,38 @@ export const Reference = meta.story({
     reference: "sensor.workshop_radon_longterm_average",
     readings: ["sensor.workshop_temperature", "sensor.workshop_humidity"],
   },
-});
+};
 
-export const NoGraph = meta.story({ args: { device: "greenhouse", hide_graph: true } });
+export const NoGraph: Story = { args: { device: "greenhouse", hide_graph: true } };
 
-export const NoThresholds = meta.story({
+export const NoThresholds: Story = {
   args: { device: NONE, entity: "sensor.living_room_temperature", hours_to_show: 168 },
-});
+};
 
-export const CustomColors = meta.story({ args: { thresholds: "colors" } });
+export const CustomColors: Story = { args: { thresholds: "colors" } };
 
-export const Unavailable = meta.story({ args: { unavailable: "sensor.living_room_carbon_dioxide" } });
+export const Unavailable: Story = { args: { unavailable: "sensor.living_room_carbon_dioxide" } };
+
+export const Editor: Story = {
+  parameters: { fullWidth: true, controls: { disable: true } },
+  render: (_args, { globals }) => {
+    const card = document.createElement("vitrine-spotlight-card") as Card;
+    const hass = airHass({ language: String(globals.language ?? "en") });
+    const editor = cardEditor({
+      card,
+      hass,
+      width: Number(globals.width),
+      config: {
+        type: "custom:vitrine-spotlight-card",
+        device: "living_room",
+        entities: [
+          { entity: "sensor.living_room_temperature" },
+          { entity: "sensor.living_room_humidity" },
+        ],
+        graph: { hours_to_show: 24 },
+      },
+    });
+    card.hass = hass;
+    return editor;
+  },
+};

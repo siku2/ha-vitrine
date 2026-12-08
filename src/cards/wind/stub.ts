@@ -3,7 +3,8 @@ import type { WindConfig } from "./config";
 
 const byClass = (hass: HomeAssistant, deviceClass: string): HassEntity[] =>
   Object.values(hass.states).filter(
-    (e): e is HassEntity => !!e && e.entity_id.startsWith("sensor.") && e.attributes.device_class === deviceClass,
+    (e): e is HassEntity =>
+      !!e && e.entity_id.startsWith("sensor.") && e.attributes.device_class === deviceClass,
   );
 
 // The card picker preview. Prefers speed and gust sensors from the device of the direction sensor.

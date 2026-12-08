@@ -1,5 +1,15 @@
 import { ENERGY_ROLES } from "~/design/energy";
-import { type Infer, cardConfig, list, mapping, number, oneOf, optional, record, string } from "~/ha/schema";
+import {
+  type Infer,
+  cardConfig,
+  list,
+  mapping,
+  number,
+  oneOf,
+  optional,
+  record,
+  string,
+} from "~/ha/schema";
 import { LINE_STYLES } from "./layout";
 
 export const LABEL_KEYS = [

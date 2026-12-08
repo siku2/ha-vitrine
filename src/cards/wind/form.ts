@@ -1,9 +1,11 @@
-import { localize as t } from "~/design/i18n";
+import { localize as t } from "~/i18n";
 import { PERIODS } from "~/design/period";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { parseConfig } from "./config";
 
-const sensor = (deviceClass: string) => ({ entity: { filter: { domain: "sensor", device_class: deviceClass } } });
+const sensor = (deviceClass: string) => ({
+  entity: { filter: { domain: "sensor", device_class: deviceClass } },
+});
 
 const schema = (): Field[] => [
   field("direction", sensor("wind_direction"), "editor.direction"),
@@ -12,7 +14,13 @@ const schema = (): Field[] => [
   field("title", { text: {} }, "editor.title"),
   field(
     "periods",
-    { select: { multiple: true, mode: "list", options: PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) })) } },
+    {
+      select: {
+        multiple: true,
+        mode: "list",
+        options: PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) })),
+      },
+    },
     "editor.periods",
     "editor.periods_helper",
   ),

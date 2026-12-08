@@ -1,6 +1,6 @@
 import type { EnergyPrefs } from "~/ha/energy";
-import type { HassEntity, HomeAssistant } from "~/ha/hass";
-import { haFrontend } from "~/ha/fixtures";
+import type { HomeAssistant } from "~/ha/hass";
+import { type FakeEntity, fakeHass } from "~/testing/hass";
 
 const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.server", name: "Server" },
@@ -12,15 +12,6 @@ const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.wallbox_grid", name: "Wallbox grid", included_in_stat: "sensor.wallbox" },
   { stat_rate: "sensor.wallbox_solar", name: "Wallbox solar", included_in_stat: "sensor.wallbox" },
 ];
-
-const entity = (id: string, value: number, unit = "W", icon?: string): HassEntity => ({
-  entity_id: id,
-  state: String(Math.round(value)),
-  attributes: { unit_of_measurement: unit, ...(icon ? { icon } : {}) },
-  last_changed: "",
-  last_updated: "",
-  context: { id: "", parent_id: null, user_id: null },
-});
 
 // Peak power in W and phase offset of the sun curve for each solar array.
 export const PRODUCERS = [
@@ -44,7 +35,11 @@ export class Simulation {
     this.producers = PRODUCERS.slice(0, producers);
     this.prefs = {
       energy_sources: [
-        ...this.producers.map((p) => ({ type: "solar" as const, stat_rate: `sensor.pv_${p.id}`, name: p.name })),
+        ...this.producers.map((p) => ({
+          type: "solar" as const,
+          stat_rate: `sensor.pv_${p.id}`,
+          name: p.name,
+        })),
         { type: "grid", stat_rate: "sensor.grid" },
         { type: "battery", stat_rate: "sensor.battery_discharge", stat_soc: "sensor.battery_soc" },
       ],
@@ -72,16 +67,20 @@ export class Simulation {
     devices.wallbox = devices.wallbox_grid + devices.wallbox_solar!;
 
     const house =
-      300 + Object.values(devices).reduce((a, b) => a + b, 0) - devices.wallbox + Math.random() * 100;
+      300 +
+      Object.values(devices).reduce((a, b) => a + b, 0) -
+      devices.wallbox +
+      Math.random() * 100;
     const surplus = production - house;
     let battery = 0;
     if (surplus > 0 && this.soc < 100) battery = Math.min(surplus, 3000);
     if (surplus < 0 && this.soc > 0) battery = Math.max(surplus, -3000);
     this.soc = Math.min(100, Math.max(0, this.soc + battery / 2000));
 
-    const states: Record<string, HassEntity> = {};
-    const add = (id: string, value: number, unit?: string, icon?: string) => {
-      states[id] = entity(id, value, unit, icon);
+    const entities: FakeEntity[] = [];
+    const add = (id: string, value: number, unit = "W", icon?: string) => {
+      const deviceClass = unit === "%" ? "battery" : "power";
+      entities.push({ id, state: String(Math.round(value)), unit, deviceClass, icon });
     };
     this.producers.forEach((p, i) => add(`sensor.pv_${p.id}`, solar[i]!));
     add("sensor.grid", battery - surplus);
@@ -93,12 +92,6 @@ export class Simulation {
       add(`sensor.${k}`, v, "W", k.startsWith("wallbox") ? "mdi:ev-station" : undefined);
     }
 
-    return {
-      ...haFrontend(language),
-      states,
-      entities: {},
-      devices: {},
-      callWS: async <T>() => this.prefs as T,
-    };
+    return fakeHass({ language, entities, energy: this.prefs });
   }
 }

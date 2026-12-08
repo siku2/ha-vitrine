@@ -3,7 +3,7 @@ import "~/components/period-picker";
 import type { PeriodChangeEvent } from "~/components/period-picker";
 import { missingValue, quantity } from "~/components/quantity";
 import { userColor } from "~/design/color";
-import { localize as t } from "~/design/i18n";
+import { localize as t } from "~/i18n";
 import { type Period, periodDuration, sortPeriods } from "~/design/period";
 import { PERCENT } from "~/design/scale";
 import { tokens } from "~/design/tokens";
@@ -69,7 +69,11 @@ export class WindCard extends LitElement {
     const age = this.loadedAt?.until(Temporal.Now.instant());
     if (!age || Temporal.Duration.compare(age, REFRESH) > 0) void this.load();
     const ids = [this.config.direction, this.config.speed, this.config.gust];
-    const changed = !old || old.locale !== hass.locale || old.config !== hass.config || old.themes !== hass.themes;
+    const changed =
+      !old ||
+      old.locale !== hass.locale ||
+      old.config !== hass.config ||
+      old.themes !== hass.themes;
     if (changed || ids.some((id) => id && old.states[id] !== hass.states[id])) this.requestUpdate();
   }
 
@@ -81,7 +85,11 @@ export class WindCard extends LitElement {
     if (!this._hass) return;
     const request = ++this.request;
     this.loadedAt = Temporal.Now.instant();
-    const history = await fetchWindHistory(this._hass, this.config, periodDuration(this.period)).catch(() => undefined);
+    const history = await fetchWindHistory(
+      this._hass,
+      this.config,
+      periodDuration(this.period),
+    ).catch(() => undefined);
     if (request === this.request) this.history = history;
   }
 
@@ -98,7 +106,11 @@ export class WindCard extends LitElement {
 
   private time(at: Temporal.Instant) {
     const recent = Temporal.Duration.compare(at.until(Temporal.Now.instant()), RECENT) < 0;
-    return formatTime(this._hass!, at, { ...(recent ? {} : { weekday: "short" }), hour: "2-digit", minute: "2-digit" });
+    return formatTime(this._hass!, at, {
+      ...(recent ? {} : { weekday: "short" }),
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   }
 
   protected render() {
@@ -110,7 +122,9 @@ export class WindCard extends LitElement {
     const gust = readNumber(hass, c.gust);
     const direction = readNumber(hass, c.direction);
     const bands = c.bands ?? defaultBands(unit);
-    const data: Rose | undefined = this.history ? buildRose(this.history.samples, bands) : undefined;
+    const data: Rose | undefined = this.history
+      ? buildRose(this.history.samples, bands)
+      : undefined;
     const compass = t("wind.compass").split(" ");
     const force = speed === null ? undefined : beaufort(toMetersPerSecond(speed, unit));
     const periods = this.periods();
@@ -123,18 +137,23 @@ export class WindCard extends LitElement {
           ${c.title ? html`<span class="title">${c.title}</span>` : nothing}
           <span class="value">${this.value(formatEntity(hass, c.speed))}</span>
           <span class="secondary">
-            ${[direction === null ? undefined : compass[sector(direction)], force === undefined ? undefined : t("wind.beaufort").split("|")[force]]
+            ${[
+              direction === null ? undefined : compass[sector(direction)],
+              force === undefined ? undefined : t("wind.beaufort").split("|")[force],
+            ]
               .filter((p) => p !== undefined)
               .join(" · ")}
           </span>
         </button>
-        ${periods.length > 1
-          ? html`<vitrine-period-picker
-              .periods=${periods}
-              selected=${this.period}
-              @period-change=${this.select}
-            ></vitrine-period-picker>`
-          : nothing}
+        ${
+          periods.length > 1
+            ? html`<vitrine-period-picker
+                .periods=${periods}
+                selected=${this.period}
+                @period-change=${this.select}
+              ></vitrine-period-picker>`
+            : nothing
+        }
       </div>
       <div class="content">
         <svg class="rose" viewBox="0 0 ${SIZE} ${SIZE}" @click=${() => moreInfo(this, c.direction)}>
@@ -147,25 +166,31 @@ export class WindCard extends LitElement {
           })}
         </svg>
         <dl>
-          ${gust === null || !c.gust
-            ? nothing
-            : html`<div @click=${() => moreInfo(this, c.gust!)}>
-                <dt>${t("wind.gust")}</dt>
-                <dd>${this.value(formatEntity(hass, c.gust))}</dd>
-              </div>`}
-          ${peak
-            ? html`<div>
-                <dt>${t("wind.peak")}</dt>
-                <dd>${this.value(formatEntity(hass, c.gust ?? c.speed, peak.value))}</dd>
-                <dd class="when">${this.time(peak.time)}</dd>
-              </div>`
-            : nothing}
-          ${data
-            ? html`<div>
-                <dt>${t("wind.calm")}</dt>
-                <dd>${quantity(formatQuantity(hass, data.calm * 100, PERCENT))}</dd>
-              </div>`
-            : nothing}
+          ${
+            gust === null || !c.gust
+              ? nothing
+              : html`<div @click=${() => moreInfo(this, c.gust!)}>
+                  <dt>${t("wind.gust")}</dt>
+                  <dd>${this.value(formatEntity(hass, c.gust))}</dd>
+                </div>`
+          }
+          ${
+            peak
+              ? html`<div>
+                  <dt>${t("wind.peak")}</dt>
+                  <dd>${this.value(formatEntity(hass, c.gust ?? c.speed, peak.value))}</dd>
+                  <dd class="when">${this.time(peak.time)}</dd>
+                </div>`
+              : nothing
+          }
+          ${
+            data
+              ? html`<div>
+                  <dt>${t("wind.calm")}</dt>
+                  <dd>${quantity(formatQuantity(hass, data.calm * 100, PERCENT))}</dd>
+                </div>`
+              : nothing
+          }
         </dl>
       </div>
     </ha-card>`;

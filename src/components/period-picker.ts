@@ -1,5 +1,5 @@
 import { LitElement, css, html } from "lit";
-import { localize as t } from "~/design/i18n";
+import { localize as t } from "~/i18n";
 import type { Period } from "~/design/period";
 import { tokens } from "~/design/tokens";
 
@@ -58,7 +58,9 @@ export class VitrinePeriodPicker extends LitElement {
   protected render() {
     return this.periods.map(
       (p) =>
-        html`<button aria-pressed=${p === this.selected} @click=${() => this.select(p)}>${t(`period.${p}`)}</button>`,
+        html`<button aria-pressed=${p === this.selected} @click=${() => this.select(p)}>
+          ${t(`period.${p}`)}
+        </button>`,
     );
   }
 
@@ -67,7 +69,8 @@ export class VitrinePeriodPicker extends LitElement {
   }
 }
 
-if (!customElements.get("vitrine-period-picker")) customElements.define("vitrine-period-picker", VitrinePeriodPicker);
+if (!customElements.get("vitrine-period-picker"))
+  customElements.define("vitrine-period-picker", VitrinePeriodPicker);
 
 declare global {
   interface HTMLElementTagNameMap {

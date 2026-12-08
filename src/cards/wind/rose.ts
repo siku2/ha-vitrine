@@ -38,7 +38,8 @@ export const rose = (opts: {
   const hub = INNER + (r?.calm ?? 0) * CALM;
   const outer = RING - 6;
   // The radius grows with the square root of the share, so the area of a petal matches its share.
-  const radius = (share: number) => hub + Math.sqrt(r && r.max > 0 ? share / r.max : 0) * (outer - hub);
+  const radius = (share: number) =>
+    hub + Math.sqrt(r && r.max > 0 ? share / r.max : 0) * (outer - hub);
   const petals = r?.shares.flatMap((bands, i) => {
     const mid = (i * 360) / SECTORS;
     const half = 180 / SECTORS - GAP_DEG / 2;
@@ -55,7 +56,9 @@ export const rose = (opts: {
       return svg`<path class="petal" d=${path} style=${`fill: ${bandColor(b, bands.length)}`}></path>`;
     });
   });
-  const grid = GRID.map((f) => svg`<circle class="grid" cx=${C} cy=${C} r=${hub + f * (outer - hub)}></circle>`);
+  const grid = GRID.map(
+    (f) => svg`<circle class="grid" cx=${C} cy=${C} r=${hub + f * (outer - hub)}></circle>`,
+  );
   const ticks = Array.from({ length: SECTORS }, (_, i) => {
     const deg = (i * 360) / SECTORS;
     const long = deg % 90 === 0 ? 6 : deg % 45 === 0 ? 4 : 2.5;
@@ -71,13 +74,15 @@ export const rose = (opts: {
       <mask id="edge"><circle cx=${C} cy=${C} r=${RING} fill="url(#fade)"></circle></mask>
     </defs>
     ${image ? nothing : svg`<circle class="disc" cx=${C} cy=${C} r=${RING}></circle>`}
-    ${image
-      ? svg`<g clip-path="url(#disc)" mask="url(#edge)">
+    ${
+      image
+        ? svg`<g clip-path="url(#disc)" mask="url(#edge)">
           <image class="house" href=${image} x=${C - RING} y=${C - RING} width=${RING * 2} height=${RING * 2}
             preserveAspectRatio="xMidYMid slice" transform=${`rotate(${imageRotation} ${C} ${C})`}></image>
         </g>
         <circle class="scrim" cx=${C} cy=${C} r=${RING}></circle>`
-      : nothing}
+        : nothing
+    }
     <circle class="ring" cx=${C} cy=${C} r=${RING}></circle>
     ${grid} ${ticks}
     ${r && r.calm > 0 ? svg`<circle class="calm" cx=${C} cy=${C} r=${hub}></circle>` : nothing}
@@ -86,9 +91,11 @@ export const rose = (opts: {
       const [x, y] = point(deg, RING + 5).split(" ");
       return svg`<text class="label" x=${x} y=${y}>${labels[i]}</text>`;
     })}
-    ${current === undefined
-      ? nothing
-      : svg`<path class="marker" d=${`M${point(current - ARC, RING - 3)} A${RING - 3} ${RING - 3} 0 0 1 ${point(current + ARC, RING - 3)}`}></path>`}
+    ${
+      current === undefined
+        ? nothing
+        : svg`<path class="marker" d=${`M${point(current - ARC, RING - 3)} A${RING - 3} ${RING - 3} 0 0 1 ${point(current + ARC, RING - 3)}`}></path>`
+    }
   `;
 };
 

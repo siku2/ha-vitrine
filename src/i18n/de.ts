@@ -1,11 +1,14 @@
 import type { Strings } from "./en";
 export const de: Strings = {
   "card.power-flow.name": "Vitrine Energiefluss",
-  "card.power-flow.description": "Energiefluss zwischen Erzeugern, Netz, Batterie und Verbrauchern.",
+  "card.power-flow.description":
+    "Energiefluss zwischen Erzeugern, Netz, Batterie und Verbrauchern.",
   "card.spotlight.name": "Vitrine Spotlight",
-  "card.spotlight.description": "Ein Sensor mit Verlauf und weiteren Messwerten, nach Schwellwerten eingefärbt.",
+  "card.spotlight.description":
+    "Ein Sensor mit Verlauf und weiteren Messwerten, nach Schwellwerten eingefärbt.",
   "card.wind.name": "Vitrine Wind",
-  "card.wind.description": "Windrose des letzten Winds, mit aktueller Geschwindigkeit, Richtung und Böen.",
+  "card.wind.description":
+    "Windrose des letzten Winds, mit aktueller Geschwindigkeit, Richtung und Böen.",
   "period.1h": "1 Std.",
   "period.24h": "24 Std.",
   "period.7d": "7 Tage",
@@ -41,7 +44,8 @@ export const de: Strings = {
   "editor.lines_curved": "Gebogen",
   "editor.lines_busbar": "Sammelschiene",
   "editor.max_consumers": "Geräte",
-  "editor.max_consumers_helper": "Anzahl Geräte aus dem Energie-Dashboard. Der Rest wird als eine Kachel angezeigt.",
+  "editor.max_consumers_helper":
+    "Anzahl Geräte aus dem Energie-Dashboard. Der Rest wird als eine Kachel angezeigt.",
   "editor.threshold": "Schwellwert",
   "editor.threshold_helper": "Linien unter dieser Leistung zeigen keine Punkte.",
   "editor.colors": "Farben",
@@ -57,7 +61,8 @@ export const de: Strings = {
   "editor.readings": "Messwerte",
   "editor.readings_helper": "Standard: die übrigen Sensoren des Geräts.",
   "editor.thresholds": "Schwellwerte",
-  "editor.thresholds_helper": "Jede Stufe färbt die Werte ab ihrem Wert aufwärts. Standard: nach Sensortyp.",
+  "editor.thresholds_helper":
+    "Jede Stufe färbt die Werte ab ihrem Wert aufwärts. Standard: nach Sensortyp.",
   "editor.from": "Ab",
   "editor.level": "Stufe",
   "editor.level_ok": "Gut",
@@ -78,9 +83,11 @@ export const de: Strings = {
   "editor.speed": "Windgeschwindigkeit",
   "editor.gust": "Böengeschwindigkeit",
   "editor.image": "Bild",
-  "editor.image_helper": "URL eines Luftbilds mit dem Haus in der Mitte. Es liegt unter der Windrose.",
+  "editor.image_helper":
+    "URL eines Luftbilds mit dem Haus in der Mitte. Es liegt unter der Windrose.",
   "editor.image_rotation": "Bilddrehung",
-  "editor.image_rotation_helper": "Dreht das Bild um so viele Grad im Uhrzeigersinn, dass Norden oben ist.",
+  "editor.image_rotation_helper":
+    "Dreht das Bild um so viele Grad im Uhrzeigersinn, dass Norden oben ist.",
   "editor.periods": "Zeiträume",
   "editor.periods_helper": "Standard: 1 Std. und 24 Std.",
   "config.invalid": "Ungültige Konfiguration",

@@ -1,19 +1,23 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import preview from "#.storybook/preview";
 import "./vitrine-tile";
 
-const meta = preview.meta({
+const args = {
+  icon: "mdi:home-outline",
+  name: "House",
+  state: "1.20 kW",
+  badge: "",
+  color: "#ff9800",
+  interactive: true,
+  stateIcon: "",
+  stateIconEnd: false,
+};
+
+type Story = StoryObj<typeof args>;
+
+export default {
   title: "Components/Tile",
-  args: {
-    icon: "mdi:home-outline",
-    name: "House",
-    state: "1.20 kW",
-    badge: "",
-    color: "#ff9800",
-    interactive: true,
-    stateIcon: "",
-    stateIconEnd: false,
-  },
+  args,
   argTypes: {
     color: { control: "color", description: "Sets `--tile-color`" },
     badge: { description: "Short text on the icon. Empty hides it." },
@@ -33,18 +37,24 @@ const meta = preview.meta({
       .stateIconEnd=${args.stateIconEnd}
     ></vitrine-tile>
   `,
-});
+} satisfies Meta<typeof args>;
 
-export const Default = meta.story({});
+export const Default: Story = {};
 
-export const WithBadge = meta.story({
+export const WithBadge: Story = {
   args: { icon: "mdi:battery-50", name: "Battery", state: "652 W", badge: "52%", color: "#4db6ac" },
-});
+};
 
-export const WithStateIcon = meta.story({
-  args: { icon: "mdi:battery-50", name: "Battery", state: "1.50 kW", stateIcon: "mdi:arrow-left", stateIconEnd: true },
-});
+export const WithStateIcon: Story = {
+  args: {
+    icon: "mdi:battery-50",
+    name: "Battery",
+    state: "1.50 kW",
+    stateIcon: "mdi:arrow-left",
+    stateIconEnd: true,
+  },
+};
 
-export const NotInteractive = meta.story({
+export const NotInteractive: Story = {
   args: { name: "Other", state: "389 W", interactive: false },
-});
+};
