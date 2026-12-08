@@ -9,12 +9,13 @@ import { type CssColor, cssVar, mix, shade, userColor } from "~/design/color";
 import { applyEnergyColors, energyColor, energyStyles } from "~/design/energy";
 import { localize } from "~/design/i18n";
 import { FrameLoop, approach, easeFactor } from "~/design/motion";
+import { PERCENT, POWER } from "~/design/scale";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
 import { type EnergyPrefs, fetchEnergyPrefs } from "~/ha/energy";
 import { readNumber, readPower } from "~/ha/entity";
-import { POWER, formatNumber } from "~/ha/format";
+import { formatQuantity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type LabelKey, type PowerFlowConfig, parseConfig } from "./config";
 import { powerFlowForm } from "./form";
@@ -437,7 +438,7 @@ export class PowerFlowCard extends LitElement {
 
   private tileState(hass: HomeAssistant, node: FlowNode): string {
     if (!node.available) return this.label(hass, "unavailable");
-    return quantityText(formatNumber(hass, Math.abs(node.cur.power), POWER, 3));
+    return quantityText(formatQuantity(hass, Math.abs(node.cur.power), POWER));
   }
 
   // Battery and grid flow both ways.
@@ -457,12 +458,12 @@ export class PowerFlowCard extends LitElement {
 
   private total(hass: HomeAssistant, key: "production" | "consumption") {
     const value = this.totals[key].cur;
-    return value === null ? missingValue(hass) : quantity(formatNumber(hass, Math.abs(value), POWER, 3));
+    return value === null ? missingValue(hass) : quantity(formatQuantity(hass, Math.abs(value), POWER));
   }
 
   private svgTotal(hass: HomeAssistant, key: "production" | "consumption") {
     const value = this.totals[key].cur;
-    return value === null ? svgMissingValue(hass) : svgQuantity(formatNumber(hass, Math.abs(value), POWER, 3));
+    return value === null ? svgMissingValue(hass) : svgQuantity(formatQuantity(hass, Math.abs(value), POWER));
   }
 
   private renderBusTotals(hass: HomeAssistant) {
@@ -528,7 +529,7 @@ export class PowerFlowCard extends LitElement {
           ${this.renderBusTotals(hass)} ${this.renderTotalsForScreenReaders(hass)}
           <div class="center">
             <div class="value">
-              ${autarky === null ? missingValue(hass) : quantity(formatNumber(hass, autarky, "%", 3))}
+              ${autarky === null ? missingValue(hass) : quantity(formatQuantity(hass, autarky, PERCENT))}
             </div>
             <div class="label">${this.label(hass, "autarky")}</div>
           </div>
@@ -546,7 +547,7 @@ export class PowerFlowCard extends LitElement {
                   .icon=${n.icon}
                   .hass=${hass}
                   .stateObj=${n.kind === "consumer" && n.entity ? hass.states[n.entity] : undefined}
-                  .badge=${n.kind === "battery" && soc !== null ? quantityText(formatNumber(hass, soc, "%", 3)) : undefined}
+                  .badge=${n.kind === "battery" && soc !== null ? quantityText(formatQuantity(hass, soc, PERCENT)) : undefined}
                   .interactive=${interactive}
                   .name=${n.name}
                   .state=${this.tileState(hass, n)}

@@ -1,3 +1,4 @@
+import type { Scale } from "~/design/scale";
 import type { HassEntity, HomeAssistant, ValuePart } from "./hass";
 
 declare const brand: unique symbol;
@@ -22,34 +23,21 @@ const valueEntity = (state: string, unit: string): HassEntity => ({
   context: { id: "", parent_id: null, user_id: null },
 });
 
-// One unit of a scale, as a multiple of the scale's first unit.
-export interface Unit {
-  readonly unit: string;
-  readonly factor: number;
-}
-
-export const POWER: readonly Unit[] = [
-  { unit: "W", factor: 1 },
-  { unit: "kW", factor: 1_000 },
-  { unit: "MW", factor: 1_000_000 },
-];
-
 const integerDigits = (n: number): number => (Math.abs(n) < 1 ? 1 : Math.floor(Math.log10(Math.abs(n))) + 1);
 
-// `value` is in the first unit, and `units` go from small to large. The smallest unit that fits `value` into
-// `digits` significant digits wins. The first unit shows whole numbers, the others exactly `digits` digits.
-export const formatNumber = (
-  hass: HomeAssistant,
-  value: number,
-  units: string | readonly Unit[],
-  digits: number,
-): Quantity => {
-  const scale = typeof units === "string" ? [{ unit: units, factor: 1 }] : units;
-  const rounded = scale.map(({ factor }) => Number((value / factor).toPrecision(digits)));
-  const fits = rounded.findIndex((r) => integerDigits(r) <= digits);
-  const i = fits === -1 ? scale.length - 1 : fits;
-  const decimals = i === 0 ? 0 : Math.max(0, digits - integerDigits(rounded[i]!));
-  return parts(hass, valueEntity((value / scale[i]!.factor).toFixed(decimals), scale[i]!.unit));
+// `toFixed` keeps the sign of values that round to zero.
+const fixed = (n: number, decimals: number): string => n.toFixed(decimals).replace(/^-(?=[0.]*$)/, "");
+
+export const formatQuantity = (hass: HomeAssistant, value: number, scale: Scale): Quantity => {
+  const { units, decimals, digits } = scale;
+  const texts = units.map(({ factor }, i) => {
+    const v = value / factor;
+    if (i === 0) return fixed(v, decimals);
+    return fixed(v, Math.max(0, digits - integerDigits(Number(v.toPrecision(digits)))));
+  });
+  const fits = texts.findIndex((t) => integerDigits(parseFloat(t)) <= digits);
+  const i = fits === -1 ? units.length - 1 : fits;
+  return parts(hass, valueEntity(texts[i]!, units[i]!.unit));
 };
 
 // The entity's state, or `value` in the entity's unit and display precision. Null if there is no number to show.
