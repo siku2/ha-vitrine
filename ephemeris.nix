@@ -13,8 +13,23 @@ let
 in
 {
   perSystem =
-    { config, ... }:
+    { config, pkgs, ... }:
     {
+      treefmt.programs.oxfmt = {
+        enable = true;
+        # The oxfmt from package-lock.json, like oxlint.
+        package = pkgs.writeShellScriptBin "oxfmt" ''
+          exec ${config.ephemeris.typescript.node}/bin/node ${config.ephemeris.typescript.dependencies}/node_modules/oxfmt/bin/oxfmt "$@"
+        '';
+        includes = [
+          "*.ts"
+          "*.js"
+          "*.json"
+          "*.css"
+          "*.html"
+        ];
+      };
+
       ephemeris.vale.styles = [ "${ephemerisInputs.vale-ai-tells}/styles" ];
 
       packages.ha-vitrine = config.ephemeris.typescript.mkDerivation {
@@ -159,10 +174,6 @@ in
       enable = true;
       node.version = 26;
       storybook.enable = true;
-      formatter = {
-        enable = true;
-        settings.printWidth = 120;
-      };
       npmrc = {
         save-exact = true;
         engine-strict = true;
