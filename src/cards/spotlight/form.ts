@@ -12,11 +12,18 @@ const schema = (): Field[] => {
       multiple: true,
       label_field: "value",
       fields: {
-        value: { label: t("editor.from"), required: true, selector: { number: { mode: "box", step: "any" } } },
+        value: {
+          label: t("editor.from"),
+          required: true,
+          selector: { number: { mode: "box", step: "any" } },
+        },
         level: {
           label: t("editor.level"),
           selector: {
-            select: { mode: "dropdown", options: LEVELS.map((l) => ({ value: l, label: t(`editor.level_${l}`) })) },
+            select: {
+              mode: "dropdown",
+              options: LEVELS.map((l) => ({ value: l, label: t(`editor.level_${l}`) })),
+            },
           },
         },
         color: { label: t("editor.color"), selector: { ui_color: {} } },
@@ -24,11 +31,18 @@ const schema = (): Field[] => {
     },
   };
   return [
-    field("device", { device: { entity: [{ domain: "sensor" }] } }, "editor.device", "editor.device_helper"),
+    field(
+      "device",
+      { device: { entity: [{ domain: "sensor" }] } },
+      "editor.device",
+      "editor.device_helper",
+    ),
     field("entity", SENSOR, "editor.main", "editor.main_helper"),
     field("name", { text: {} }, "editor.name"),
     // The icon picker shows the main sensor's icon as the default.
-    Object.assign(field("icon", { icon: {} }, "editor.icon"), { context: { icon_entity: "entity" } }),
+    Object.assign(field("icon", { icon: {} }, "editor.icon"), {
+      context: { icon_entity: "entity" },
+    }),
     field("thresholds", thresholds, "editor.thresholds", "editor.thresholds_helper"),
     field(
       "entities",
@@ -55,12 +69,19 @@ const schema = (): Field[] => {
       type: "expandable",
       title: t("editor.graph"),
       schema: [
-        field("hours_to_show", { number: { min: 1, max: 720, mode: "box" } }, "editor.hours_to_show"),
+        field(
+          "hours_to_show",
+          { number: { min: 1, max: 720, mode: "box" } },
+          "editor.hours_to_show",
+        ),
         field("reference", SENSOR, "editor.reference", "editor.reference_helper"),
         field(
           "fill",
           {
-            select: { mode: "dropdown", options: SPARK_FILLS.map((f) => ({ value: f, label: t(`editor.fill_${f}`) })) },
+            select: {
+              mode: "dropdown",
+              options: SPARK_FILLS.map((f) => ({ value: f, label: t(`editor.fill_${f}`) })),
+            },
           },
           "editor.fill",
           "editor.fill_helper",

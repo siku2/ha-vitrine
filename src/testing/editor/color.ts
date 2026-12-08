@@ -39,7 +39,8 @@ const colorLabel = (c: string): string => {
 // Theme colors map to `--<name>-color`. Other values are CSS colors.
 const cssColor = (c: string): string => (COLORS.includes(c) ? `var(--${c}-color)` : c);
 
-export const formatColor = (value: unknown): string => (typeof value === "string" ? colorLabel(value) : "");
+export const formatColor = (value: unknown): string =>
+  typeof value === "string" ? colorLabel(value) : "";
 
 export const colorSelector = (p: SelectorParams<unknown>) => {
   const current = typeof p.value === "string" ? p.value : "";
@@ -49,7 +50,9 @@ export const colorSelector = (p: SelectorParams<unknown>) => {
     : html`<ha-icon icon="mdi:palette-outline"></ha-icon>`;
   return filled(
     p,
-    html`<select @change=${(e: Event) => p.change(cleared(p, (e.target as HTMLSelectElement).value))}>
+    html`<select
+        @change=${(e: Event) => p.change(cleared(p, (e.target as HTMLSelectElement).value))}
+      >
         <option value="" ?selected=${!current}>${t("default_color")}</option>
         ${custom ? html`<option value=${current} selected>${current}</option>` : ""}
         ${COLORS.map((c) => html`<option value=${c} ?selected=${c === current}>${colorLabel(c)}</option>`)}

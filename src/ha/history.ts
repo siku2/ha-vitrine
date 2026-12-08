@@ -31,7 +31,11 @@ const statistics = async (
   );
 };
 
-const history = async (hass: HomeAssistant, entity: string, start: Temporal.Instant): Promise<Sample[]> => {
+const history = async (
+  hass: HomeAssistant,
+  entity: string,
+  start: Temporal.Instant,
+): Promise<Sample[]> => {
   const result = await hass.callWS<Record<string, HistoryState[]>>({
     type: "history/history_during_period",
     start_time: start.toString(),

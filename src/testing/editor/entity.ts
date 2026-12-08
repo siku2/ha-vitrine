@@ -15,7 +15,8 @@ interface DeviceConfig {
   entity?: EntityFilter | EntityFilter[];
 }
 
-const list = <T>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+const list = <T>(v: T | T[] | undefined): T[] =>
+  v === undefined ? [] : Array.isArray(v) ? v : [v];
 
 const matchesOne = (e: HassEntity, f: EntityFilter): boolean => {
   const domains = list(f.domain);
@@ -48,7 +49,10 @@ const selectChange = (p: SelectorParams<unknown>) => (e: Event) =>
   p.change(cleared(p, (e.target as HTMLSelectElement).value));
 
 export const entitySelector = (p: SelectorParams<EntityConfig | null>) => {
-  const filters = [...list(p.config?.filter), ...(p.config?.domain || p.config?.device_class ? [p.config] : [])];
+  const filters = [
+    ...list(p.config?.filter),
+    ...(p.config?.domain || p.config?.device_class ? [p.config] : []),
+  ];
   const current = typeof p.value === "string" ? p.value : "";
   const items = Object.values(p.hass.states)
     .filter((e): e is HassEntity => !!e && matches(e, filters))
@@ -57,8 +61,15 @@ export const entitySelector = (p: SelectorParams<EntityConfig | null>) => {
   const stateObj = p.hass.states[current];
   return filled(
     p,
-    html`<select @change=${selectChange(p)}>${options(current, items, p.required)}</select>${dropdownArrow}`,
-    { prefix: html`<ha-state-icon .stateObj=${stateObj} .icon=${stateObj ? undefined : "mdi:shape"}></ha-state-icon>` },
+    html`<select @change=${selectChange(p)}>
+        ${options(current, items, p.required)}</select
+      >${dropdownArrow}`,
+    {
+      prefix: html`<ha-state-icon
+        .stateObj=${stateObj}
+        .icon=${stateObj ? undefined : "mdi:shape"}
+      ></ha-state-icon>`,
+    },
   );
 };
 
@@ -67,7 +78,12 @@ export const deviceSelector = (p: SelectorParams<DeviceConfig | null>) => {
   const current = typeof p.value === "string" ? p.value : "";
   const withEntity = new Set(
     Object.values(p.hass.entities)
-      .filter((r) => r?.device_id && p.hass.states[r.entity_id] && matches(p.hass.states[r.entity_id]!, filters))
+      .filter(
+        (r) =>
+          r?.device_id &&
+          p.hass.states[r.entity_id] &&
+          matches(p.hass.states[r.entity_id]!, filters),
+      )
       .map((r) => r!.device_id),
   );
   const items = Object.values(p.hass.devices)
@@ -76,13 +92,16 @@ export const deviceSelector = (p: SelectorParams<DeviceConfig | null>) => {
     .sort((a, b) => a.label.localeCompare(b.label));
   return filled(
     p,
-    html`<select @change=${selectChange(p)}>${options(current, items, p.required)}</select>${dropdownArrow}`,
+    html`<select @change=${selectChange(p)}>
+        ${options(current, items, p.required)}</select
+      >${dropdownArrow}`,
     { prefix: html`<ha-icon icon="mdi:devices"></ha-icon>` },
   );
 };
 
 // How HA shows an entity or device value in a list, like an object selector row.
-export const formatEntity = (hass: HomeAssistant, id: string): string => hass.states[id]?.attributes.friendly_name ?? id;
+export const formatEntity = (hass: HomeAssistant, id: string): string =>
+  hass.states[id]?.attributes.friendly_name ?? id;
 
 export const formatDevice = (hass: HomeAssistant, id: string): string => {
   const d = hass.devices[id];

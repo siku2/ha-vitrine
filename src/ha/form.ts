@@ -25,7 +25,12 @@ export type EditorKey = Extract<StringKey, `editor.${string}`>;
 const LABELS = new WeakMap<Field, EditorKey>();
 const HELPERS = new WeakMap<Field, EditorKey>();
 
-export const field = (name: string, selector: Record<string, unknown>, label: EditorKey, helper?: EditorKey): Field => {
+export const field = (
+  name: string,
+  selector: Record<string, unknown>,
+  label: EditorKey,
+  helper?: EditorKey,
+): Field => {
   const f = { name, selector };
   LABELS.set(f, label);
   if (helper) HELPERS.set(f, helper);

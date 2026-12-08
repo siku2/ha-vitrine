@@ -29,10 +29,10 @@ export default definePreview({
       // Stories with `fullWidth` apply the width global themselves.
       const width = parameters.fullWidth ? nothing : `width: ${globals.width}px`;
       return html`
-      <div class="theme ${globals.theme}">
-        <div style=${width}>${story()}</div>
-      </div>
-    `;
+        <div class="theme ${globals.theme}">
+          <div style=${width}>${story()}</div>
+        </div>
+      `;
     },
   ],
 });

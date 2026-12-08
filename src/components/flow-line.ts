@@ -129,7 +129,8 @@ export class DotCanvas {
       const length = path.length;
       for (const p of flow.dots) {
         const [x, y] = path.at(p);
-        ctx.globalAlpha = opacity * Math.max(0, Math.min(1, p / EDGE_FADE, (length - p) / EDGE_FADE));
+        ctx.globalAlpha =
+          opacity * Math.max(0, Math.min(1, p / EDGE_FADE, (length - p) / EDGE_FADE));
         ctx.beginPath();
         ctx.arc(x, y, DOT_RADIUS, 0, 2 * Math.PI);
         ctx.fill();

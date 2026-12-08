@@ -80,7 +80,11 @@ export class MockHaSelector extends LitElement {
 }
 
 // The short text for a value in a list row, like HA's `formatSelectorValue`.
-export const formatValue = (hass: HomeAssistant, selector: Selector | undefined, value: unknown): string => {
+export const formatValue = (
+  hass: HomeAssistant,
+  selector: Selector | undefined,
+  value: unknown,
+): string => {
   if (value === undefined || value === null || !selector) return "";
   const [type, config] = Object.entries(selector)[0] ?? [];
   if (type === "entity") return formatEntity(hass, String(value));

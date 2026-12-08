@@ -153,38 +153,46 @@ export class MockHaSelectorObject extends LitElement {
       <div class="title">${this.label}</div>
       <div class="items">
         ${items.map(
-          (item, i) => html`<div class="item">
-            <div class="row">
-              <div class="text">
-                <span>${this.text(item, labelField)}</span>
-                <span class="secondary">${this.text(item, this.config.description_field)}</span>
+          (item, i) =>
+            html`<div class="item">
+              <div class="row">
+                <div class="text">
+                  <span>${this.text(item, labelField)}</span>
+                  <span class="secondary">${this.text(item, this.config.description_field)}</span>
+                </div>
+                ${
+                  this.config.reorder
+                    ? html`<button
+                          class="icon-button"
+                          aria-label=${t("move_up")}
+                          ?disabled=${i === 0}
+                          @click=${() => move(i, -1)}
+                        >
+                          <ha-icon icon="mdi:arrow-up"></ha-icon></button
+                        ><button
+                          class="icon-button"
+                          aria-label=${t("move_down")}
+                          ?disabled=${i === items.length - 1}
+                          @click=${() => move(i, 1)}
+                        >
+                          <ha-icon icon="mdi:arrow-down"></ha-icon>
+                        </button>`
+                    : nothing
+                }
+                <button
+                  class="icon-button"
+                  aria-label=${t("edit")}
+                  aria-expanded=${this.open === i}
+                  @click=${() => (this.open = this.open === i ? undefined : i)}
+                >
+                  <ha-icon icon="mdi:pencil"></ha-icon>
+                </button>
+                <button class="icon-button" aria-label=${t("remove")} @click=${() => remove(i)}>
+                  <ha-icon icon="mdi:delete"></ha-icon>
+                </button>
               </div>
-              ${this.config.reorder
-                ? html`<button class="icon-button" aria-label=${t("move_up")} ?disabled=${i === 0} @click=${() => move(i, -1)}>
-                      <ha-icon icon="mdi:arrow-up"></ha-icon></button
-                    ><button
-                      class="icon-button"
-                      aria-label=${t("move_down")}
-                      ?disabled=${i === items.length - 1}
-                      @click=${() => move(i, 1)}
-                    >
-                      <ha-icon icon="mdi:arrow-down"></ha-icon>
-                    </button>`
-                : nothing}
-              <button
-                class="icon-button"
-                aria-label=${t("edit")}
-                aria-expanded=${this.open === i}
-                @click=${() => (this.open = this.open === i ? undefined : i)}
-              >
-                <ha-icon icon="mdi:pencil"></ha-icon>
-              </button>
-              <button class="icon-button" aria-label=${t("remove")} @click=${() => remove(i)}>
-                <ha-icon icon="mdi:delete"></ha-icon>
-              </button>
-            </div>
-            ${this.open === i ? this.form(item, (next) => set(items.map((x, j) => (j === i ? next : x)))) : nothing}
-          </div>`,
+              ${this.open === i ? this.form(item, (next) => set(items.map((x, j) => (j === i ? next : x)))) : nothing}
+            </div>`,
         )}
       </div>
       <button class="add" @click=${add}><ha-icon icon="mdi:plus"></ha-icon>${t("add")}</button>
@@ -193,7 +201,8 @@ export class MockHaSelectorObject extends LitElement {
   }
 
   protected render() {
-    if (!this.config.fields) return html`<div class="helper">The mock needs "fields" for an object selector.</div>`;
+    if (!this.config.fields)
+      return html`<div class="helper">The mock needs "fields" for an object selector.</div>`;
     if (this.config.multiple) return this.list();
     const item = (this.value ?? {}) as Item;
     return html`<div class="title">${this.label}</div>

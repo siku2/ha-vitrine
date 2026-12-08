@@ -1,27 +1,38 @@
-const isMapping = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isMapping = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
 const PLAIN = /^[\w/.][\w ./:-]*$/;
 const RESERVED = /^(true|false|yes|no|on|off|null|~)$/i;
 
 const scalar = (v: unknown): string => {
   if (typeof v === "string") {
-    const plain = PLAIN.test(v) && !RESERVED.test(v) && Number.isNaN(Number(v)) && !v.endsWith(" ") && !v.includes(": ");
+    const plain =
+      PLAIN.test(v) &&
+      !RESERVED.test(v) &&
+      Number.isNaN(Number(v)) &&
+      !v.endsWith(" ") &&
+      !v.includes(": ");
     return plain ? v : JSON.stringify(v);
   }
   return v === null ? "null" : String(v);
 };
 
-const isEmpty = (v: unknown) => (Array.isArray(v) ? v.length === 0 : isMapping(v) && Object.keys(v).length === 0);
+const isEmpty = (v: unknown) =>
+  Array.isArray(v) ? v.length === 0 : isMapping(v) && Object.keys(v).length === 0;
 
 const lines = (value: unknown, indent: string): string[] => {
   if (Array.isArray(value)) {
-    return value.filter((item) => item !== undefined).flatMap((item) => {
-      if (isEmpty(item) || !(Array.isArray(item) || isMapping(item))) {
-        return [`${indent}- ${isEmpty(item) ? (Array.isArray(item) ? "[]" : "{}") : scalar(item)}`];
-      }
-      const [first = "", ...rest] = lines(item, `${indent}  `);
-      return [`${indent}- ${first.trimStart()}`, ...rest];
-    });
+    return value
+      .filter((item) => item !== undefined)
+      .flatMap((item) => {
+        if (isEmpty(item) || !(Array.isArray(item) || isMapping(item))) {
+          return [
+            `${indent}- ${isEmpty(item) ? (Array.isArray(item) ? "[]" : "{}") : scalar(item)}`,
+          ];
+        }
+        const [first = "", ...rest] = lines(item, `${indent}  `);
+        return [`${indent}- ${first.trimStart()}`, ...rest];
+      });
   }
   if (!isMapping(value)) return [`${indent}${scalar(value)}`];
   return Object.entries(value)

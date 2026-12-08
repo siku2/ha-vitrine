@@ -25,22 +25,34 @@ const list = (p: SelectorParams<SelectConfig>) => {
     // Like HA, a checked option goes to the end. The order follows the clicks.
     const toggle = (value: string) => (e: Event) => {
       const checked = (e.target as HTMLInputElement).checked;
-      p.change(checked ? [...values.filter((v) => v !== value), value] : values.filter((v) => v !== value));
+      p.change(
+        checked ? [...values.filter((v) => v !== value), value] : values.filter((v) => v !== value),
+      );
     };
     return html`<div class="title">${labelText(p)}</div>
       ${options.map(
-        (o) => html`<label class="choice">
-          <input type="checkbox" .checked=${values.includes(o.value)} @change=${toggle(o.value)} />${o.label}
-        </label>`,
+        (o) =>
+          html`<label class="choice">
+            <input
+              type="checkbox"
+              .checked=${values.includes(o.value)}
+              @change=${toggle(o.value)}
+            />${o.label}
+          </label>`,
       )}
       ${helper(p.helper)}`;
   }
   return html`<div class="title" role="presentation">${labelText(p)}</div>
     <div role="radiogroup" aria-label=${p.label}>
       ${options.map(
-        (o) => html`<label class="choice">
-          <input type="radio" .checked=${p.value === o.value} @change=${() => p.change(o.value)} />${o.label}
-        </label>`,
+        (o) =>
+          html`<label class="choice">
+            <input
+              type="radio"
+              .checked=${p.value === o.value}
+              @change=${() => p.change(o.value)}
+            />${o.label}
+          </label>`,
       )}
     </div>
     ${helper(p.helper)}`;
@@ -49,15 +61,25 @@ const list = (p: SelectorParams<SelectConfig>) => {
 const box = (p: SelectorParams<SelectConfig>) => {
   const options = p.config.options.map(normalize);
   return html`<div class="title">${labelText(p)}</div>
-    <div role="radiogroup" aria-label=${p.label} class="boxes" style="--columns: ${Math.min(options.length, 3)}">
+    <div
+      role="radiogroup"
+      aria-label=${p.label}
+      class="boxes"
+      style="--columns: ${Math.min(options.length, 3)}"
+    >
       ${options.map(
-        (o) => html`<label class="box ${p.value === o.value ? "checked" : ""}">
-          <input type="radio" .checked=${p.value === o.value} @change=${() => p.change(o.value)} />
-          <span class="box-text">
-            <span>${o.label}</span>
-            ${o.description ? html`<span class="description">${o.description}</span>` : nothing}
-          </span>
-        </label>`,
+        (o) =>
+          html`<label class="box ${p.value === o.value ? "checked" : ""}">
+            <input
+              type="radio"
+              .checked=${p.value === o.value}
+              @change=${() => p.change(o.value)}
+            />
+            <span class="box-text">
+              <span>${o.label}</span>
+              ${o.description ? html`<span class="description">${o.description}</span>` : nothing}
+            </span>
+          </label>`,
       )}
     </div>
     ${helper(p.helper)}`;
@@ -72,7 +94,10 @@ const dropdown = (p: SelectorParams<SelectConfig>) => {
         ${p.required && current ? nothing : html`<option value="" ?selected=${!current}></option>`}
         ${p.config.options
           .map(normalize)
-          .map((o) => html`<option value=${o.value} ?selected=${o.value === current}>${o.label}</option>`)}
+          .map(
+            (o) =>
+              html`<option value=${o.value} ?selected=${o.value === current}>${o.label}</option>`,
+          )}
       </select>
       ${dropdownArrow}`,
   );

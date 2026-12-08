@@ -9,7 +9,8 @@ interface NumberConfig {
   unit_of_measurement?: string;
 }
 
-const parse = (raw: string): number | undefined => (raw === "" || Number.isNaN(Number(raw)) ? undefined : Number(raw));
+const parse = (raw: string): number | undefined =>
+  raw === "" || Number.isNaN(Number(raw)) ? undefined : Number(raw);
 
 // HA uses a slider unless the mode is `box` or the range is open.
 export const numberSelector = (p: SelectorParams<NumberConfig | null>) => {
@@ -29,7 +30,9 @@ export const numberSelector = (p: SelectorParams<NumberConfig | null>) => {
     />`;
     return attrs.label
       ? filled(p, control, { suffix: c.unit_of_measurement })
-      : html`<label class="field small">${control}<span class="suffix">${c.unit_of_measurement ?? nothing}</span></label>`;
+      : html`<label class="field small"
+          >${control}<span class="suffix">${c.unit_of_measurement ?? nothing}</span></label
+        >`;
   };
   const slider = c.mode !== "box" && c.min !== undefined && c.max !== undefined;
   if (!slider) return box({ label: true });

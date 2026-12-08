@@ -28,24 +28,38 @@ export default {
   beforeEach: () => () => clearInterval(timer),
   args,
   argTypes: {
-    energyDashboard: { description: "Leave the sensors unset and use the energy dashboard settings" },
+    energyDashboard: {
+      description: "Leave the sensors unset and use the energy dashboard settings",
+    },
     lines: { control: "inline-radio", options: ["curved", "busbar"] },
-    producers: { control: { type: "range", min: 0, max: PRODUCERS.length }, description: "Number of solar arrays" },
+    producers: {
+      control: { type: "range", min: 0, max: PRODUCERS.length },
+      description: "Number of solar arrays",
+    },
     max_consumers: { control: { type: "range", min: 1, max: 6 } },
-    threshold: { control: { type: "number", min: 0 }, description: "Minimum power in W for an active flow" },
+    threshold: {
+      control: { type: "number", min: 0 },
+      description: "Minimum power in W for an active flow",
+    },
     gridAvailable: { description: "Turn off to see how the card handles a missing sensor" },
     second: {
       control: { type: "range", min: 0, max: 59 },
       description: "Start time in the simulated day, which lasts one minute",
     },
     live: { description: "Advance the simulation. Off freezes the values, the dots keep moving." },
-    interval: { control: { type: "number", min: 100, step: 100 }, description: "Time between sensor updates in ms" },
+    interval: {
+      control: { type: "number", min: 100, step: 100 },
+      description: "Time between sensor updates in ms",
+    },
   },
   render: (args, { globals }) => {
     clearInterval(timer);
     const card = document.createElement("vitrine-power-flow-card") as Card;
     const sensors = {
-      producers: PRODUCERS.slice(0, args.producers).map((p) => ({ entity: `sensor.pv_${p.id}`, name: p.name })),
+      producers: PRODUCERS.slice(0, args.producers).map((p) => ({
+        entity: `sensor.pv_${p.id}`,
+        name: p.name,
+      })),
       grid: args.gridAvailable ? "sensor.grid" : "sensor.missing",
       battery: "sensor.battery",
       battery_soc: "sensor.battery_soc",
@@ -96,7 +110,10 @@ export const Editor: Story = {
       width: Number(globals.width),
       config: {
         type: "custom:vitrine-power-flow-card",
-        producers: PRODUCERS.slice(0, 4).map((p) => ({ entity: `sensor.pv_${p.id}`, name: p.name })),
+        producers: PRODUCERS.slice(0, 4).map((p) => ({
+          entity: `sensor.pv_${p.id}`,
+          name: p.name,
+        })),
         grid: "sensor.grid",
         battery: "sensor.battery",
         battery_soc: "sensor.battery_soc",

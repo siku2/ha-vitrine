@@ -6,13 +6,17 @@ type Stub = Omit<PowerFlowConfig, "type">;
 
 const byClass = (hass: HomeAssistant, deviceClass: string): HassEntity[] =>
   Object.values(hass.states).filter(
-    (e): e is HassEntity => !!e && e.entity_id.startsWith("sensor.") && e.attributes.device_class === deviceClass,
+    (e): e is HassEntity =>
+      !!e && e.entity_id.startsWith("sensor.") && e.attributes.device_class === deviceClass,
   );
 
 // The card picker preview. The energy dashboard is the best source. Without it, sensor names are a guess.
 export const stubConfig = async (hass: HomeAssistant): Promise<Stub> => {
   const prefs = await fetchEnergyPrefs(hass);
-  if (prefs?.energy_sources.some((s) => ["solar", "grid", "battery"].includes(s.type) && s.stat_rate)) return {};
+  if (
+    prefs?.energy_sources.some((s) => ["solar", "grid", "battery"].includes(s.type) && s.stat_rate)
+  )
+    return {};
 
   const power = byClass(hass, "power");
   const find = (pattern: RegExp) => power.find((e) => pattern.test(e.entity_id))?.entity_id;

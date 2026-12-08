@@ -13,7 +13,8 @@ export interface SelectorParams<C = Record<string, unknown>> {
   change(value: unknown): void;
 }
 
-export const labelText = (p: SelectorParams<unknown>): string => (p.required ? `${p.label}*` : p.label);
+export const labelText = (p: SelectorParams<unknown>): string =>
+  p.required ? `${p.label}*` : p.label;
 
 export const helper = (text?: string) => (text ? html`<div class="helper">${text}</div>` : nothing);
 
@@ -27,7 +28,11 @@ interface Parts {
 }
 
 // A filled text field like HA's `ha-textfield`.
-export const filled = (p: SelectorParams<unknown>, control: TemplateResult, { prefix, suffix }: Parts = {}) => html`
+export const filled = (
+  p: SelectorParams<unknown>,
+  control: TemplateResult,
+  { prefix, suffix }: Parts = {},
+) => html`
   <label class="field">
     ${prefix ? html`<span class="prefix">${prefix}</span>` : nothing}
     <span class="body">

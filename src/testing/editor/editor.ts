@@ -50,13 +50,16 @@ export class MockCardEditor extends LitElement {
 
   private changed(e: CustomEvent) {
     // HA drops top-level keys that a field cleared.
-    const config = Object.fromEntries(Object.entries(e.detail.value as Config).filter(([, v]) => v !== undefined));
+    const config = Object.fromEntries(
+      Object.entries(e.detail.value as Config).filter(([, v]) => v !== undefined),
+    );
     this.apply(config);
   }
 
   private renderCode() {
     const lines = toYaml(this.config).trimEnd().split("\n");
-    return html`<pre class="code" tabindex="0" aria-label="YAML">${lines.map((l) => html`<span>${l}</span>`)}</pre>`;
+    return html`<pre class="code" tabindex="0" aria-label="YAML">
+${lines.map((l) => html`<span>${l}</span>`)}</pre>`;
   }
 
   protected render() {
@@ -75,24 +78,28 @@ export class MockCardEditor extends LitElement {
         <h2 id="header">${t("header")}</h2>
         <div class="content">
           <div class="editor">
-            ${this.code
-              ? this.renderCode()
-              : html`<mock-ha-form
-                  .hass=${this.hass}
-                  .data=${this.config}
-                  .schema=${this.form.schema}
-                  .computeLabel=${this.form.computeLabel}
-                  .computeHelper=${this.form.computeHelper}
-                  @value-changed=${this.changed}
-                ></mock-ha-form>`}
+            ${
+              this.code
+                ? this.renderCode()
+                : html`<mock-ha-form
+                    .hass=${this.hass}
+                    .data=${this.config}
+                    .schema=${this.form.schema}
+                    .computeLabel=${this.form.computeLabel}
+                    .computeHelper=${this.form.computeHelper}
+                    @value-changed=${this.changed}
+                  ></mock-ha-form>`
+            }
             ${error}
           </div>
           <div class="preview">
             <div style="width: ${this.width}px">
               <div ?hidden=${!!this.error}>${this.card}</div>
-              ${this.error
-                ? html`<ha-card>${alert("error", t("configuration_error"), this.error)}</ha-card>`
-                : nothing}
+              ${
+                this.error
+                  ? html`<ha-card>${alert("error", t("configuration_error"), this.error)}</ha-card>`
+                  : nothing
+              }
             </div>
           </div>
         </div>
@@ -167,7 +174,10 @@ export class MockCardEditor extends LitElement {
         counter-reset: line;
         background: var(--secondary-background-color);
         border-radius: 4px;
-        font: 13px/20px ui-monospace, "Roboto Mono", monospace;
+        font:
+          13px/20px ui-monospace,
+          "Roboto Mono",
+          monospace;
         white-space: pre-wrap;
         word-break: break-all;
         overflow: auto;

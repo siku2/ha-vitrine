@@ -1,9 +1,21 @@
 import { LitElement, css, html, nothing, svg } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { FlowPath } from "~/components/curve";
-import { DotCanvas, type DotLayer, FlowDots, flowLine, flowLineStyles } from "~/components/flow-line";
+import {
+  DotCanvas,
+  type DotLayer,
+  FlowDots,
+  flowLine,
+  flowLineStyles,
+} from "~/components/flow-line";
 import { type RingSegment, ring, ringStyles } from "~/components/ring";
-import { missingValue, quantity, quantityText, svgMissingValue, svgQuantity } from "~/components/quantity";
+import {
+  missingValue,
+  quantity,
+  quantityText,
+  svgMissingValue,
+  svgQuantity,
+} from "~/components/quantity";
 import "~/components/vitrine-tile";
 import { type CssColor, cssVar, mix, shade, userColor } from "~/design/color";
 import { applyEnergyColors, energyColor, energyStyles } from "~/design/energy";
@@ -20,9 +32,27 @@ import type { HomeAssistant } from "~/ha/hass";
 import { type LabelKey, type PowerFlowConfig, parseConfig } from "./config";
 import { powerFlowForm } from "./form";
 import { selectConsumers } from "./consumers";
-import { type Meter, type Sources, readMeter, readSoc, resolveSources, sourceEntities } from "./sources";
+import {
+  type Meter,
+  type Sources,
+  readMeter,
+  readSoc,
+  resolveSources,
+  sourceEntities,
+} from "./sources";
 import { stubConfig } from "./stub";
-import { CX, CY, H, ICON_CY, type Layout, type Row, TILE_H, W, layoutFor, rowLayout } from "./layout";
+import {
+  CX,
+  CY,
+  H,
+  ICON_CY,
+  type Layout,
+  type Row,
+  TILE_H,
+  W,
+  layoutFor,
+  rowLayout,
+} from "./layout";
 
 type Kind = "solar" | "grid" | "battery" | "consumer" | "other";
 
@@ -82,7 +112,8 @@ const mdiBattery = (soc: number): string => {
 };
 
 let motionQuery: MediaQueryList | undefined;
-const reducedMotion = (): boolean => (motionQuery ??= matchMedia("(prefers-reduced-motion: reduce)")).matches;
+const reducedMotion = (): boolean =>
+  (motionQuery ??= matchMedia("(prefers-reduced-motion: reduce)")).matches;
 
 export class PowerFlowCard extends LitElement {
   private config?: PowerFlowConfig;
@@ -184,7 +215,11 @@ export class PowerFlowCard extends LitElement {
     if (this.observedWrap) return;
     const wrap = this.renderRoot?.querySelector(".wrap");
     if (!wrap) return;
-    this.dots = new DotCanvas(wrap.querySelector("canvas")!, wrap.querySelector<HTMLElement>(".probe")!, W);
+    this.dots = new DotCanvas(
+      wrap.querySelector("canvas")!,
+      wrap.querySelector<HTMLElement>(".probe")!,
+      W,
+    );
     this.resize.observe(wrap);
     this.observedWrap = wrap;
   }
@@ -227,7 +262,8 @@ export class PowerFlowCard extends LitElement {
   }
 
   private specs(hass: HomeAssistant, c: PowerFlowConfig, src: Sources) {
-    const name = (entity: string, fallback?: string) => fallback || hass.states[entity]?.attributes.friendly_name || entity;
+    const name = (entity: string, fallback?: string) =>
+      fallback || hass.states[entity]?.attributes.friendly_name || entity;
     const solar = energyColor("solar");
     const consumerColor = energyColor("consumer");
     const read = (entity: string | undefined) => {
@@ -325,7 +361,11 @@ export class PowerFlowCard extends LitElement {
       left: battery ? [battery] : [],
       right: grid ? [grid] : [],
     };
-    return { soc, rows, totals: { autarky, production, consumption } satisfies Record<TotalKey, number | null> };
+    return {
+      soc,
+      rows,
+      totals: { autarky, production, consumption } satisfies Record<TotalKey, number | null>,
+    };
   }
 
   private sync(): void {
@@ -339,7 +379,11 @@ export class PowerFlowCard extends LitElement {
 
     for (const [row, specs] of Object.entries(rows) as [Row, Spec[]][]) {
       specs.forEach((spec, i) => {
-        const target: Motion = { ...rowLayout(row, specs.length, i), opacity: 1, power: spec.power };
+        const target: Motion = {
+          ...rowLayout(row, specs.length, i),
+          opacity: 1,
+          power: spec.power,
+        };
         seen.add(spec.id);
         const node = this.nodes.get(spec.id);
         if (node) {
@@ -348,8 +392,17 @@ export class PowerFlowCard extends LitElement {
         }
         const curve = this.layout.line(row, target.x, target.angle);
         const flow = new FlowDots();
-        if (Math.abs(spec.power) >= this.threshold && !reducedMotion()) flow.fill(flowPower(spec, spec.power), curve.length);
-        this.nodes.set(spec.id, { ...spec, row, cur: { ...target, opacity: 0 }, target, curve, curveKey: "", flow });
+        if (Math.abs(spec.power) >= this.threshold && !reducedMotion())
+          flow.fill(flowPower(spec, spec.power), curve.length);
+        this.nodes.set(spec.id, {
+          ...spec,
+          row,
+          cur: { ...target, opacity: 0 },
+          target,
+          curve,
+          curveKey: "",
+          flow,
+        });
       });
     }
     for (const [id, node] of this.nodes) {
@@ -392,7 +445,8 @@ export class PowerFlowCard extends LitElement {
         node.curve = this.layout.line(node.row, node.cur.x, node.cur.angle);
         node.curveKey = curveKey;
       }
-      const power = !still && Math.abs(node.cur.power) >= this.threshold ? flowPower(node, node.cur.power) : 0;
+      const power =
+        !still && Math.abs(node.cur.power) >= this.threshold ? flowPower(node, node.cur.power) : 0;
       node.flow.step(dt / 1000, power, node.curve.length);
       if (!node.flow.settled || power !== 0) flowing = true;
     }
@@ -427,7 +481,8 @@ export class PowerFlowCard extends LitElement {
   private segments(): RingSegment[] {
     const out: RingSegment[] = [];
     for (const node of this.nodes.values()) {
-      if (node.kind === "solar") out.push({ color: node.color, value: node.cur.power * node.cur.opacity });
+      if (node.kind === "solar")
+        out.push({ color: node.color, value: node.cur.power * node.cur.opacity });
     }
     const battery = this.nodes.get("battery");
     if (battery) out.push({ color: battery.color, value: -battery.cur.power });
@@ -448,7 +503,13 @@ export class PowerFlowCard extends LitElement {
     const intoRing = flowPower(node, node.cur.power) > 0;
     const pointsRight = node.row === "left" ? intoRing : !intoRing;
     const direction =
-      node.kind === "battery" ? (intoRing ? "discharging" : "charging") : intoRing ? "importing" : "exporting";
+      node.kind === "battery"
+        ? intoRing
+          ? "discharging"
+          : "charging"
+        : intoRing
+          ? "importing"
+          : "exporting";
     return {
       icon: pointsRight ? "mdi:arrow-right" : "mdi:arrow-left",
       label: localize(direction),
@@ -458,22 +519,36 @@ export class PowerFlowCard extends LitElement {
 
   private total(hass: HomeAssistant, key: "production" | "consumption") {
     const value = this.totals[key].cur;
-    return value === null ? missingValue(hass) : quantity(formatQuantity(hass, Math.abs(value), POWER));
+    return value === null
+      ? missingValue(hass)
+      : quantity(formatQuantity(hass, Math.abs(value), POWER));
   }
 
   private svgTotal(hass: HomeAssistant, key: "production" | "consumption") {
     const value = this.totals[key].cur;
-    return value === null ? svgMissingValue(hass) : svgQuantity(formatQuantity(hass, Math.abs(value), POWER));
+    return value === null
+      ? svgMissingValue(hass)
+      : svgQuantity(formatQuantity(hass, Math.abs(value), POWER));
   }
 
   private renderBusTotals(hass: HomeAssistant) {
     const y = this.layout.totalY;
     if (y === undefined) return nothing;
     return html`
-      <div class="total" style="top: ${(y / H) * 100}%" title=${this.label(hass, "production")} aria-hidden="true">
+      <div
+        class="total"
+        style="top: ${(y / H) * 100}%"
+        title=${this.label(hass, "production")}
+        aria-hidden="true"
+      >
         ${this.total(hass, "production")}
       </div>
-      <div class="total" style="top: ${((H - y) / H) * 100}%" title=${this.label(hass, "consumption")} aria-hidden="true">
+      <div
+        class="total"
+        style="top: ${((H - y) / H) * 100}%"
+        title=${this.label(hass, "consumption")}
+        aria-hidden="true"
+      >
         ${this.total(hass, "consumption")}
       </div>
     `;
@@ -502,7 +577,10 @@ export class PowerFlowCard extends LitElement {
   // The drawn totals have their label only as a tooltip, so screen readers get both from here.
   private renderTotalsForScreenReaders(hass: HomeAssistant) {
     return (["production", "consumption"] as const).map(
-      (key) => html`<span class="visually-hidden">${this.label(hass, key)} ${this.total(hass, key)}</span>`,
+      (key) =>
+        html`<span class="visually-hidden"
+          >${this.label(hass, key)} ${this.total(hass, key)}</span
+        >`,
     );
   }
 
@@ -542,8 +620,9 @@ export class PowerFlowCard extends LitElement {
               return html`
                 <vitrine-tile
                   class=${n.row}
-                  style="left: ${(n.cur.x / W) * 100}%; width: calc(var(--u) * ${n.cur.width}); opacity: ${n.cur
-                    .opacity}; --tile-color: ${n.available ? n.color : DISABLED}"
+                  style="left: ${(n.cur.x / W) * 100}%; width: calc(var(--u) * ${n.cur.width}); opacity: ${
+                    n.cur.opacity
+                  }; --tile-color: ${n.available ? n.color : DISABLED}"
                   .icon=${n.icon}
                   .hass=${hass}
                   .stateObj=${n.kind === "consumer" && n.entity ? hass.states[n.entity] : undefined}

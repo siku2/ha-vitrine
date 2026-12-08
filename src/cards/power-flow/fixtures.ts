@@ -18,7 +18,11 @@ const DEVICE_CLASSES: Record<string, string> = { W: "power", "%": "battery" };
 const entity = (id: string, value: number, unit = "W", icon?: string): HassEntity => ({
   entity_id: id,
   state: String(Math.round(value)),
-  attributes: { unit_of_measurement: unit, device_class: DEVICE_CLASSES[unit], ...(icon ? { icon } : {}) },
+  attributes: {
+    unit_of_measurement: unit,
+    device_class: DEVICE_CLASSES[unit],
+    ...(icon ? { icon } : {}),
+  },
   last_changed: "",
   last_updated: "",
   context: { id: "", parent_id: null, user_id: null },
@@ -46,7 +50,11 @@ export class Simulation {
     this.producers = PRODUCERS.slice(0, producers);
     this.prefs = {
       energy_sources: [
-        ...this.producers.map((p) => ({ type: "solar" as const, stat_rate: `sensor.pv_${p.id}`, name: p.name })),
+        ...this.producers.map((p) => ({
+          type: "solar" as const,
+          stat_rate: `sensor.pv_${p.id}`,
+          name: p.name,
+        })),
         { type: "grid", stat_rate: "sensor.grid" },
         { type: "battery", stat_rate: "sensor.battery_discharge", stat_soc: "sensor.battery_soc" },
       ],
@@ -74,7 +82,10 @@ export class Simulation {
     devices.wallbox = devices.wallbox_grid + devices.wallbox_solar!;
 
     const house =
-      300 + Object.values(devices).reduce((a, b) => a + b, 0) - devices.wallbox + Math.random() * 100;
+      300 +
+      Object.values(devices).reduce((a, b) => a + b, 0) -
+      devices.wallbox +
+      Math.random() * 100;
     const surplus = production - house;
     let battery = 0;
     if (surplus > 0 && this.soc < 100) battery = Math.min(surplus, 3000);

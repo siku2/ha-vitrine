@@ -77,7 +77,9 @@ export class MockHaForm extends LitElement {
   // Each context key names another field of this form, like HA's `ha-form`.
   private context(field: Field): Data | undefined {
     if (!field.context) return undefined;
-    return Object.fromEntries(Object.entries(field.context).map(([key, name]) => [key, this.values[name]]));
+    return Object.fromEntries(
+      Object.entries(field.context).map(([key, name]) => [key, this.values[name]]),
+    );
   }
 
   private expandable(field: Field) {
@@ -88,7 +90,9 @@ export class MockHaForm extends LitElement {
       this.emit(flat ? e.detail.value : { [field.name]: e.detail.value });
     };
     return html`<details>
-      <summary>${field.title ?? this.label(field)}<ha-icon icon="mdi:chevron-down"></ha-icon></summary>
+      <summary>
+        ${field.title ?? this.label(field)}<ha-icon icon="mdi:chevron-down"></ha-icon>
+      </summary>
       <mock-ha-form
         .hass=${this.hass}
         .data=${data}
