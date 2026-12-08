@@ -1,11 +1,18 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import"
+  ],
   "ignorePatterns": [
     "dist",
     "result",
     "scratch"
   ],
   "rules": {
+    "import/no-relative-parent-imports": "error",
     "no-restricted-globals": [
       "error",
       {
@@ -27,6 +34,10 @@
               {
                 "regex": "^~/(design|ha|components|cards)(/|$)",
                 "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+              },
+              {
+                "regex": "^~/testing(/|$)|(^|/)fixtures$",
+                "message": "Only stories, fixtures and src/testing may import development code."
               }
             ]
           }
@@ -45,6 +56,10 @@
               {
                 "regex": "^~/(ha|components|cards)(/|$)",
                 "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+              },
+              {
+                "regex": "^~/testing(/|$)|(^|/)fixtures$",
+                "message": "Only stories, fixtures and src/testing may import development code."
               }
             ]
           }
@@ -63,6 +78,10 @@
               {
                 "regex": "^~/(components|cards)(/|$)",
                 "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+              },
+              {
+                "regex": "^~/testing(/|$)|(^|/)fixtures$",
+                "message": "Only stories, fixtures and src/testing may import development code."
               }
             ]
           }
@@ -81,6 +100,10 @@
               {
                 "regex": "^~/(cards)(/|$)",
                 "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+              },
+              {
+                "regex": "^~/testing(/|$)|(^|/)fixtures$",
+                "message": "Only stories, fixtures and src/testing may import development code."
               }
             ]
           }
@@ -99,10 +122,59 @@
               {
                 "regex": "^~/(cards)(/|$)",
                 "message": "Cards don't import from other cards. Move shared code to a lower layer."
+              },
+              {
+                "regex": "^~/testing(/|$)|(^|/)fixtures$",
+                "message": "Only stories, fixtures and src/testing may import development code."
               }
             ]
           }
         ]
+      }
+    },
+    {
+      "files": [
+        "src/index.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^~/testing(/|$)|(^|/)fixtures$",
+                "message": "Only stories, fixtures and src/testing may import development code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/testing/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^~/(components|cards)(/|$)",
+                "message": "Development code stands in for Home Assistant and doesn't depend on components or cards."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/**/*.stories.ts",
+        "src/**/fixtures.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
       }
     }
   ]

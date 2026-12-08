@@ -41,6 +41,10 @@ Each layer imports only from the layers above it in this list:
 4. `components/`: elements that several cards share.
 5. `cards/`: one folder for each card. Cards don't import from each other.
 
+Stories (`*.stories.ts`) and their mock data (`fixtures.ts`) sit next to the code they show.
+Other code for development only, like the fake Home Assistant, is in `src/testing/`.
+The cards never import any of it.
+
 `npm run lint` checks these rules.
 
 <!-- ha-marketplace:exclude-end -->
