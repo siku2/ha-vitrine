@@ -7,7 +7,8 @@
     "build": "esbuild src/index.ts --bundle --minify --format=esm --target=es2022 --outfile=dist/ha-vitrine.js",
     "check": "tsc --noEmit",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "lint": "oxlint --deny-warnings"
   },
   "description": "Custom dashboard cards for Home Assistant.",
   "engines": {
@@ -25,6 +26,7 @@
     "@storybook/web-components-vite": "11.0.2",
     "esbuild": "0.28.2",
     "home-assistant-js-websocket": "9.9.0",
+    "oxlint": "1.97.0",
     "storybook": "11.0.2",
     "typescript": "7.0.2"
   },

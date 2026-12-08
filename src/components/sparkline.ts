@@ -34,7 +34,7 @@ const fmt = (n: number): string => n.toFixed(1);
 const tangents = (pts: Point[]): number[] => {
   const n = pts.length;
   const slope = (i: number) => (pts[i + 1]![1] - pts[i]![1]) / (pts[i + 1]![0] - pts[i]![0] || 1);
-  const out = new Array<number>(n).fill(0);
+  const out = Array.from({ length: n }, () => 0);
   for (let i = 1; i < n - 1; i++) {
     const h0 = pts[i]![0] - pts[i - 1]![0];
     const h1 = pts[i + 1]![0] - pts[i]![0];
