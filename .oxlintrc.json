@@ -1,16 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "unicorn",
-    "oxc",
-    "import"
-  ],
-  "ignorePatterns": [
-    "dist",
-    "result",
-    "scratch"
-  ],
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "ignorePatterns": ["dist", "result", "scratch"],
   "rules": {
     "import/no-relative-parent-imports": "error",
     "no-restricted-globals": [
@@ -23,9 +14,7 @@
   },
   "overrides": [
     {
-      "files": [
-        "src/i18n/**"
-      ],
+      "files": ["src/i18n/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -45,9 +34,7 @@
       }
     },
     {
-      "files": [
-        "src/design/**"
-      ],
+      "files": ["src/design/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -67,9 +54,7 @@
       }
     },
     {
-      "files": [
-        "src/ha/**"
-      ],
+      "files": ["src/ha/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -89,9 +74,7 @@
       }
     },
     {
-      "files": [
-        "src/components/**"
-      ],
+      "files": ["src/components/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -111,9 +94,7 @@
       }
     },
     {
-      "files": [
-        "src/cards/**"
-      ],
+      "files": ["src/cards/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -133,9 +114,7 @@
       }
     },
     {
-      "files": [
-        "src/index.ts"
-      ],
+      "files": ["src/index.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -151,9 +130,7 @@
       }
     },
     {
-      "files": [
-        "src/testing/**"
-      ],
+      "files": ["src/testing/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -169,10 +146,7 @@
       }
     },
     {
-      "files": [
-        "src/**/*.stories.ts",
-        "src/**/fixtures.ts"
-      ],
+      "files": ["src/**/*.stories.ts", "src/**/fixtures.ts"],
       "rules": {
         "no-restricted-imports": "off"
       }

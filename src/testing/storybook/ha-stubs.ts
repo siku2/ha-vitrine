@@ -46,7 +46,8 @@ class HaStateIcon extends LitElement {
 
   protected render() {
     const attrs = this.stateObj?.attributes;
-    const icon = this.icon ?? attrs?.icon ?? DEVICE_CLASS_ICONS[attrs?.device_class ?? ""] ?? "mdi:flash";
+    const icon =
+      this.icon ?? attrs?.icon ?? DEVICE_CLASS_ICONS[attrs?.device_class ?? ""] ?? "mdi:flash";
     return html`<ha-icon .icon=${icon}></ha-icon>`;
   }
 }
@@ -56,7 +57,8 @@ class HaCard extends LitElement {
     :host {
       display: block;
       background: var(--ha-card-background, var(--card-background-color));
-      border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color));
+      border: var(--ha-card-border-width, 1px) solid
+        var(--ha-card-border-color, var(--divider-color));
       border-radius: var(--ha-card-border-radius, 12px);
       color: var(--primary-text-color);
     }

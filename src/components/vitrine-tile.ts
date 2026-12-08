@@ -61,7 +61,11 @@ export class VitrineTile extends LitElement {
         cursor: pointer;
       }
       .tile.interactive:hover {
-        background: color-mix(in srgb, var(--tile-color) calc(var(--vitrine-hover-opacity) * 100%), transparent);
+        background: color-mix(
+          in srgb,
+          var(--tile-color) calc(var(--vitrine-hover-opacity) * 100%),
+          transparent
+        );
       }
       .tile:focus-visible {
         box-shadow: 0 0 0 2px var(--vitrine-focus);
@@ -146,9 +150,15 @@ export class VitrineTile extends LitElement {
         @keydown=${this.onKeyDown}
       >
         <div class="icon">
-          ${this.stateObj
-            ? html`<ha-state-icon .hass=${this.hass} .stateObj=${this.stateObj} .icon=${this.icon}></ha-state-icon>`
-            : html`<ha-icon .icon=${this.icon}></ha-icon>`}
+          ${
+            this.stateObj
+              ? html`<ha-state-icon
+                  .hass=${this.hass}
+                  .stateObj=${this.stateObj}
+                  .icon=${this.icon}
+                ></ha-state-icon>`
+              : html`<ha-icon .icon=${this.icon}></ha-icon>`
+          }
           ${this.badge === undefined ? nothing : html`<span class="badge">${this.badge}</span>`}
         </div>
         <div class="name">${this.name}</div>
@@ -163,7 +173,11 @@ export class VitrineTile extends LitElement {
 
   private renderStateIcon() {
     if (!this.stateIcon) return nothing;
-    return html`<ha-icon .icon=${this.stateIcon} role="img" aria-label=${this.stateIconLabel ?? nothing}></ha-icon>`;
+    return html`<ha-icon
+      .icon=${this.stateIcon}
+      role="img"
+      aria-label=${this.stateIconLabel ?? nothing}
+    ></ha-icon>`;
   }
 
   private onKeyDown(event: KeyboardEvent): void {

@@ -60,7 +60,10 @@ export class Curve implements FlowPath {
     const b = 3 * mt * mt * t;
     const c = 3 * mt * t * t;
     const d = t * t * t;
-    return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]];
+    return [
+      a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0],
+      a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1],
+    ];
   }
 }
 

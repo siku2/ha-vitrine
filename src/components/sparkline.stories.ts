@@ -51,7 +51,10 @@ export default {
     shape: { control: "select", options: Object.keys(SHAPES) },
     points: { control: { type: "range", min: 1, max: 96 } },
     reference: { description: "Dashed line at 220" },
-    height: { control: { type: "range", min: 32, max: 240 }, description: "Height in px. The width follows the frame." },
+    height: {
+      control: { type: "range", min: 32, max: 240 },
+      description: "Height in px. The width follows the frame.",
+    },
   },
   render: (args) => html`
     <vitrine-sparkline

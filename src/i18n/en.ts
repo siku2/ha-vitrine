@@ -9,7 +9,8 @@ export const en = {
   "card.power-flow.name": "Vitrine Power Flow",
   "card.power-flow.description": "Power flow between producers, grid, battery and consumers.",
   "card.spotlight.name": "Vitrine Spotlight",
-  "card.spotlight.description": "One sensor with its graph and related readings, colored by thresholds.",
+  "card.spotlight.description":
+    "One sensor with its graph and related readings, colored by thresholds.",
   grid: "Grid",
   battery: "Battery",
   house: "House",
@@ -42,7 +43,8 @@ export const en = {
   "editor.lines_curved": "Curved",
   "editor.lines_busbar": "Busbar",
   "editor.max_consumers": "Devices",
-  "editor.max_consumers_helper": "Number of devices from the energy dashboard. The rest is shown as one tile.",
+  "editor.max_consumers_helper":
+    "Number of devices from the energy dashboard. The rest is shown as one tile.",
   "editor.threshold": "Threshold",
   "editor.threshold_helper": "Lines below this power show no dots.",
   "editor.colors": "Colors",
@@ -58,7 +60,8 @@ export const en = {
   "editor.readings": "Readings",
   "editor.readings_helper": "Default: the other sensors of the device.",
   "editor.thresholds": "Thresholds",
-  "editor.thresholds_helper": "Each step colors the values from its value upwards. Default: by sensor type.",
+  "editor.thresholds_helper":
+    "Each step colors the values from its value upwards. Default: by sensor type.",
   "editor.from": "From",
   "editor.level": "Level",
   "editor.level_ok": "Good",

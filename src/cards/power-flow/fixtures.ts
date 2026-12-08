@@ -44,7 +44,11 @@ export class Simulation {
     this.producers = PRODUCERS.slice(0, producers);
     this.prefs = {
       energy_sources: [
-        ...this.producers.map((p) => ({ type: "solar" as const, stat_rate: `sensor.pv_${p.id}`, name: p.name })),
+        ...this.producers.map((p) => ({
+          type: "solar" as const,
+          stat_rate: `sensor.pv_${p.id}`,
+          name: p.name,
+        })),
         { type: "grid", stat_rate: "sensor.grid" },
         { type: "battery", stat_rate: "sensor.battery_discharge", stat_soc: "sensor.battery_soc" },
       ],
@@ -72,7 +76,10 @@ export class Simulation {
     devices.wallbox = devices.wallbox_grid + devices.wallbox_solar!;
 
     const house =
-      300 + Object.values(devices).reduce((a, b) => a + b, 0) - devices.wallbox + Math.random() * 100;
+      300 +
+      Object.values(devices).reduce((a, b) => a + b, 0) -
+      devices.wallbox +
+      Math.random() * 100;
     const surplus = production - house;
     let battery = 0;
     if (surplus > 0 && this.soc < 100) battery = Math.min(surplus, 3000);

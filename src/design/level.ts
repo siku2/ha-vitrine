@@ -27,7 +27,8 @@ export const stepColor = (step: Step): CssColor | undefined => {
 };
 
 // Steps sorted by value, ascending.
-export const sortSteps = (steps: readonly Step[]): Step[] => [...steps].sort((a, b) => a.value - b.value);
+export const sortSteps = (steps: readonly Step[]): Step[] =>
+  [...steps].sort((a, b) => a.value - b.value);
 
 // The last step at or below `value`. Values below the first step have none.
 export const stepAt = (sorted: readonly Step[], value: number): Step | undefined => {

@@ -61,7 +61,12 @@ const deviceEntities = (hass: HomeAssistant, device: string): string[] => {
   if (!ids) {
     ids = Object.values(registry)
       .filter(
-        (e) => !!e && e.device_id === device && !e.hidden && !e.entity_category && e.entity_id.startsWith("sensor."),
+        (e) =>
+          !!e &&
+          e.device_id === device &&
+          !e.hidden &&
+          !e.entity_category &&
+          e.entity_id.startsWith("sensor."),
       )
       .map((e) => e!.entity_id);
     byDevice.set(device, ids);
@@ -82,7 +87,8 @@ const stepsFor = (hass: HomeAssistant, entity: string, steps: Step[] | undefined
   sortSteps(steps ?? defaultSteps(hass, entity) ?? []);
 
 export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
-  const entity = c.entity ?? (c.device ? deviceSensors(hass, c.device, SPOTLIGHT_ORDER)[0] : undefined);
+  const entity =
+    c.entity ?? (c.device ? deviceSensors(hass, c.device, SPOTLIGHT_ORDER)[0] : undefined);
   const spotlight: Reading | undefined = entity
     ? { entity, name: c.name, icon: c.icon, steps: stepsFor(hass, entity, c.thresholds) }
     : undefined;
@@ -95,7 +101,10 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
           .filter((id) => id !== entity && id !== reference)
           .map((id) => ({ entity: id }))
       : []);
-  const readings = configured.map((r): Reading => ({ ...r, steps: stepsFor(hass, r.entity, r.thresholds) }));
+  const readings = configured.map((r): Reading => ({
+    ...r,
+    steps: stepsFor(hass, r.entity, r.thresholds),
+  }));
 
   const graph =
     !c.hide_graph && spotlight

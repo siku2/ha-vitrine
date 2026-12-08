@@ -87,7 +87,8 @@ export class SpotlightCard extends LitElement {
 
   private affects(old: HomeAssistant, hass: HomeAssistant): boolean {
     if (old.locale !== hass.locale || old.themes !== hass.themes) return true;
-    if (this.config?.device && (old.entities !== hass.entities || old.devices !== hass.devices)) return true;
+    if (this.config?.device && (old.entities !== hass.entities || old.devices !== hass.devices))
+      return true;
     if (!this.resolved) return true;
     return resolvedEntities(this.resolved).some((id) => old.states[id] !== hass.states[id]);
   }
@@ -115,7 +116,9 @@ export class SpotlightCard extends LitElement {
     const now = Temporal.Now.instant();
     this.loadedAt = now;
     try {
-      const step = Temporal.Duration.from({ minutes: Math.round((g.hours * 60) / bucketCount(g.hours)) });
+      const step = Temporal.Duration.from({
+        minutes: Math.round((g.hours * 60) / bucketCount(g.hours)),
+      });
       const samples = await fetchSamples(hass, g.entity, now.subtract({ hours: g.hours }), step);
       if (key !== this.samplesKey) return;
       this.samples = samples;
@@ -143,7 +146,11 @@ export class SpotlightCard extends LitElement {
     if (!separated) return html`<span>${parts.map((p) => p.value).join("")}</span>`;
     return parts
       .filter((p) => p.type !== "literal" || p.value.trim() !== "")
-      .map((p) => (p.type === "unit" ? html`<span class="unit">${p.value}</span>` : html`<span>${p.value}</span>`));
+      .map((p) =>
+        p.type === "unit"
+          ? html`<span class="unit">${p.value}</span>`
+          : html`<span>${p.value}</span>`,
+      );
   }
 
   private renderHeader(hass: HomeAssistant, r: Resolved) {
@@ -178,7 +185,8 @@ export class SpotlightCard extends LitElement {
     const from = now.subtract({ hours: g.hours }).epochMilliseconds;
     const current = readNumber(hass, g.entity);
     const samples = this.samples ?? [];
-    const live: Sample[] = current === null || !this.samples ? samples : [...samples, [to, current]];
+    const live: Sample[] =
+      current === null || !this.samples ? samples : [...samples, [to, current]];
     // The header opens the same entity, so the graph is only a larger target for the pointer.
     return html`
       <vitrine-sparkline
@@ -319,7 +327,11 @@ export class SpotlightCard extends LitElement {
         transition: background-color var(--vitrine-fade);
       }
       .reading:hover {
-        background: color-mix(in srgb, var(--vitrine-text) calc(var(--vitrine-hover-opacity) * 100%), transparent);
+        background: color-mix(
+          in srgb,
+          var(--vitrine-text) calc(var(--vitrine-hover-opacity) * 100%),
+          transparent
+        );
       }
       .reading ha-state-icon {
         --mdc-icon-size: 24px;

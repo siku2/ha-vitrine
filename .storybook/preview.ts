@@ -27,10 +27,10 @@ export default definePreview({
       // HA sets the page language from the user's profile. The cards read their strings from it.
       document.documentElement.lang = String(globals.language ?? "en");
       return html`
-      <div class="theme ${globals.theme}">
-        <div style="width: ${globals.width}px">${story()}</div>
-      </div>
-    `;
+        <div class="theme ${globals.theme}">
+          <div style="width: ${globals.width}px">${story()}</div>
+        </div>
+      `;
     },
   ],
 });

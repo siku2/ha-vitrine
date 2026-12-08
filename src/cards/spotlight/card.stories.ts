@@ -43,8 +43,16 @@ export default {
   title: "Cards/Spotlight",
   args,
   argTypes: {
-    device: { control: "select", options: [NONE, ...Object.keys(DEVICES)], description: "Fills in unset sensors" },
-    entity: { control: "select", options: entityOptions, description: "Main sensor. Empty picks one from the device." },
+    device: {
+      control: "select",
+      options: [NONE, ...Object.keys(DEVICES)],
+      description: "Fills in unset sensors",
+    },
+    entity: {
+      control: "select",
+      options: entityOptions,
+      description: "Main sensor. Empty picks one from the device.",
+    },
     name: { control: "text", description: "Empty uses the device or sensor name" },
     readings: {
       control: "check",
@@ -54,13 +62,22 @@ export default {
     thresholds: {
       control: "inline-radio",
       options: Object.keys(THRESHOLDS),
-      description: "Thresholds of the main sensor. `default` uses the defaults for its device class.",
+      description:
+        "Thresholds of the main sensor. `default` uses the defaults for its device class.",
     },
     hide_graph: { control: "boolean" },
     hours_to_show: { control: { type: "range", min: 1, max: 168 } },
-    reference: { control: "select", options: entityOptions, description: "Dashed line at this sensor's value" },
+    reference: {
+      control: "select",
+      options: entityOptions,
+      description: "Dashed line at this sensor's value",
+    },
     fill: { control: "inline-radio", options: SPARK_FILLS, description: "`graph.fill`" },
-    unavailable: { control: "select", options: entityOptions, description: "Shows this sensor as unavailable" },
+    unavailable: {
+      control: "select",
+      options: entityOptions,
+      description: "Shows this sensor as unavailable",
+    },
   },
   render: (args, { globals }) => {
     const thresholds = THRESHOLDS[args.thresholds];
@@ -75,12 +92,17 @@ export default {
       ...(args.device ? { device: args.device } : {}),
       ...(args.entity ? { entity: args.entity } : {}),
       ...(args.name ? { name: args.name } : {}),
-      ...(args.readings.length > 0 ? { entities: args.readings.map((entity: string) => ({ entity })) } : {}),
+      ...(args.readings.length > 0
+        ? { entities: args.readings.map((entity: string) => ({ entity })) }
+        : {}),
       ...(thresholds ? { thresholds } : {}),
       ...(args.hide_graph ? { hide_graph: true } : {}),
       graph,
     });
-    card.hass = airHass({ language: String(globals.language ?? "en"), unavailable: args.unavailable || undefined });
+    card.hass = airHass({
+      language: String(globals.language ?? "en"),
+      unavailable: args.unavailable || undefined,
+    });
     return card;
   },
 } satisfies Meta<typeof args>;
