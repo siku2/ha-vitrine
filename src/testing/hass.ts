@@ -1,4 +1,6 @@
+import type { EnergyPrefs } from "~/ha/energy";
 import type { HassEntity, HomeAssistant, ValuePart } from "~/ha/hass";
+import type { Sample } from "~/ha/history";
 import type { HaStringKey } from "~/ha/strings";
 
 // The few HA frontend strings that the cards use.
@@ -18,16 +20,98 @@ const formatParts = (language: string, stateObj: HassEntity): ValuePart[] => {
   const unit = stateObj.attributes.unit_of_measurement;
   if (!unit) return [value];
   const gap: ValuePart[] =
-    unit === "%" && language === "en" ? [] : [{ type: "literal", value: "\u00a0" }];
+    unit === "%" && language === "en" ? [] : [{ type: "literal", value: " " }];
   return [value, ...gap, { type: "unit", value: unit }];
 };
 
-// The parts of `hass` that all mocks share.
-export const haFrontend = (
-  language: string,
-): Pick<HomeAssistant, "locale" | "config" | "localize" | "formatEntityStateToParts"> => ({
-  locale: { language, time_zone: "local", time_format: "language" },
-  config: { time_zone: "Pacific/Auckland" },
-  formatEntityStateToParts: (stateObj) => formatParts(language, stateObj),
-  localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
+export interface FakeEntity {
+  id: string;
+  state: string;
+  name?: string;
+  unit?: string;
+  deviceClass?: string;
+  stateClass?: string;
+  icon?: string;
+  device?: string;
+  category?: "diagnostic" | "config";
+  // Recorded values, oldest first. Served as both statistics and history.
+  samples?: readonly Sample[];
+}
+
+export interface FakeHassOptions {
+  language: string;
+  entities?: readonly FakeEntity[];
+  // Device names by ID.
+  devices?: Readonly<Record<string, string>>;
+  // Without them, HA answers that the energy dashboard isn't set up.
+  energy?: EnergyPrefs;
+}
+
+const state = (e: FakeEntity): HassEntity => ({
+  entity_id: e.id,
+  state: e.state,
+  attributes: {
+    ...(e.name && { friendly_name: e.name }),
+    ...(e.unit && { unit_of_measurement: e.unit }),
+    ...(e.deviceClass && { device_class: e.deviceClass }),
+    ...(e.stateClass && { state_class: e.stateClass }),
+    ...(e.icon && { icon: e.icon }),
+  },
+  last_changed: "",
+  last_updated: "",
+  context: { id: "", parent_id: null, user_id: null },
 });
+
+// A `hass` object built from plain data, for stories and tests.
+export const fakeHass = ({
+  language,
+  entities = [],
+  devices = {},
+  energy,
+}: FakeHassOptions): HomeAssistant => {
+  const byId = new Map(entities.map((e) => [e.id, e]));
+  const samples = (ids: unknown, start: unknown) => {
+    const from = Temporal.Instant.from(String(start)).epochMilliseconds;
+    return (ids as string[]).map(
+      (id) => [id, (byId.get(id)?.samples ?? []).filter(([t]) => t >= from)] as const,
+    );
+  };
+  const answer = (msg: { type: string; [key: string]: unknown }): unknown => {
+    switch (msg.type) {
+      case "energy/get_prefs":
+        if (!energy) throw { code: "not_found", message: "No prefs" };
+        return energy;
+      case "recorder/statistics_during_period":
+        return Object.fromEntries(
+          samples(msg.statistic_ids, msg.start_time).map(([id, s]) => [
+            id,
+            s.map(([t, v]) => ({ start: t, mean: v })),
+          ]),
+        );
+      case "history/history_during_period":
+        return Object.fromEntries(
+          samples(msg.entity_ids, msg.start_time).map(([id, s]) => [
+            id,
+            s.map(([t, v]) => ({ s: String(v), lu: t / 1000 })),
+          ]),
+        );
+      default:
+        throw { code: "unknown_command", message: `The fake HA has no "${msg.type}" command` };
+    }
+  };
+  return {
+    locale: { language, time_zone: "local", time_format: "language" },
+    config: { time_zone: "Pacific/Auckland" },
+    formatEntityStateToParts: (stateObj) => formatParts(language, stateObj),
+    localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
+    states: Object.fromEntries(entities.map((e) => [e.id, state(e)])),
+    entities: Object.fromEntries(
+      entities.map((e) => [
+        e.id,
+        { entity_id: e.id, device_id: e.device ?? null, entity_category: e.category ?? null },
+      ]),
+    ),
+    devices: Object.fromEntries(Object.entries(devices).map(([id, name]) => [id, { id, name }])),
+    callWS: async <T>(msg: { type: string; [key: string]: unknown }) => answer(msg) as T,
+  };
+};

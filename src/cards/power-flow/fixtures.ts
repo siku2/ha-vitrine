@@ -1,6 +1,6 @@
 import type { EnergyPrefs } from "~/ha/energy";
-import type { HassEntity, HomeAssistant } from "~/ha/hass";
-import { haFrontend } from "~/testing/hass";
+import type { HomeAssistant } from "~/ha/hass";
+import { type FakeEntity, fakeHass } from "~/testing/hass";
 
 const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.server", name: "Server" },
@@ -12,21 +12,6 @@ const devices: EnergyPrefs["device_consumption"] = [
   { stat_rate: "sensor.wallbox_grid", name: "Wallbox grid", included_in_stat: "sensor.wallbox" },
   { stat_rate: "sensor.wallbox_solar", name: "Wallbox solar", included_in_stat: "sensor.wallbox" },
 ];
-
-const DEVICE_CLASSES: Record<string, string> = { W: "power", "%": "battery" };
-
-const entity = (id: string, value: number, unit = "W", icon?: string): HassEntity => ({
-  entity_id: id,
-  state: String(Math.round(value)),
-  attributes: {
-    unit_of_measurement: unit,
-    device_class: DEVICE_CLASSES[unit],
-    ...(icon ? { icon } : {}),
-  },
-  last_changed: "",
-  last_updated: "",
-  context: { id: "", parent_id: null, user_id: null },
-});
 
 // Peak power in W and phase offset of the sun curve for each solar array.
 export const PRODUCERS = [
@@ -92,9 +77,10 @@ export class Simulation {
     if (surplus < 0 && this.soc > 0) battery = Math.max(surplus, -3000);
     this.soc = Math.min(100, Math.max(0, this.soc + battery / 2000));
 
-    const states: Record<string, HassEntity> = {};
-    const add = (id: string, value: number, unit?: string, icon?: string) => {
-      states[id] = entity(id, value, unit, icon);
+    const entities: FakeEntity[] = [];
+    const add = (id: string, value: number, unit = "W", icon?: string) => {
+      const deviceClass = unit === "%" ? "battery" : "power";
+      entities.push({ id, state: String(Math.round(value)), unit, deviceClass, icon });
     };
     this.producers.forEach((p, i) => add(`sensor.pv_${p.id}`, solar[i]!));
     add("sensor.grid", battery - surplus);
@@ -106,12 +92,6 @@ export class Simulation {
       add(`sensor.${k}`, v, "W", k.startsWith("wallbox") ? "mdi:ev-station" : undefined);
     }
 
-    return {
-      ...haFrontend(language),
-      states,
-      entities: {},
-      devices: {},
-      callWS: async <T>() => this.prefs as T,
-    };
+    return fakeHass({ language, entities, energy: this.prefs });
   }
 }
