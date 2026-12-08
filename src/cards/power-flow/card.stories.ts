@@ -1,27 +1,31 @@
-import preview from "../../../.storybook/preview";
-import { PRODUCERS, Simulation } from "../../../.storybook/hass-mock";
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import "~/index";
 import type { PowerFlowConfig } from "./config";
+import { PRODUCERS, Simulation } from "../../../.storybook/hass-mock";
 
 type Card = HTMLElement & { hass?: unknown; setConfig(config: PowerFlowConfig): void };
 
 let timer: ReturnType<typeof setInterval> | undefined;
 
-const meta = preview.meta({
+const args = {
+  energyDashboard: false,
+  lines: "curved" as "curved" | "busbar",
+  producers: 4,
+  max_consumers: 3,
+  threshold: 10,
+  gridAvailable: true,
+  second: 20,
+  live: true,
+  interval: 1000,
+};
+
+type Story = StoryObj<typeof args>;
+
+export default {
   title: "Cards/Power flow",
   // Stops the simulation when another story is shown.
   beforeEach: () => () => clearInterval(timer),
-  args: {
-    energyDashboard: false,
-    lines: "curved" as "curved" | "busbar",
-    producers: 4,
-    max_consumers: 3,
-    threshold: 10,
-    gridAvailable: true,
-    second: 20,
-    live: true,
-    interval: 1000,
-  },
+  args,
   argTypes: {
     energyDashboard: { description: "Leave the sensors unset and use the energy dashboard settings" },
     lines: { control: "inline-radio", options: ["curved", "busbar"] },
@@ -62,16 +66,16 @@ const meta = preview.meta({
     if (args.live) timer = setInterval(update, args.interval);
     return card;
   },
-});
+} satisfies Meta<typeof args>;
 
-export const Curved = meta.story({});
+export const Curved: Story = {};
 
-export const Busbar = meta.story({ args: { lines: "busbar" } });
+export const Busbar: Story = { args: { lines: "busbar" } };
 
-export const Night = meta.story({ args: { second: 50, live: false } });
+export const Night: Story = { args: { second: 50, live: false } };
 
-export const ManyProducers = meta.story({ args: { producers: PRODUCERS.length, max_consumers: 5 } });
+export const ManyProducers: Story = { args: { producers: PRODUCERS.length, max_consumers: 5 } };
 
-export const EnergyDashboard = meta.story({ args: { energyDashboard: true } });
+export const EnergyDashboard: Story = { args: { energyDashboard: true } };
 
-export const MissingGridSensor = meta.story({ args: { gridAvailable: false } });
+export const MissingGridSensor: Story = { args: { gridAvailable: false } };
