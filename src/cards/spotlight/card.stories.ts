@@ -1,9 +1,9 @@
-import preview from "../../../.storybook/preview";
-import { DEVICES, ENTITY_IDS, airHass } from "../../../.storybook/air-mock";
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
 import "~/index";
 import type { Step } from "~/design/level";
 import type { SpotlightConfig } from "./config";
+import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
 
 type Card = HTMLElement & { hass?: unknown; setConfig(config: SpotlightConfig): void };
 
@@ -24,20 +24,24 @@ const THRESHOLDS: Record<string, Step[] | undefined> = {
   none: [],
 };
 
-const meta = preview.meta({
+const args = {
+  device: "living_room",
+  entity: NONE,
+  name: "",
+  readings: [] as string[],
+  thresholds: "default",
+  hide_graph: false,
+  hours_to_show: 24,
+  reference: NONE,
+  fill: "glow" as SparkFill,
+  unavailable: NONE,
+};
+
+type Story = StoryObj<typeof args>;
+
+export default {
   title: "Cards/Spotlight",
-  args: {
-    device: "living_room",
-    entity: NONE,
-    name: "",
-    readings: [] as string[],
-    thresholds: "default",
-    hide_graph: false,
-    hours_to_show: 24,
-    reference: NONE,
-    fill: "glow" as SparkFill,
-    unavailable: NONE,
-  },
+  args,
   argTypes: {
     device: { control: "select", options: [NONE, ...Object.keys(DEVICES)], description: "Fills in unset sensors" },
     entity: { control: "select", options: entityOptions, description: "Main sensor. Empty picks one from the device." },
@@ -79,13 +83,13 @@ const meta = preview.meta({
     card.hass = airHass({ language: String(globals.language ?? "en"), unavailable: args.unavailable || undefined });
     return card;
   },
-});
+} satisfies Meta<typeof args>;
 
-export const Device = meta.story({});
+export const Device: Story = {};
 
-export const FewReadings = meta.story({ args: { device: "hallway" } });
+export const FewReadings: Story = { args: { device: "hallway" } };
 
-export const Reference = meta.story({
+export const Reference: Story = {
   args: {
     device: "workshop",
     entity: "sensor.workshop_radon_1_day_average",
@@ -93,14 +97,14 @@ export const Reference = meta.story({
     reference: "sensor.workshop_radon_longterm_average",
     readings: ["sensor.workshop_temperature", "sensor.workshop_humidity"],
   },
-});
+};
 
-export const NoGraph = meta.story({ args: { device: "greenhouse", hide_graph: true } });
+export const NoGraph: Story = { args: { device: "greenhouse", hide_graph: true } };
 
-export const NoThresholds = meta.story({
+export const NoThresholds: Story = {
   args: { device: NONE, entity: "sensor.living_room_temperature", hours_to_show: 168 },
-});
+};
 
-export const CustomColors = meta.story({ args: { thresholds: "colors" } });
+export const CustomColors: Story = { args: { thresholds: "colors" } };
 
-export const Unavailable = meta.story({ args: { unavailable: "sensor.living_room_carbon_dioxide" } });
+export const Unavailable: Story = { args: { unavailable: "sensor.living_room_carbon_dioxide" } };

@@ -1,5 +1,5 @@
 import type { EntityRegistryEntry, HassEntity, HomeAssistant } from "~/ha/hass";
-import { haFrontend } from "./ha-frontend";
+import { haFrontend } from "~/testing/hass";
 
 interface Sensor {
   key: string;
