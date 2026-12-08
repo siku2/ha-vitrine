@@ -32,6 +32,17 @@ The bundle is written to `dist/ha-vitrine.js`.
 It shows every card and component with simulated Home Assistant data.
 The toolbar switches the theme, the card width and the language.
 
+The code in `src/` has layers.
+Each layer imports only from the layers above it in this list:
+
+1. `i18n/`: translated strings.
+2. `design/`: tokens, colors and display rules, without Home Assistant.
+3. `ha/`: types, data access and formatting for Home Assistant.
+4. `components/`: elements that several cards share.
+5. `cards/`: one folder for each card. Cards don't import from each other.
+
+`npm run lint` checks these rules.
+
 <!-- ha-marketplace:exclude-end -->
 
 <!-- ephemeris:begin license -->
