@@ -1,5 +1,5 @@
-import type { EntityRegistryEntry, HassEntity, HomeAssistant } from "~/ha/hass";
-import { haFrontend } from "~/testing/hass";
+import type { HomeAssistant } from "~/ha/hass";
+import { type FakeEntity, fakeHass } from "~/testing/hass";
 
 interface Sensor {
   key: string;
@@ -100,66 +100,33 @@ const series = (
   return out.reverse();
 };
 
-const entity = (id: string, name: string, s: Sensor, value: number): HassEntity => ({
-  entity_id: id,
-  state: value.toFixed(decimals(s.value)),
-  attributes: {
-    friendly_name: name,
-    state_class: "measurement",
-    ...(s.unit ? { unit_of_measurement: s.unit } : {}),
-    ...(s.deviceClass ? { device_class: s.deviceClass } : {}),
-    ...(s.deviceClass === "radon" ? { icon: "mdi:radioactive" } : {}),
-  },
-  last_changed: "",
-  last_updated: "",
-  context: { id: "", parent_id: null, user_id: null },
-});
-
 export interface AirOptions {
   language: string;
   unavailable?: string;
 }
 
 export const airHass = ({ language, unavailable }: AirOptions): HomeAssistant => {
-  const states: Record<string, HassEntity> = {};
-  const entities: Record<string, EntityRegistryEntry> = {};
-  const devices: HomeAssistant["devices"] = {};
-  const histories = new Map<string, [number, number][]>();
   const to = Temporal.Now.instant().epochMilliseconds;
   let seed = 1;
-  for (const [device, { name, sensors }] of Object.entries(DEVICES)) {
-    devices[device] = { id: device, name };
-    for (const s of sensors) {
+  const entities = Object.entries(DEVICES).flatMap(([device, { name, sensors }]) =>
+    sensors.map((s): FakeEntity => {
       const id = `sensor.${device}_${s.key}`;
-      const points = series(seed++ * 7919, s.value, s.swing, to - 7 * 24 * 3_600_000, to);
-      histories.set(id, points);
-      states[id] = entity(id, `${name} ${s.key.replace(/_/g, " ")}`, s, s.value);
-      if (id === unavailable) states[id] = { ...states[id]!, state: "unavailable" };
-      entities[id] = {
-        entity_id: id,
-        device_id: device,
-        entity_category: s.category ?? null,
+      return {
+        id,
+        state: id === unavailable ? "unavailable" : s.value.toFixed(decimals(s.value)),
+        name: `${name} ${s.key.replace(/_/g, " ")}`,
+        unit: s.unit,
+        deviceClass: s.deviceClass,
+        stateClass: "measurement",
+        icon: s.deviceClass === "radon" ? "mdi:radioactive" : undefined,
+        device,
+        category: s.category,
+        samples: series(seed++ * 7919, s.value, s.swing, to - 7 * 24 * 3_600_000, to),
       };
-    }
-  }
-  return {
-    ...haFrontend(language),
-    states,
-    entities,
-    devices,
-    callWS: async <T>(msg: { type: string; [key: string]: unknown }) => {
-      if (msg.type !== "recorder/statistics_during_period") return {} as T;
-      const ids = msg.statistic_ids as string[];
-      const start = Temporal.Instant.from(msg.start_time as string).epochMilliseconds;
-      const out: Record<string, { start: number; mean: number }[]> = {};
-      for (const id of ids) {
-        out[id] = (histories.get(id) ?? [])
-          .filter(([t]) => t >= start)
-          .map(([t, v]) => ({ start: t, mean: v }));
-      }
-      return out as T;
-    },
-  };
+    }),
+  );
+  const devices = Object.fromEntries(Object.entries(DEVICES).map(([id, { name }]) => [id, name]));
+  return fakeHass({ language, entities, devices });
 };
 
 export const ENTITY_IDS = Object.entries(DEVICES).flatMap(([device, { sensors }]) =>
