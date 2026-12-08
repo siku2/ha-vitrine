@@ -7,7 +7,7 @@ import { missingValue, quantity, quantityText, svgMissingValue, svgQuantity } fr
 import "~/components/vitrine-tile";
 import { type CssColor, cssVar, mix, shade, userColor } from "~/design/color";
 import { applyEnergyColors, energyColor, energyStyles } from "~/design/energy";
-import { localize } from "~/design/i18n";
+import { localize } from "~/i18n";
 import { FrameLoop, approach, easeFactor } from "~/design/motion";
 import { PERCENT, POWER } from "~/design/scale";
 import { tokens } from "~/design/tokens";

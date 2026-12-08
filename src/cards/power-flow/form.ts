@@ -1,4 +1,4 @@
-import { localize as t } from "~/design/i18n";
+import { localize as t } from "~/i18n";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { parseConfig } from "./config";
 import { LINE_STYLES } from "./layout";

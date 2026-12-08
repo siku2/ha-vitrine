@@ -1,4 +1,4 @@
-import { type StringKey, localize } from "~/design/i18n";
+import { type StringKey, localize } from "~/i18n";
 import type { ConfigForm } from "./form";
 
 interface CustomCardEntry {
