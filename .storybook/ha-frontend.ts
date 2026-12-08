@@ -18,11 +18,12 @@ const formatParts = (language: string, stateObj: HassEntity): ValuePart[] => {
   return [value, ...gap, { type: "unit", value: unit }];
 };
 
-// The parts of `hass` that come from the frontend rather than the instance.
+// The parts of `hass` that all mocks share.
 export const haFrontend = (
   language: string,
-): Pick<HomeAssistant, "locale" | "localize" | "formatEntityStateToParts"> => ({
-  locale: { language },
+): Pick<HomeAssistant, "locale" | "config" | "localize" | "formatEntityStateToParts"> => ({
+  locale: { language, time_zone: "local", time_format: "language" },
+  config: { time_zone: "Pacific/Auckland" },
   formatEntityStateToParts: (stateObj) => formatParts(language, stateObj),
   localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
 });
