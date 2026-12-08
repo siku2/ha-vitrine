@@ -1,5 +1,5 @@
 import { css, html, nothing } from "lit";
-import { type SelectorParams, cleared, dropdownArrow, filled, helper, labelText } from "./field";
+import { type SelectorParams, dropdown, helper, labelText } from "./field";
 
 type Option = string | { value: string; label: string; description?: string };
 
@@ -11,7 +11,7 @@ interface SelectConfig {
 
 const normalize = (o: Option) => (typeof o === "string" ? { value: o, label: o } : o);
 
-export const formatOption = (config: SelectConfig, value: unknown): string =>
+export const optionLabel = (config: SelectConfig, value: unknown): string =>
   config.options.map(normalize).find((o) => o.value === value)?.label ?? String(value ?? "");
 
 // HA picks a list for multiple values and short option lists, unless a mode is set.
@@ -85,29 +85,11 @@ const box = (p: SelectorParams<SelectConfig>) => {
     ${helper(p.helper)}`;
 };
 
-const dropdown = (p: SelectorParams<SelectConfig>) => {
-  const current = typeof p.value === "string" ? p.value : "";
-  const change = (e: Event) => p.change(cleared(p, (e.target as HTMLSelectElement).value));
-  return filled(
-    p,
-    html`<select @change=${change}>
-        ${p.required && current ? nothing : html`<option value="" ?selected=${!current}></option>`}
-        ${p.config.options
-          .map(normalize)
-          .map(
-            (o) =>
-              html`<option value=${o.value} ?selected=${o.value === current}>${o.label}</option>`,
-          )}
-      </select>
-      ${dropdownArrow}`,
-  );
-};
-
 export const selectSelector = (p: SelectorParams<SelectConfig>) => {
   const mode = modeOf(p.config);
   // Multiple values in a dropdown are shown as a list here, HA uses chips.
   if (mode === "list" || p.config.multiple) return list(p);
-  return mode === "box" ? box(p) : dropdown(p);
+  return mode === "box" ? box(p) : dropdown(p, p.config.options.map(normalize));
 };
 
 export const selectStyles = css`

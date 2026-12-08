@@ -2,9 +2,16 @@ import { LitElement, css, html } from "lit";
 import type { Field } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import "./selector";
-import { has, t } from "./strings";
 
 type Data = Record<string, unknown>;
+
+// HA's labels for common field names.
+const GENERIC: Record<string, string> = {
+  entity: "Entity",
+  name: "Name",
+  icon: "Icon",
+  title: "Title",
+};
 
 // Renders a form schema, like HA's `ha-form`. Fires `value-changed` with the whole data.
 export class MockHaForm extends LitElement {
@@ -70,8 +77,7 @@ export class MockHaForm extends LitElement {
   }
 
   private label(field: Field): string {
-    const generic = `generic.${field.name}`;
-    return this.computeLabel?.(field) ?? (has(generic) ? t(generic) : field.name);
+    return this.computeLabel?.(field) ?? GENERIC[field.name] ?? field.name;
   }
 
   // Each context key names another field of this form, like HA's `ha-form`.

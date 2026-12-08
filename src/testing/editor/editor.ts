@@ -4,8 +4,7 @@ import type { HomeAssistant } from "~/ha/hass";
 import { alert, alertStyles } from "./alert";
 import "./form";
 import "./object";
-import { t } from "./strings";
-import { toYaml } from "./yaml";
+import { stringify } from "yaml";
 
 type Config = Record<string, unknown>;
 
@@ -57,7 +56,7 @@ export class MockCardEditor extends LitElement {
   }
 
   private renderCode() {
-    const lines = toYaml(this.config).trimEnd().split("\n");
+    const lines = stringify(this.config).trimEnd().split("\n");
     return html`<pre class="code" tabindex="0" aria-label="YAML">
 ${lines.map((l) => html`<span>${l}</span>`)}</pre>`;
   }
@@ -66,16 +65,16 @@ ${lines.map((l) => html`<span>${l}</span>`)}</pre>`;
     const error = this.error
       ? alert(
           "warning",
-          t("not_supported"),
+          "Visual editor not supported",
           html`<ul>
               <li>${this.error}</li>
             </ul>
-            ${t("edit_in_yaml")}`,
+            ${"You can still edit your config using YAML."}`,
         )
       : nothing;
     return html`
       <div class="dialog" role="dialog" aria-labelledby="header">
-        <h2 id="header">${t("header")}</h2>
+        <h2 id="header">${"Card configuration"}</h2>
         <div class="content">
           <div class="editor">
             ${
@@ -97,7 +96,7 @@ ${lines.map((l) => html`<span>${l}</span>`)}</pre>`;
               <div ?hidden=${!!this.error}>${this.card}</div>
               ${
                 this.error
-                  ? html`<ha-card>${alert("error", t("configuration_error"), this.error)}</ha-card>`
+                  ? html`<ha-card>${alert("error", "Configuration error", this.error)}</ha-card>`
                   : nothing
               }
             </div>
@@ -105,7 +104,7 @@ ${lines.map((l) => html`<span>${l}</span>`)}</pre>`;
         </div>
         <div class="footer">
           <button class="text-button" @click=${() => (this.code = !this.code)}>
-            ${this.code ? t("show_visual") : t("show_code")}
+            ${this.code ? "Show visual editor" : "Show code editor"}
           </button>
         </div>
       </div>

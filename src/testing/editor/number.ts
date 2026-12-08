@@ -12,43 +12,41 @@ interface NumberConfig {
 const parse = (raw: string): number | undefined =>
   raw === "" || Number.isNaN(Number(raw)) ? undefined : Number(raw);
 
+const input = (p: SelectorParams<NumberConfig | null>, label?: string) => {
+  const c = p.config ?? {};
+  return html`<input
+    type="number"
+    inputmode="decimal"
+    .value=${typeof p.value === "number" ? String(p.value) : ""}
+    min=${c.min ?? nothing}
+    max=${c.max ?? nothing}
+    step=${c.step ?? 1}
+    aria-label=${label ?? nothing}
+    @input=${(e: Event) => p.change(parse((e.target as HTMLInputElement).value))}
+  />`;
+};
+
 // HA uses a slider unless the mode is `box` or the range is open.
 export const numberSelector = (p: SelectorParams<NumberConfig | null>) => {
   const c = p.config ?? {};
-  const value = typeof p.value === "number" ? String(p.value) : "";
-  const change = (e: Event) => p.change(parse((e.target as HTMLInputElement).value));
-  const box = (attrs: { label: boolean }) => {
-    const control = html`<input
-      type="number"
-      inputmode="decimal"
-      .value=${value}
-      min=${c.min ?? nothing}
-      max=${c.max ?? nothing}
-      step=${c.step ?? 1}
-      aria-label=${attrs.label ? nothing : p.label}
-      @input=${change}
-    />`;
-    return attrs.label
-      ? filled(p, control, { suffix: c.unit_of_measurement })
-      : html`<label class="field small"
-          >${control}<span class="suffix">${c.unit_of_measurement ?? nothing}</span></label
-        >`;
-  };
-  const slider = c.mode !== "box" && c.min !== undefined && c.max !== undefined;
-  if (!slider) return box({ label: true });
+  if (c.mode === "box" || c.min === undefined || c.max === undefined) {
+    return filled(p, input(p), { suffix: c.unit_of_measurement });
+  }
   return html`
     <div class="title">${labelText(p)}</div>
     <div class="slider">
       <input
         type="range"
-        .value=${value || String(c.min)}
-        min=${c.min ?? nothing}
-        max=${c.max ?? nothing}
-        step=${c.step === "any" ? "any" : (c.step ?? 1)}
+        .value=${typeof p.value === "number" ? String(p.value) : String(c.min)}
+        min=${c.min}
+        max=${c.max}
+        step=${c.step ?? 1}
         aria-label=${p.label}
-        @input=${change}
+        @input=${(e: Event) => p.change(parse((e.target as HTMLInputElement).value))}
       />
-      ${box({ label: false })}
+      <label class="field small"
+        >${input(p, p.label)}<span class="suffix">${c.unit_of_measurement ?? nothing}</span></label
+      >
     </div>
     ${helper(p.helper)}
   `;

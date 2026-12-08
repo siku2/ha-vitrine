@@ -3,8 +3,7 @@ import type { Field } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { fieldStyles, helper } from "./field";
 import "./form";
-import { formatValue } from "./selector";
-import { t } from "./strings";
+import { valueLabel } from "./selector";
 
 interface ObjectField {
   selector: Record<string, unknown>;
@@ -126,7 +125,7 @@ export class MockHaSelectorObject extends LitElement {
   }
 
   private text(item: Item, name: string | undefined) {
-    return name ? formatValue(this.hass, this.config.fields?.[name]?.selector, item[name]) : "";
+    return name ? valueLabel(this.hass, this.config.fields?.[name]?.selector, item[name]) : "";
   }
 
   private list() {
@@ -164,14 +163,14 @@ export class MockHaSelectorObject extends LitElement {
                   this.config.reorder
                     ? html`<button
                           class="icon-button"
-                          aria-label=${t("move_up")}
+                          aria-label="Move up"
                           ?disabled=${i === 0}
                           @click=${() => move(i, -1)}
                         >
                           <ha-icon icon="mdi:arrow-up"></ha-icon></button
                         ><button
                           class="icon-button"
-                          aria-label=${t("move_down")}
+                          aria-label="Move down"
                           ?disabled=${i === items.length - 1}
                           @click=${() => move(i, 1)}
                         >
@@ -181,13 +180,13 @@ export class MockHaSelectorObject extends LitElement {
                 }
                 <button
                   class="icon-button"
-                  aria-label=${t("edit")}
+                  aria-label="Edit"
                   aria-expanded=${this.open === i}
                   @click=${() => (this.open = this.open === i ? undefined : i)}
                 >
                   <ha-icon icon="mdi:pencil"></ha-icon>
                 </button>
-                <button class="icon-button" aria-label=${t("remove")} @click=${() => remove(i)}>
+                <button class="icon-button" aria-label="Remove" @click=${() => remove(i)}>
                   <ha-icon icon="mdi:delete"></ha-icon>
                 </button>
               </div>
@@ -195,7 +194,7 @@ export class MockHaSelectorObject extends LitElement {
             </div>`,
         )}
       </div>
-      <button class="add" @click=${add}><ha-icon icon="mdi:plus"></ha-icon>${t("add")}</button>
+      <button class="add" @click=${add}><ha-icon icon="mdi:plus"></ha-icon>Add</button>
       ${helper(this.helper)}
     `;
   }

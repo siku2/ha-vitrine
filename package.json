@@ -29,7 +29,8 @@
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "storybook": "11.0.2",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
   },
   "engines": {
     "node": "26"

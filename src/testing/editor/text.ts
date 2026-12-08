@@ -4,7 +4,7 @@ import { type SelectorParams, cleared, filled } from "./field";
 const input = (p: SelectorParams<unknown>) => (e: Event) =>
   p.change(cleared(p, (e.target as HTMLInputElement).value));
 
-export const textSelector = (p: SelectorParams<{ multiline?: boolean; type?: string } | null>) =>
+export const textSelector = (p: SelectorParams<{ type?: string } | null>) =>
   filled(
     p,
     html`<input

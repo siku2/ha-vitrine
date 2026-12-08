@@ -1,6 +1,5 @@
 import { html } from "lit";
-import { type SelectorParams, cleared, dropdownArrow, filled } from "./field";
-import { has, t } from "./strings";
+import { type SelectorParams, dropdown } from "./field";
 
 // HA's theme colors, in the order of its color picker.
 const COLORS = [
@@ -31,33 +30,22 @@ const COLORS = [
   "white",
 ];
 
-const colorLabel = (c: string): string => {
-  const key = `color.${c}`;
-  return has(key) ? t(key) : c;
+// "deep-purple" becomes "Deep purple", like HA's English labels.
+export const colorLabel = (value: unknown): string => {
+  if (typeof value !== "string") return "";
+  if (!COLORS.includes(value)) return value;
+  const words = value.replaceAll("-", " ");
+  return words[0]!.toUpperCase() + words.slice(1);
 };
 
 // Theme colors map to `--<name>-color`. Other values are CSS colors.
 const cssColor = (c: string): string => (COLORS.includes(c) ? `var(--${c}-color)` : c);
 
-export const formatColor = (value: unknown): string =>
-  typeof value === "string" ? colorLabel(value) : "";
-
 export const colorSelector = (p: SelectorParams<unknown>) => {
   const current = typeof p.value === "string" ? p.value : "";
-  const custom = current && !COLORS.includes(current);
-  const swatch = current
+  const prefix = current
     ? html`<span class="swatch" style="background: ${cssColor(current)}"></span>`
     : html`<ha-icon icon="mdi:palette-outline"></ha-icon>`;
-  return filled(
-    p,
-    html`<select
-        @change=${(e: Event) => p.change(cleared(p, (e.target as HTMLSelectElement).value))}
-      >
-        <option value="" ?selected=${!current}>${t("default_color")}</option>
-        ${custom ? html`<option value=${current} selected>${current}</option>` : ""}
-        ${COLORS.map((c) => html`<option value=${c} ?selected=${c === current}>${colorLabel(c)}</option>`)}
-      </select>
-      ${dropdownArrow}`,
-    { prefix: swatch },
-  );
+  const choices = COLORS.map((c) => ({ value: c, label: colorLabel(c) }));
+  return dropdown(p, choices, { prefix, empty: "Default" });
 };

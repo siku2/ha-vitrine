@@ -1,6 +1,6 @@
-import { html, nothing } from "lit";
+import { html } from "lit";
 import type { HassEntity, HomeAssistant } from "~/ha/hass";
-import { type SelectorParams, cleared, dropdownArrow, filled } from "./field";
+import { type SelectorParams, dropdown } from "./field";
 
 interface EntityFilter {
   domain?: string | string[];
@@ -36,46 +36,26 @@ const entityName = (hass: HomeAssistant, id: string): string => {
   return name ? `${name} (${id})` : id;
 };
 
-const options = (current: string, items: { value: string; label: string }[], required: boolean) => {
-  const known = items.some((i) => i.value === current);
-  return html`
-    ${required && current ? nothing : html`<option value="" ?selected=${!current}></option>`}
-    ${current && !known ? html`<option value=${current} selected>${current}</option>` : nothing}
-    ${items.map((i) => html`<option value=${i.value} ?selected=${i.value === current}>${i.label}</option>`)}
-  `;
-};
-
-const selectChange = (p: SelectorParams<unknown>) => (e: Event) =>
-  p.change(cleared(p, (e.target as HTMLSelectElement).value));
-
 export const entitySelector = (p: SelectorParams<EntityConfig | null>) => {
   const filters = [
     ...list(p.config?.filter),
     ...(p.config?.domain || p.config?.device_class ? [p.config] : []),
   ];
-  const current = typeof p.value === "string" ? p.value : "";
   const items = Object.values(p.hass.states)
     .filter((e): e is HassEntity => !!e && matches(e, filters))
     .map((e) => ({ value: e.entity_id, label: entityName(p.hass, e.entity_id) }))
     .sort((a, b) => a.label.localeCompare(b.label));
-  const stateObj = p.hass.states[current];
-  return filled(
-    p,
-    html`<select @change=${selectChange(p)}>
-        ${options(current, items, p.required)}</select
-      >${dropdownArrow}`,
-    {
-      prefix: html`<ha-state-icon
-        .stateObj=${stateObj}
-        .icon=${stateObj ? undefined : "mdi:shape"}
-      ></ha-state-icon>`,
-    },
-  );
+  const stateObj = typeof p.value === "string" ? p.hass.states[p.value] : undefined;
+  return dropdown(p, items, {
+    prefix: html`<ha-state-icon
+      .stateObj=${stateObj}
+      .icon=${stateObj ? undefined : "mdi:shape"}
+    ></ha-state-icon>`,
+  });
 };
 
 export const deviceSelector = (p: SelectorParams<DeviceConfig | null>) => {
   const filters = list(p.config?.entity);
-  const current = typeof p.value === "string" ? p.value : "";
   const withEntity = new Set(
     Object.values(p.hass.entities)
       .filter(
@@ -90,20 +70,14 @@ export const deviceSelector = (p: SelectorParams<DeviceConfig | null>) => {
     .filter((d) => d && withEntity.has(d.id))
     .map((d) => ({ value: d!.id, label: d!.name_by_user ?? d!.name ?? d!.id }))
     .sort((a, b) => a.label.localeCompare(b.label));
-  return filled(
-    p,
-    html`<select @change=${selectChange(p)}>
-        ${options(current, items, p.required)}</select
-      >${dropdownArrow}`,
-    { prefix: html`<ha-icon icon="mdi:devices"></ha-icon>` },
-  );
+  return dropdown(p, items, { prefix: html`<ha-icon icon="mdi:devices"></ha-icon>` });
 };
 
 // How HA shows an entity or device value in a list, like an object selector row.
-export const formatEntity = (hass: HomeAssistant, id: string): string =>
+export const entityLabel = (hass: HomeAssistant, id: string): string =>
   hass.states[id]?.attributes.friendly_name ?? id;
 
-export const formatDevice = (hass: HomeAssistant, id: string): string => {
+export const deviceLabel = (hass: HomeAssistant, id: string): string => {
   const d = hass.devices[id];
   return d?.name_by_user ?? d?.name ?? id;
 };

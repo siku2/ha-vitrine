@@ -1,11 +1,11 @@
 import { LitElement, html } from "lit";
 import type { HomeAssistant } from "~/ha/hass";
 import { booleanSelector, booleanStyles } from "./boolean";
-import { colorSelector, formatColor } from "./color";
-import { deviceSelector, entitySelector, formatDevice, formatEntity } from "./entity";
+import { colorLabel, colorSelector } from "./color";
+import { deviceLabel, deviceSelector, entityLabel, entitySelector } from "./entity";
 import { type SelectorParams, fieldStyles } from "./field";
 import { numberSelector, numberStyles } from "./number";
-import { formatOption, selectSelector, selectStyles } from "./select";
+import { optionLabel, selectSelector, selectStyles } from "./select";
 import { iconSelector, textSelector } from "./text";
 
 type Selector = Record<string, unknown>;
@@ -80,17 +80,17 @@ export class MockHaSelector extends LitElement {
 }
 
 // The short text for a value in a list row, like HA's `formatSelectorValue`.
-export const formatValue = (
+export const valueLabel = (
   hass: HomeAssistant,
   selector: Selector | undefined,
   value: unknown,
 ): string => {
   if (value === undefined || value === null || !selector) return "";
   const [type, config] = Object.entries(selector)[0] ?? [];
-  if (type === "entity") return formatEntity(hass, String(value));
-  if (type === "device") return formatDevice(hass, String(value));
-  if (type === "select") return formatOption(config as never, value);
-  if (type === "ui_color") return formatColor(value);
+  if (type === "entity") return entityLabel(hass, String(value));
+  if (type === "device") return deviceLabel(hass, String(value));
+  if (type === "select") return optionLabel(config as never, value);
+  if (type === "ui_color") return colorLabel(value);
   return typeof value === "object" ? "" : String(value);
 };
 

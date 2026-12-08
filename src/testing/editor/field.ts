@@ -44,7 +44,31 @@ export const filled = (
   ${helper(p.helper)}
 `;
 
-export const dropdownArrow = html`<ha-icon class="arrow" icon="mdi:menu-down"></ha-icon>`;
+export interface Choice {
+  value: string;
+  label: string;
+}
+
+// A select field like HA's pickers. A current value that isn't a choice gets its own option.
+export const dropdown = (
+  p: SelectorParams<unknown>,
+  choices: Choice[],
+  { prefix, empty = "" }: { prefix?: unknown; empty?: string } = {},
+) => {
+  const current = typeof p.value === "string" ? p.value : "";
+  const known = choices.some((c) => c.value === current);
+  const change = (e: Event) => p.change(cleared(p, (e.target as HTMLSelectElement).value));
+  return filled(
+    p,
+    html`<select @change=${change}>
+        ${p.required && current ? nothing : html`<option value="" ?selected=${!current}>${empty}</option>`}
+        ${current && !known ? html`<option value=${current} selected>${current}</option>` : nothing}
+        ${choices.map((c) => html`<option value=${c.value} ?selected=${c.value === current}>${c.label}</option>`)}
+      </select>
+      <ha-icon class="arrow" icon="mdi:menu-down"></ha-icon>`,
+    { prefix },
+  );
+};
 
 export const fieldStyles = css`
   :host {
