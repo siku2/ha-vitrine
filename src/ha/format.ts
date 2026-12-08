@@ -37,7 +37,7 @@ export const POWER: readonly Unit[] = [
 const integerDigits = (n: number): number => (Math.abs(n) < 1 ? 1 : Math.floor(Math.log10(Math.abs(n))) + 1);
 
 // `value` is in the first unit, and `units` go from small to large. The smallest unit that fits `value` into
-// `digits` significant digits wins. Values are never shown finer than the first unit.
+// `digits` significant digits wins. The first unit shows whole numbers, the others exactly `digits` digits.
 export const formatNumber = (
   hass: HomeAssistant,
   value: number,
@@ -48,8 +48,7 @@ export const formatNumber = (
   const rounded = scale.map(({ factor }) => Number((value / factor).toPrecision(digits)));
   const fits = rounded.findIndex((r) => integerDigits(r) <= digits);
   const i = fits === -1 ? scale.length - 1 : fits;
-  const finest = Math.max(0, Math.floor(Math.log10(scale[i]!.factor / scale[0]!.factor)));
-  const decimals = Math.min(finest, Math.max(0, digits - integerDigits(rounded[i]!)));
+  const decimals = i === 0 ? 0 : Math.max(0, digits - integerDigits(rounded[i]!));
   return parts(hass, valueEntity((value / scale[i]!.factor).toFixed(decimals), scale[i]!.unit));
 };
 
