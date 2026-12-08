@@ -1,3 +1,4 @@
+import type { Scale } from "~/design/scale";
 import type { HassEntity, HomeAssistant, ValuePart } from "./hass";
 
 declare const brand: unique symbol;
@@ -9,30 +10,44 @@ export type Quantity = readonly ValuePart[] & { readonly [brand]: true };
 const VALUE_ENTITY = "vitrine.value";
 
 // HA formats the number and places the unit, following the user's language and number format.
-// Trailing zeros in `value` are kept, so it also sets the precision.
-const format = (hass: HomeAssistant, value: string, unit: string): Quantity => {
-  const stateObj: HassEntity = {
-    entity_id: VALUE_ENTITY,
-    state: value,
-    attributes: { unit_of_measurement: unit },
-    last_changed: "",
-    last_updated: "",
-    context: { id: "", parent_id: null, user_id: null },
-  };
-  return hass.formatEntityStateToParts(stateObj) as unknown as Quantity;
+const parts = (hass: HomeAssistant, stateObj: HassEntity, state?: string): Quantity =>
+  hass.formatEntityStateToParts(stateObj, state) as unknown as Quantity;
+
+// HA keeps trailing zeros in `state`, so `state` also sets the precision.
+const valueEntity = (state: string, unit: string): HassEntity => ({
+  entity_id: VALUE_ENTITY,
+  state,
+  attributes: { unit_of_measurement: unit },
+  last_changed: "",
+  last_updated: "",
+  context: { id: "", parent_id: null, user_id: null },
+});
+
+const integerDigits = (n: number): number => (Math.abs(n) < 1 ? 1 : Math.floor(Math.log10(Math.abs(n))) + 1);
+
+// `toFixed` turns small negative values into "-0".
+const fixed = (n: number, decimals: number): string => {
+  const text = n.toFixed(decimals);
+  return Number(text) === 0 ? (0).toFixed(decimals) : text;
 };
 
-export const formatPower = (hass: HomeAssistant, watts: number): Quantity => {
-  const abs = Math.abs(watts);
-  return abs >= 1000 ? format(hass, (abs / 1000).toFixed(2), "kW") : format(hass, String(Math.round(abs)), "W");
+// `value` is in the first unit of `scale`.
+export const formatQuantity = (hass: HomeAssistant, value: number, scale: Scale): Quantity => {
+  const { units, decimals, digits } = scale;
+  const texts = units.map(({ factor }, i) => {
+    const v = value / factor;
+    if (i === 0) return fixed(v, decimals);
+    return fixed(v, Math.max(0, digits - integerDigits(Number(v.toPrecision(digits)))));
+  });
+  const fits = texts.findIndex((t) => integerDigits(parseFloat(t)) <= digits);
+  const i = fits === -1 ? units.length - 1 : fits;
+  return parts(hass, valueEntity(texts[i]!, units[i]!.unit));
 };
 
-export const formatPercent = (hass: HomeAssistant, value: number): Quantity =>
-  format(hass, String(Math.round(value)), "%");
-
-// A numeric sensor state. Null if the state isn't a number.
-export const formatState = (hass: HomeAssistant, entity: string): Quantity | null => {
+// The entity's state, or `value` with the entity's unit and display precision. Null without a number.
+export const formatEntity = (hass: HomeAssistant, entity: string, value?: number): Quantity | null => {
   const st = hass.states[entity];
-  if (!st || !Number.isFinite(parseFloat(st.state))) return null;
-  return hass.formatEntityStateToParts(st) as unknown as Quantity;
+  const number = value ?? (st ? parseFloat(st.state) : NaN);
+  if (!st || !Number.isFinite(number)) return null;
+  return parts(hass, st, value === undefined ? undefined : String(value));
 };
