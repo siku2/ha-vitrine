@@ -1,17 +1,21 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": [
-    "dist",
-    "result",
-    "scratch"
-  ],
+  "ignorePatterns": ["dist", "result", "scratch"],
   "rules": {
-    "no-restricted-globals": [
+    "no-restricted-imports": [
       "error",
       {
-        "name": "Date",
-        "message": "Use Temporal instead."
+        "patterns": [
+          {
+            "regex": "^\\.\\./",
+            "message": "Import from the source root with ~/ instead."
+          }
+        ]
       }
+    ],
+    "no-restricted-globals": [
+      "error",
+      { "name": "Date", "message": "Use Temporal instead." }
     ]
   }
 }
