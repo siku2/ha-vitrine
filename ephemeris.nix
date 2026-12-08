@@ -131,7 +131,10 @@ in
         }
       ];
     };
-    nix.enable = true;
+    nix = {
+      enable = true;
+      formatter.enable = true;
+    };
     typos = {
       enable = true;
       default.extendWords.hass = "hass";
@@ -156,6 +159,10 @@ in
       enable = true;
       node.version = 26;
       storybook.enable = true;
+      formatter = {
+        enable = true;
+        settings.printWidth = 120;
+      };
       npmrc = {
         save-exact = true;
         engine-strict = true;

@@ -37,7 +37,8 @@ export const ring = (g: RingGeometry, segments: RingSegment[]) => {
     const start = angle + gap / 2;
     const arc = sweep - gap;
     angle += sweep;
-    if (arc >= 359.9) return svg`<circle class="ring-seg" cx=${g.cx} cy=${g.cy} r=${g.r} style="--c: ${color}"></circle>`;
+    if (arc >= 359.9)
+      return svg`<circle class="ring-seg" cx=${g.cx} cy=${g.cy} r=${g.r} style="--c: ${color}"></circle>`;
     if (arc <= 0.5) return nothing;
     return svg`<path class="ring-seg" d=${arcPath(g, start, start + arc)} style="--c: ${color}"></path>`;
   });

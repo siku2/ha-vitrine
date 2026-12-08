@@ -85,8 +85,7 @@ export const en = {
   "config.unknown": ({ option }: Option) => `${option} is not a known option`,
   "config.one_of": ({ option, options }: Option & { options: readonly string[] }, { or }: Lists) =>
     `${option} must be ${or(options)}`,
-  "config.required_any": ({ options }: { options: readonly string[] }, { or }: Lists) =>
-    `${or(options)} is required`,
+  "config.required_any": ({ options }: { options: readonly string[] }, { or }: Lists) => `${or(options)} is required`,
 };
 
 // Every other language must define exactly these keys. `tsc` reports missing or unknown ones.

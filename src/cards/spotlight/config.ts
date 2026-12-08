@@ -15,10 +15,9 @@ import {
 } from "~/ha/schema";
 
 // A step without a level or color uses the graph's default color.
-const thresholds = list(
-  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }),
-  { pending: "value" },
-);
+const thresholds = list(mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }), {
+  pending: "value",
+});
 
 const reading = mapping({
   entity: string(),

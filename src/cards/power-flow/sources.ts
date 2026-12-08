@@ -59,16 +59,16 @@ export const resolveSources = (c: PowerFlowConfig, prefs: EnergyPrefs | undefine
       ? [{ entity: c.battery_soc, weight: 1 }]
       : c.battery
         ? []
-        : batteries
-            .filter((s) => s.stat_soc)
-            .map((s) => ({ entity: s.stat_soc!, weight: weighted ? s.capacity! : 1 })),
+        : batteries.filter((s) => s.stat_soc).map((s) => ({ entity: s.stat_soc!, weight: weighted ? s.capacity! : 1 })),
     house: c.house ?? (c.grid || c.battery ? undefined : home?.stat_rate),
     // Nested devices are already part of their parent, so only top-level devices count.
     devices: (prefs?.device_consumption ?? [])
       .filter((d) => d.stat_rate && !d.included_in_stat)
       .map((d) => ({ entity: d.stat_rate!, name: d.name })),
     incomplete: prefs
-      ? (!c.producers && unmeasured("solar")) || (!c.grid && unmeasured("grid")) || (!c.battery && unmeasured("battery"))
+      ? (!c.producers && unmeasured("solar")) ||
+        (!c.grid && unmeasured("grid")) ||
+        (!c.battery && unmeasured("battery"))
       : !c.producers || !c.grid || !c.battery,
   };
 };

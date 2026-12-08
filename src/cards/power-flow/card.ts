@@ -227,7 +227,8 @@ export class PowerFlowCard extends LitElement {
   }
 
   private specs(hass: HomeAssistant, c: PowerFlowConfig, src: Sources) {
-    const name = (entity: string, fallback?: string) => fallback || hass.states[entity]?.attributes.friendly_name || entity;
+    const name = (entity: string, fallback?: string) =>
+      fallback || hass.states[entity]?.attributes.friendly_name || entity;
     const solar = energyColor("solar");
     const consumerColor = energyColor("consumer");
     const read = (entity: string | undefined) => {
@@ -348,7 +349,8 @@ export class PowerFlowCard extends LitElement {
         }
         const curve = this.layout.line(row, target.x, target.angle);
         const flow = new FlowDots();
-        if (Math.abs(spec.power) >= this.threshold && !reducedMotion()) flow.fill(flowPower(spec, spec.power), curve.length);
+        if (Math.abs(spec.power) >= this.threshold && !reducedMotion())
+          flow.fill(flowPower(spec, spec.power), curve.length);
         this.nodes.set(spec.id, { ...spec, row, cur: { ...target, opacity: 0 }, target, curve, curveKey: "", flow });
       });
     }
@@ -473,7 +475,12 @@ export class PowerFlowCard extends LitElement {
       <div class="total" style="top: ${(y / H) * 100}%" title=${this.label(hass, "production")} aria-hidden="true">
         ${this.total(hass, "production")}
       </div>
-      <div class="total" style="top: ${((H - y) / H) * 100}%" title=${this.label(hass, "consumption")} aria-hidden="true">
+      <div
+        class="total"
+        style="top: ${((H - y) / H) * 100}%"
+        title=${this.label(hass, "consumption")}
+        aria-hidden="true"
+      >
         ${this.total(hass, "consumption")}
       </div>
     `;
@@ -542,8 +549,9 @@ export class PowerFlowCard extends LitElement {
               return html`
                 <vitrine-tile
                   class=${n.row}
-                  style="left: ${(n.cur.x / W) * 100}%; width: calc(var(--u) * ${n.cur.width}); opacity: ${n.cur
-                    .opacity}; --tile-color: ${n.available ? n.color : DISABLED}"
+                  style="left: ${(n.cur.x / W) * 100}%; width: calc(var(--u) * ${n.cur.width}); opacity: ${
+                    n.cur.opacity
+                  }; --tile-color: ${n.available ? n.color : DISABLED}"
                   .icon=${n.icon}
                   .hass=${hass}
                   .stateObj=${n.kind === "consumer" && n.entity ? hass.states[n.entity] : undefined}

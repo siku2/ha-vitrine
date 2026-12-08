@@ -17,9 +17,7 @@ export const selectConsumers = (all: Device[], shown: Set<string>, threshold: nu
   const weakestFirst = [...shown].sort((a, b) => (byId.get(a)?.power ?? 0) - (byId.get(b)?.power ?? 0));
   while (shown.size > max) shown.delete(weakestFirst.shift()!);
 
-  const candidates = all
-    .filter((d) => !shown.has(d.entity) && d.power >= threshold)
-    .sort((a, b) => b.power - a.power);
+  const candidates = all.filter((d) => !shown.has(d.entity) && d.power >= threshold).sort((a, b) => b.power - a.power);
   for (const d of candidates) {
     if (shown.size < max) {
       shown.add(d.entity);

@@ -146,9 +146,11 @@ export class VitrineTile extends LitElement {
         @keydown=${this.onKeyDown}
       >
         <div class="icon">
-          ${this.stateObj
-            ? html`<ha-state-icon .hass=${this.hass} .stateObj=${this.stateObj} .icon=${this.icon}></ha-state-icon>`
-            : html`<ha-icon .icon=${this.icon}></ha-icon>`}
+          ${
+            this.stateObj
+              ? html`<ha-state-icon .hass=${this.hass} .stateObj=${this.stateObj} .icon=${this.icon}></ha-state-icon>`
+              : html`<ha-icon .icon=${this.icon}></ha-icon>`
+          }
           ${this.badge === undefined ? nothing : html`<span class="badge">${this.badge}</span>`}
         </div>
         <div class="name">${this.name}</div>

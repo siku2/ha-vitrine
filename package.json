@@ -28,9 +28,13 @@
     "home-assistant-js-websocket": "9.9.0",
     "oxlint": "1.97.0",
     "storybook": "11.0.2",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "prettier": "3.9.10"
   },
   "dependencies": {
     "lit": "3.3.3"
+  },
+  "prettier": {
+    "printWidth": 120
   }
 }

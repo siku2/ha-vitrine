@@ -71,8 +71,7 @@ export class Simulation {
     devices.wallbox_grid = on(14, 30) ? 7200 - devices.wallbox_solar! : 0;
     devices.wallbox = devices.wallbox_grid + devices.wallbox_solar!;
 
-    const house =
-      300 + Object.values(devices).reduce((a, b) => a + b, 0) - devices.wallbox + Math.random() * 100;
+    const house = 300 + Object.values(devices).reduce((a, b) => a + b, 0) - devices.wallbox + Math.random() * 100;
     const surplus = production - house;
     let battery = 0;
     if (surplus > 0 && this.soc < 100) battery = Math.min(surplus, 3000);
