@@ -28,9 +28,6 @@ export const formatPower = (hass: HomeAssistant, watts: number): Quantity => {
   return abs >= 1000 ? formatNumber(hass, abs / 1000, "kW", 2) : formatNumber(hass, abs, "W", 0);
 };
 
-// `share` is between 0 and 1.
-export const formatPercent = (hass: HomeAssistant, share: number): Quantity => formatNumber(hass, share * 100, "%", 0);
-
 // The entity's state, or `value` in the entity's unit and display precision. Null if there is no number to show.
 export const formatEntity = (hass: HomeAssistant, entity: string, value?: number): Quantity | null => {
   const st = hass.states[entity];

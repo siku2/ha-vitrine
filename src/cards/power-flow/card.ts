@@ -14,7 +14,7 @@ import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
 import { type EnergyPrefs, fetchEnergyPrefs } from "~/ha/energy";
 import { readNumber, readPower } from "~/ha/entity";
-import { formatPercent, formatPower } from "~/ha/format";
+import { formatNumber, formatPower } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type LabelKey, type PowerFlowConfig, parseConfig } from "./config";
 import { powerFlowForm } from "./form";
@@ -528,7 +528,7 @@ export class PowerFlowCard extends LitElement {
           ${this.renderBusTotals(hass)} ${this.renderTotalsForScreenReaders(hass)}
           <div class="center">
             <div class="value">
-              ${autarky === null ? missingValue(hass) : quantity(formatPercent(hass, autarky / 100))}
+              ${autarky === null ? missingValue(hass) : quantity(formatNumber(hass, autarky, "%", 0))}
             </div>
             <div class="label">${this.label(hass, "autarky")}</div>
           </div>
@@ -546,7 +546,7 @@ export class PowerFlowCard extends LitElement {
                   .icon=${n.icon}
                   .hass=${hass}
                   .stateObj=${n.kind === "consumer" && n.entity ? hass.states[n.entity] : undefined}
-                  .badge=${n.kind === "battery" && soc !== null ? quantityText(formatPercent(hass, soc / 100)) : undefined}
+                  .badge=${n.kind === "battery" && soc !== null ? quantityText(formatNumber(hass, soc, "%", 0)) : undefined}
                   .interactive=${interactive}
                   .name=${n.name}
                   .state=${this.tileState(hass, n)}
