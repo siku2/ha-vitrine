@@ -528,7 +528,7 @@ export class PowerFlowCard extends LitElement {
           ${this.renderBusTotals(hass)} ${this.renderTotalsForScreenReaders(hass)}
           <div class="center">
             <div class="value">
-              ${autarky === null ? missingValue(hass) : quantity(formatPercent(hass, autarky))}
+              ${autarky === null ? missingValue(hass) : quantity(formatPercent(hass, autarky / 100))}
             </div>
             <div class="label">${this.label(hass, "autarky")}</div>
           </div>
@@ -546,7 +546,7 @@ export class PowerFlowCard extends LitElement {
                   .icon=${n.icon}
                   .hass=${hass}
                   .stateObj=${n.kind === "consumer" && n.entity ? hass.states[n.entity] : undefined}
-                  .badge=${n.kind === "battery" && soc !== null ? quantityText(formatPercent(hass, soc)) : undefined}
+                  .badge=${n.kind === "battery" && soc !== null ? quantityText(formatPercent(hass, soc / 100)) : undefined}
                   .interactive=${interactive}
                   .name=${n.name}
                   .state=${this.tileState(hass, n)}

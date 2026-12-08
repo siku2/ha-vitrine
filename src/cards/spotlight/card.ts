@@ -8,7 +8,7 @@ import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
 import { readNumber } from "~/ha/entity";
-import { type Quantity, formatState } from "~/ha/format";
+import { type Quantity, formatEntity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type Sample, bucket, fetchSamples } from "~/ha/history";
 import { type SpotlightConfig, parseConfig } from "./config";
@@ -159,7 +159,7 @@ export class SpotlightCard extends LitElement {
       >
         <div class="info">
           <div class="name">${r.name}</div>
-          <div class="value">${this.renderState(hass, formatState(hass, spot.entity))}</div>
+          <div class="value">${this.renderState(hass, formatEntity(hass, spot.entity))}</div>
         </div>
         <ha-state-icon
           class="icon"
@@ -216,7 +216,7 @@ export class SpotlightCard extends LitElement {
                   .icon=${r.icon}
                 ></ha-state-icon>
                 <span class="sr-only">${name}</span>
-                <div class="state">${this.renderState(hass, formatState(hass, r.entity))}</div>
+                <div class="state">${this.renderState(hass, formatEntity(hass, r.entity))}</div>
               </div>
             `;
           },

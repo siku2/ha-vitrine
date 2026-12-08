@@ -9,30 +9,32 @@ export type Quantity = readonly ValuePart[] & { readonly [brand]: true };
 const VALUE_ENTITY = "vitrine.value";
 
 // HA formats the number and places the unit, following the user's language and number format.
-// Trailing zeros in `value` are kept, so it also sets the precision.
-const format = (hass: HomeAssistant, value: string, unit: string): Quantity => {
-  const stateObj: HassEntity = {
+const parts = (hass: HomeAssistant, stateObj: HassEntity, state?: string): Quantity =>
+  hass.formatEntityStateToParts(stateObj, state) as unknown as Quantity;
+
+// A number in a unit that the card picks, rounded to `digits` decimals.
+export const formatNumber = (hass: HomeAssistant, value: number, unit: string, digits: number): Quantity =>
+  parts(hass, {
     entity_id: VALUE_ENTITY,
-    state: value,
+    state: value.toFixed(digits),
     attributes: { unit_of_measurement: unit },
     last_changed: "",
     last_updated: "",
     context: { id: "", parent_id: null, user_id: null },
-  };
-  return hass.formatEntityStateToParts(stateObj) as unknown as Quantity;
-};
+  });
 
 export const formatPower = (hass: HomeAssistant, watts: number): Quantity => {
   const abs = Math.abs(watts);
-  return abs >= 1000 ? format(hass, (abs / 1000).toFixed(2), "kW") : format(hass, String(Math.round(abs)), "W");
+  return abs >= 1000 ? formatNumber(hass, abs / 1000, "kW", 2) : formatNumber(hass, abs, "W", 0);
 };
 
-export const formatPercent = (hass: HomeAssistant, value: number): Quantity =>
-  format(hass, String(Math.round(value)), "%");
+// `share` is between 0 and 1.
+export const formatPercent = (hass: HomeAssistant, share: number): Quantity => formatNumber(hass, share * 100, "%", 0);
 
-// A numeric sensor state. Null if the state isn't a number.
-export const formatState = (hass: HomeAssistant, entity: string): Quantity | null => {
+// The entity's state, or `value` in the entity's unit and display precision. Null if there is no number to show.
+export const formatEntity = (hass: HomeAssistant, entity: string, value?: number): Quantity | null => {
   const st = hass.states[entity];
-  if (!st || !Number.isFinite(parseFloat(st.state))) return null;
-  return hass.formatEntityStateToParts(st) as unknown as Quantity;
+  const number = value ?? (st ? parseFloat(st.state) : NaN);
+  if (!st || !Number.isFinite(number)) return null;
+  return parts(hass, st, value === undefined ? undefined : String(value));
 };
