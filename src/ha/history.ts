@@ -31,18 +31,27 @@ const statistics = async (
   );
 };
 
-const history = async (hass: HomeAssistant, entity: string, start: Temporal.Instant): Promise<Sample[]> => {
-  const result = await hass.callWS<Record<string, HistoryState[]>>({
+// The recorded numeric states of each entity. Other states, like `unavailable`, are left out.
+export const fetchHistory = async (
+  hass: HomeAssistant,
+  entities: readonly string[],
+  start: Temporal.Instant,
+  end?: Temporal.Instant,
+): Promise<Record<string, Sample[]>> => {
+  const result = await hass.callWS<Record<string, HistoryState[] | undefined>>({
     type: "history/history_during_period",
     start_time: start.toString(),
-    entity_ids: [entity],
+    ...(end ? { end_time: end.toString() } : {}),
+    entity_ids: entities,
     minimal_response: true,
     no_attributes: true,
   });
-  return (result[entity] ?? []).flatMap((s) => {
-    const v = parseFloat(s.s);
-    return Number.isFinite(v) ? [[s.lu * 1000, v] as const] : [];
-  });
+  const numeric = (states: HistoryState[] = []): Sample[] =>
+    states.flatMap((s) => {
+      const v = parseFloat(s.s);
+      return Number.isFinite(v) ? [[s.lu * 1000, v] as const] : [];
+    });
+  return Object.fromEntries(entities.map((id) => [id, numeric(result[id])]));
 };
 
 // Long-term statistics where the entity has them, recorded states otherwise.
@@ -54,7 +63,7 @@ export const fetchSamples = async (
   step: Temporal.Duration,
 ): Promise<Sample[]> => {
   const stats = await statistics(hass, entity, start, step);
-  return stats.length > 0 ? stats : history(hass, entity, start);
+  return stats.length > 0 ? stats : ((await fetchHistory(hass, [entity], start))[entity] ?? []);
 };
 
 // Averages the samples into `count` buckets of equal duration. Empty buckets are skipped.

@@ -3,7 +3,7 @@ import { type StringArgs, type StringKey, localize } from "~/design/i18n";
 type Mapping = Record<string, unknown>;
 
 const isMapping = (value: unknown): value is Mapping =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+  typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Set);
 
 type ConfigKey = Extract<StringKey, `config.${string}`>;
 
@@ -62,6 +62,15 @@ export const list = <T>(item: Schema<T>, { pending }: { pending?: string } = {})
   },
 });
 
+// A list where each item appears once. The order doesn't matter.
+export const set = <T>(item: Schema<T>): Schema<ReadonlySet<T>> => ({
+  check: (value, option) => {
+    const items = list(item).check(value, option);
+    const unique = new Set(items);
+    return unique.size === items.length ? unique : fail("config.unique", { option });
+  },
+});
+
 type Shape = Record<string, Schema<unknown>>;
 
 type OptionalKeys<S extends Shape> = { [K in keyof S]: S[K] extends { optional: true } ? K : never }[keyof S];
@@ -106,6 +115,7 @@ const isEmpty = (value: unknown): boolean =>
   value === null ||
   value === "" ||
   (Array.isArray(value) && value.length === 0) ||
+  (value instanceof Set && value.size === 0) ||
   (isMapping(value) && Object.keys(value).length === 0);
 
 // The config form keeps cleared fields as empty values. Removing them lets the defaults apply.
