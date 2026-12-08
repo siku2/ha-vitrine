@@ -137,9 +137,9 @@ in
       default.extendWords.hass = "hass";
       # Translations aren't English.
       files.extendExclude = [
-        "src/design/i18n/*.ts"
-        "!src/design/i18n/en.ts"
-        "!src/design/i18n/index.ts"
+        "src/i18n/*.ts"
+        "!src/i18n/en.ts"
+        "!src/i18n/index.ts"
       ];
     };
     vale = {

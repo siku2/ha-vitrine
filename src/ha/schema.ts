@@ -1,4 +1,4 @@
-import { type StringArgs, type StringKey, localize } from "~/design/i18n";
+import { type StringArgs, type StringKey, localize } from "~/i18n";
 
 type Mapping = Record<string, unknown>;
 
