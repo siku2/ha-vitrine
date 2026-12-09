@@ -26,7 +26,7 @@ import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
 import { type EnergyPrefs, fetchEnergyPrefs } from "~/ha/energy";
-import { readNumber, readPower } from "~/ha/entity";
+import { entityName, readNumber, readPower } from "~/ha/entity";
 import { formatQuantity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type LabelKey, type PowerFlowConfig, parseConfig } from "./config";
@@ -263,7 +263,7 @@ export class PowerFlowCard extends LitElement {
 
   private specs(hass: HomeAssistant, c: PowerFlowConfig, src: Sources) {
     const name = (entity: string, fallback?: string) =>
-      fallback || hass.states[entity]?.attributes.friendly_name || entity;
+      entityName(hass, entity, fallback || undefined) ?? entity;
     const solar = energyColor("solar");
     const consumerColor = energyColor("consumer");
     const read = (entity: string | undefined) => {

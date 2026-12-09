@@ -34,6 +34,7 @@ export interface HomeAssistant {
   config: { time_zone: string };
   localize(key: HaStringKey): string;
   formatEntityStateToParts(stateObj: HassEntity, state?: string): ValuePart[];
+  formatEntityName(stateObj: HassEntity, name?: string): string;
   themes?: unknown;
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
 }

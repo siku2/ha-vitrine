@@ -10,7 +10,7 @@ import { levelStyles, stepAt, stepColor } from "~/design/level";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
-import { readNumber } from "~/ha/entity";
+import { entityName, readNumber } from "~/ha/entity";
 import { type Quantity, formatEntity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type Sample, bucket, fetchSamples } from "~/ha/history";
@@ -114,7 +114,7 @@ export class SpotlightCard extends LitElement {
   }
 
   private name(hass: HomeAssistant, r: Reading): string {
-    return r.name ?? hass.states[r.entity]?.attributes.friendly_name ?? r.entity;
+    return entityName(hass, r.entity, r.name) ?? r.entity;
   }
 
   // Separated value and unit may wrap onto two lines. Without a space between them, they stay together.

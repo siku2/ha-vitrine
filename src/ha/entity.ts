@@ -15,3 +15,13 @@ export const readNumber = (hass: HomeAssistant, entity: string | undefined): num
   const v = st ? parseFloat(st.state) : NaN;
   return Number.isFinite(v) ? v : null;
 };
+
+// The name HA's own cards show. A configured name wins.
+export const entityName = (
+  hass: HomeAssistant,
+  entity: string | undefined,
+  name?: string,
+): string | undefined => {
+  const st = entity ? hass.states[entity] : undefined;
+  return st ? hass.formatEntityName(st, name) : name;
+};

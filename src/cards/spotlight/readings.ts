@@ -1,5 +1,6 @@
 import type { SparkFill } from "~/components/sparkline";
 import { type Step, sortSteps } from "~/design/level";
+import { entityName } from "~/ha/entity";
 import type { HomeAssistant } from "~/ha/hass";
 import type { ReadingConfig, SpotlightConfig } from "./config";
 import { defaultSteps } from "./thresholds";
@@ -119,12 +120,7 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
 
   const device = c.device ? hass.devices[c.device] : undefined;
   const name =
-    c.name ??
-    device?.name_by_user ??
-    device?.name ??
-    (entity ? hass.states[entity]?.attributes.friendly_name : undefined) ??
-    entity ??
-    "";
+    c.name ?? device?.name_by_user ?? device?.name ?? entityName(hass, entity) ?? entity ?? "";
   return { name, spotlight, readings, graph };
 };
 

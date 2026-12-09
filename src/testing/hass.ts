@@ -113,6 +113,8 @@ export const fakeHass = ({
     locale: { language, time_zone: "local", time_format: "language" },
     config: { time_zone: "Pacific/Auckland" },
     formatEntityStateToParts: (stateObj, state) => formatParts(language, stateObj, state),
+    formatEntityName: (stateObj, name) =>
+      name ?? stateObj.attributes.friendly_name ?? stateObj.entity_id,
     localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
     states: Object.fromEntries(entities.map((e) => [e.id, state(e)])),
     entities: Object.fromEntries(
