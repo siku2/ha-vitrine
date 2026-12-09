@@ -19,9 +19,7 @@ export class UnitClass<U extends string> {
     return unit !== undefined && Object.hasOwn(this.factors, unit);
   }
 
-  // Null when the class doesn't know `unit`. Callers must handle that case.
-  converter(unit: string | undefined): Converter<U> | null {
-    if (!this.has(unit)) return null;
+  converter(unit: U): Converter<U> {
     const f = this.factors;
     return {
       unit,
