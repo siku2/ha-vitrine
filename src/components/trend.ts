@@ -74,7 +74,7 @@ export const trend = (hass: HomeAssistant, { entity, current, past, period }: Tr
   const change = current - past;
   const wantsTendency =
     attrs?.device_class === "atmospheric_pressure" && period === TENDENCY_PERIOD;
-  const pressure = wantsTendency ? PRESSURE.converter(unit) : null;
+  const pressure = wantsTendency && PRESSURE.has(unit) ? PRESSURE.converter(unit) : null;
   const decimals = pressure ? changeDecimals(pressure) : stateDecimals(hass.states[entity]?.state);
   const rounded = Number(change.toFixed(decimals));
   const size = pressure
