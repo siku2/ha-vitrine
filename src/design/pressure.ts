@@ -1,9 +1,9 @@
 import type { Period } from "./period";
 import type { TendencyLimits } from "./tendency";
-import type { Converter } from "./units";
+import { type Converter, PRESSURE, type UnitOf } from "./units";
 
 // Decimals that show a change of 0.1 hPa.
-export const changeDecimals = (pressure: Converter<"pressure">): number =>
+export const changeDecimals = (pressure: Converter<UnitOf<typeof PRESSURE>>): number =>
   Math.max(0, Math.ceil(-Math.log10(pressure.from(0.1, "hPa")) - 1e-9));
 
 // The period that weather services use for the pressure tendency.

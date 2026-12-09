@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { TENDENCY_LIMITS, changeDecimals } from "./pressure";
 import { tendency } from "./tendency";
-import { converter } from "./units";
+import { PRESSURE } from "./units";
 
 test.each([
   [0, "steady"],
@@ -23,6 +23,6 @@ test.each([
   ["inHg", 3],
   ["mmHg", 2],
 ])("shows changes in %s with %d decimals", (unit, decimals) => {
-  const pressure = converter("pressure", unit);
+  const pressure = PRESSURE.converter(unit);
   expect(pressure && changeDecimals(pressure)).toBe(decimals);
 });

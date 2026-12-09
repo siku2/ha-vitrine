@@ -4,7 +4,7 @@ import { toEpochMs } from "~/design/epoch";
 import { type Period, formatPeriod, periodDuration } from "~/design/period";
 import { TENDENCY_LIMITS, TENDENCY_PERIOD, changeDecimals } from "~/design/pressure";
 import { type Tendency, tendency } from "~/design/tendency";
-import { converter } from "~/design/units";
+import { PRESSURE } from "~/design/units";
 import { formatEntity, formatQuantity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type Sample, fetchSamples, valueAt } from "~/ha/history";
@@ -74,7 +74,7 @@ export const trend = (hass: HomeAssistant, { entity, current, past, period }: Tr
   const change = current - past;
   const wantsTendency =
     attrs?.device_class === "atmospheric_pressure" && period === TENDENCY_PERIOD;
-  const pressure = wantsTendency ? converter("pressure", unit) : null;
+  const pressure = wantsTendency ? PRESSURE.converter(unit) : null;
   const decimals = pressure ? changeDecimals(pressure) : stateDecimals(hass.states[entity]?.state);
   const rounded = Number(change.toFixed(decimals));
   const size = pressure
