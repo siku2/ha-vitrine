@@ -18,7 +18,15 @@ import { windForm } from "./form";
 import { type WindHistory, fetchWindHistory } from "./history";
 import { SIZE, rose, roseStyles } from "./rose";
 import { stubConfig } from "./stub";
-import { type Rose, beaufort, buildRose, defaultBands, sector, toMetersPerSecond } from "./wind";
+import {
+  DIRECTIONS,
+  type Rose,
+  beaufort,
+  buildRose,
+  defaultBands,
+  sector,
+  toMetersPerSecond,
+} from "./wind";
 
 const REFRESH = Temporal.Duration.from({ minutes: 5 });
 const RECENT = Temporal.Duration.from({ hours: 12 });
@@ -125,7 +133,6 @@ export class WindCard extends LitElement {
     const data: Rose | undefined = this.history
       ? buildRose(this.history.samples, bands)
       : undefined;
-    const compass = t("wind.compass").split(" ");
     const force = speed === null ? undefined : beaufort(toMetersPerSecond(speed, unit));
     const periods = this.periods();
     const peak = this.history?.peak;
@@ -138,8 +145,10 @@ export class WindCard extends LitElement {
           <span class="value">${this.value(formatEntity(hass, c.speed))}</span>
           <span class="secondary">
             ${[
-              direction === null ? undefined : compass[sector(direction)],
-              force === undefined ? undefined : t("wind.beaufort").split("|")[force],
+              direction === null
+                ? undefined
+                : t(`wind.direction.${DIRECTIONS[sector(direction)]!}`),
+              force === undefined ? undefined : t(`wind.beaufort.${force}`),
             ]
               .filter((p) => p !== undefined)
               .join(" · ")}
@@ -167,7 +176,7 @@ export class WindCard extends LitElement {
               current: direction ?? undefined,
               image: c.image,
               imageRotation: c.image_rotation ?? 0,
-              labels: [0, 4, 8, 12].map((i) => compass[i]!),
+              labels: (["n", "e", "s", "w"] as const).map((d) => t(`wind.direction.${d}`)),
             })}
           </svg>
         </button>

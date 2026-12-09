@@ -1,5 +1,5 @@
 import type { HomeAssistant } from "~/ha/hass";
-import { type Sample, fetchHistory } from "~/ha/history";
+import { type Sample, fetchHistory, numericSamples } from "~/ha/history";
 import type { WindSample } from "./wind";
 
 export interface WindHistory {
@@ -28,12 +28,13 @@ export const fetchWindHistory = async (
   const start = end.subtract(period);
   const ids = [entities.direction, entities.speed, ...(entities.gust ? [entities.gust] : [])];
   const history = await fetchHistory(hass, ids, start, end);
+  const numeric = (id: string) => numericSamples(history[id] ?? []);
 
   const from = start.epochMilliseconds;
   const step = period.total("milliseconds") / STEPS;
   const times = Array.from({ length: STEPS }, (_, i) => from + (i + 0.5) * step);
-  const direction = resample(history[entities.direction] ?? [], times);
-  const speed = resample(history[entities.speed] ?? [], times);
+  const direction = resample(numeric(entities.direction), times);
+  const speed = resample(numeric(entities.speed), times);
   const samples: WindSample[] = [];
   times.forEach((_, i) => {
     const d = direction[i];
@@ -43,7 +44,7 @@ export const fetchWindHistory = async (
 
   // The first state is the one at `start`, which HA gives with the time of `start`. It may be older.
   let peak: Sample | undefined;
-  for (const p of history[entities.gust ?? entities.speed] ?? []) {
+  for (const p of numeric(entities.gust ?? entities.speed)) {
     if (p[0] > from && (!peak || p[1] > peak[1])) peak = p;
   }
   return {

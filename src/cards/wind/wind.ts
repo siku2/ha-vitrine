@@ -15,9 +15,11 @@ export const toMetersPerSecond = (value: number, unit: string | undefined): numb
 export const fromMetersPerSecond = (value: number, unit: string | undefined): number =>
   value / (TO_METERS_PER_SECOND[unit ?? "m/s"] ?? 1);
 
-export const beaufort = (speed: number): number => {
+export type Beaufort = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+
+export const beaufort = (speed: number): Beaufort => {
   const i = BEAUFORT.findIndex((limit) => speed < limit);
-  return i === -1 ? 12 : i;
+  return (i === -1 ? 12 : i) as Beaufort;
 };
 
 export const defaultBands = (unit: string | undefined): number[] =>
@@ -25,7 +27,29 @@ export const defaultBands = (unit: string | undefined): number[] =>
     Math.max(1, Math.round(fromMetersPerSecond(limit, unit))),
   );
 
-export const SECTORS = 16;
+// The 16 compass directions, clockwise from north.
+export const DIRECTIONS = [
+  "n",
+  "nne",
+  "ne",
+  "ene",
+  "e",
+  "ese",
+  "se",
+  "sse",
+  "s",
+  "ssw",
+  "sw",
+  "wsw",
+  "w",
+  "wnw",
+  "nw",
+  "nnw",
+] as const;
+
+export type Direction = (typeof DIRECTIONS)[number];
+
+export const SECTORS = DIRECTIONS.length;
 
 export const sector = (deg: number): number =>
   Math.round((((deg % 360) + 360) % 360) / (360 / SECTORS)) % SECTORS;

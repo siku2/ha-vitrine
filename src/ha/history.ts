@@ -8,9 +8,16 @@ interface StatisticValue {
   mean?: number | null;
 }
 
-interface HistoryState {
+// HA's minimal history response: the state and when it was last updated, in seconds.
+interface HistoryRow {
   s: string;
   lu: number;
+}
+
+// A recorded state with its time in ms.
+export interface HistoryState {
+  state: string;
+  time: number;
 }
 
 const statistics = async (
@@ -31,14 +38,14 @@ const statistics = async (
   );
 };
 
-// The recorded numeric states of each entity. Other states, like `unavailable`, are left out.
+// The recorded states of each entity. Like HA, each list starts with the state at `start`.
 export const fetchHistory = async (
   hass: HomeAssistant,
   entities: readonly string[],
   start: Temporal.Instant,
   end?: Temporal.Instant,
-): Promise<Record<string, Sample[]>> => {
-  const result = await hass.callWS<Record<string, HistoryState[] | undefined>>({
+): Promise<Record<string, HistoryState[]>> => {
+  const result = await hass.callWS<Record<string, HistoryRow[] | undefined>>({
     type: "history/history_during_period",
     start_time: start.toString(),
     ...(end ? { end_time: end.toString() } : {}),
@@ -46,13 +53,17 @@ export const fetchHistory = async (
     minimal_response: true,
     no_attributes: true,
   });
-  const numeric = (states: HistoryState[] = []): Sample[] =>
-    states.flatMap((s) => {
-      const v = parseFloat(s.s);
-      return Number.isFinite(v) ? [[s.lu * 1000, v] as const] : [];
-    });
-  return Object.fromEntries(entities.map((id) => [id, numeric(result[id])]));
+  return Object.fromEntries(
+    entities.map((id) => [id, (result[id] ?? []).map((r) => ({ state: r.s, time: r.lu * 1000 }))]),
+  );
 };
+
+// The states that are numbers. Others, like `unavailable`, are left out.
+export const numericSamples = (states: readonly HistoryState[]): Sample[] =>
+  states.flatMap(({ state, time }) => {
+    const v = parseFloat(state);
+    return Number.isFinite(v) ? [[time, v] as const] : [];
+  });
 
 // Long-term statistics where the entity has them, recorded states otherwise.
 // `step` is the finest time resolution the caller needs.
@@ -63,7 +74,9 @@ export const fetchSamples = async (
   step: Temporal.Duration,
 ): Promise<Sample[]> => {
   const stats = await statistics(hass, entity, start, step);
-  return stats.length > 0 ? stats : ((await fetchHistory(hass, [entity], start))[entity] ?? []);
+  if (stats.length > 0) return stats;
+  const history = await fetchHistory(hass, [entity], start);
+  return numericSamples(history[entity] ?? []);
 };
 
 // Averages the samples into `count` buckets of equal duration. Empty buckets are skipped.
