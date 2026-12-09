@@ -91,8 +91,7 @@ export const de: Strings = {
   "editor.bands_helper":
     "Die Beaufort-Stärken, bei denen die Stufen beginnen. Darunter ist windstill. Standard: 1, 3 und 5.",
   "editor.trend": "Trend",
-  "editor.trend_helper":
-    "Zeigt, wie stark sich der Hauptsensor in diesem Zeitraum verändert hat. Bei Luftdruck zeigt 3 h auch die Tendenz.",
+  "editor.trend_helper": "Zeigt, wie stark sich der Hauptsensor in diesem Zeitraum verändert hat.",
   "config.invalid": "Ungültige Konfiguration",
   "config.string": ({ option }) => `${option} muss ein Text sein`,
   "config.number": ({ option }) => `${option} muss eine Zahl sein`,

@@ -97,8 +97,7 @@ export const en = {
   "editor.bands_helper":
     "The Beaufort forces where the bands start. Below the first one is calm. Default: 1, 3 and 5.",
   "editor.trend": "Trend",
-  "editor.trend_helper":
-    "Shows how much the main sensor changed in this period. For air pressure, 3 h also shows the tendency.",
+  "editor.trend_helper": "Shows how much the main sensor changed in this period.",
   "config.invalid": "Invalid configuration",
   "config.string": ({ option }: Option) => `${option} must be text`,
   "config.number": ({ option }: Option) => `${option} must be a number`,
