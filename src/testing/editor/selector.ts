@@ -6,7 +6,7 @@ import { deviceLabel, deviceSelector, entityLabel, entitySelector } from "./enti
 import { type SelectorParams, fieldStyles } from "./field";
 import { numberSelector, numberStyles } from "./number";
 import { optionLabel, selectSelector, selectStyles } from "./select";
-import { iconSelector, textSelector } from "./text";
+import { iconSelector, imageSelector, textSelector } from "./text";
 
 type Selector = Record<string, unknown>;
 
@@ -56,6 +56,8 @@ export class MockHaSelector extends LitElement {
         return textSelector(p);
       case "icon":
         return iconSelector(p);
+      case "image":
+        return imageSelector(p);
       case "number":
         return numberSelector(p);
       case "boolean":

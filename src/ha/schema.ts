@@ -4,7 +4,7 @@ import { type StringArgs, type StringKey, localize } from "~/i18n";
 type Mapping = Record<string, unknown>;
 
 const isMapping = (value: unknown): value is Mapping =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+  typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Set);
 
 type ConfigKey = Extract<StringKey, `config.${string}`>;
 
@@ -48,11 +48,16 @@ export const positive = (): Schema<number> => ({
   },
 });
 
-export const oneOf = <const O extends readonly string[]>(options: O): Schema<O[number]> => ({
-  check: (value, option) =>
-    options.includes(value as string)
-      ? (value as O[number])
-      : fail("config.one_of", { option, options }),
+export const oneOf = <const O extends readonly (string | number)[]>(
+  options: O,
+): Schema<O[number]> => ({
+  check: (value, option) => {
+    // HA's select fields return numbers as text.
+    const match = options.find(
+      (o) => o === value || (typeof o === "number" && String(o) === value),
+    );
+    return match ?? fail("config.one_of", { option, options: options.map(String) });
+  },
 });
 
 // A time span like "6h" or "7d".
@@ -72,6 +77,15 @@ export const list = <T>(item: Schema<T>, { pending }: { pending?: string } = {})
     return value.flatMap((x, i) =>
       pending && isMapping(x) && x[pending] === undefined ? [] : [item.check(x, `${option}[${i}]`)],
     );
+  },
+});
+
+// A list where each item appears once. The order doesn't matter.
+export const set = <T>(item: Schema<T>): Schema<ReadonlySet<T>> => ({
+  check: (value, option) => {
+    const items = list(item).check(value, option);
+    const unique = new Set(items);
+    return unique.size === items.length ? unique : fail("config.unique", { option });
   },
 });
 
@@ -125,6 +139,7 @@ const isEmpty = (value: unknown): boolean =>
   value === null ||
   value === "" ||
   (Array.isArray(value) && value.length === 0) ||
+  (value instanceof Set && value.size === 0) ||
   (isMapping(value) && Object.keys(value).length === 0);
 
 // The config form keeps cleared fields as empty values. Removing them lets the defaults apply.
