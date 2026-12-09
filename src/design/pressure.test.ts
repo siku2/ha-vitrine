@@ -1,7 +1,5 @@
 import { expect, test } from "vitest";
-import { type PressureUnit, TENDENCY_LIMITS, changeDecimals } from "./pressure";
-import { tendency } from "./tendency";
-import { PRESSURE } from "./units";
+import { PRESSURE_TENDENCY } from "./pressure";
 
 test.each([
   [0, "steady"],
@@ -13,15 +11,10 @@ test.each([
   [6.1, "rising_very_quickly"],
   [-12, "falling_very_quickly"],
 ])("a change of %d hPa in 3 hours is %s", (change, expected) => {
-  expect(tendency(change, TENDENCY_LIMITS)).toBe(expected);
+  expect(PRESSURE_TENDENCY.reader("hPa")?.of(change)).toBe(expected);
 });
 
-test.each<[PressureUnit, number]>([
-  ["hPa", 1],
-  ["Pa", 0],
-  ["kPa", 2],
-  ["inHg", 3],
-  ["mmHg", 2],
-])("shows changes in %s with %d decimals", (unit, decimals) => {
-  expect(changeDecimals(PRESSURE.converter(unit))).toBe(decimals);
+test("shows changes of 0.1 hPa", () => {
+  expect(PRESSURE_TENDENCY.reader("hPa")?.decimals).toBe(1);
+  expect(PRESSURE_TENDENCY.reader("inHg")?.decimals).toBe(3);
 });

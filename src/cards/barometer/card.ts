@@ -4,7 +4,7 @@ import { missingValue, quantity } from "~/components/quantity";
 import { loadTrend, pastValue, trend, trendStyles } from "~/components/trend";
 import { warning, warningStyles } from "~/components/warning";
 import { levelStyles, sortSteps } from "~/design/level";
-import { type PressureUnit, TENDENCY_PERIOD } from "~/design/pressure";
+import { PRESSURE_TENDENCY, type PressureUnit } from "~/design/pressure";
 import { tokens } from "~/design/tokens";
 import { type Converter, PRESSURE } from "~/design/units";
 import { moreInfo } from "~/ha/actions";
@@ -71,7 +71,10 @@ export class BarometerCard extends LitElement {
     const c = this.config;
     const hass = this._hass;
     if (!c || !hass) return;
-    this.recent.set({ key: c.entity, load: () => loadTrend(hass, c.entity, TENDENCY_PERIOD) });
+    this.recent.set({
+      key: c.entity,
+      load: () => loadTrend(hass, c.entity, PRESSURE_TENDENCY.period),
+    });
     this.requestUpdate();
   }
 
@@ -115,7 +118,7 @@ export class BarometerCard extends LitElement {
     if (!hass || !c) return nothing;
     const current = readNumber(hass, c.entity);
     const recent = this.recent.value;
-    const past = recent ? pastValue(recent, TENDENCY_PERIOD) : null;
+    const past = recent ? pastValue(recent, PRESSURE_TENDENCY.period) : null;
     const value = formatEntity(hass, c.entity);
     return html`<ha-card>
       <button @click=${() => moreInfo(this, c.entity)}>
@@ -124,7 +127,13 @@ export class BarometerCard extends LitElement {
         </div>
         ${this.renderGauge(hass, c, past)}
         <div class="value">${value ? quantity(value) : missingValue(hass)}</div>
-        ${trend(hass, { entity: c.entity, current, past, period: TENDENCY_PERIOD })}
+        ${trend(hass, {
+          entity: c.entity,
+          current,
+          past,
+          period: PRESSURE_TENDENCY.period,
+          scale: PRESSURE_TENDENCY,
+        })}
       </button>
     </ha-card>`;
   }

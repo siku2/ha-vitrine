@@ -1,5 +1,7 @@
 import { render } from "lit";
 import { expect, test } from "vitest";
+import { tendencyScale } from "~/design/tendency";
+import { PRESSURE } from "~/design/units";
 import { fakeHass } from "~/testing/hass";
 import { trend } from "./trend";
 
@@ -22,28 +24,37 @@ const hass = fakeHass({
   ],
 });
 
+const scale = tendencyScale({
+  units: PRESSURE,
+  unit: "hPa",
+  period: "3h",
+  limits: [0.1, 1.6, 3.6, 6.1],
+  alarming: ["falling_quickly"],
+});
+
 const text = (result: unknown): string => {
   const el = document.createElement("div");
   render(result, el);
   return el.textContent?.replace(/\s+/g, " ").trim() ?? "";
 };
 
-test("air pressure over 3 hours gets the tendency", () => {
-  const line = trend(hass, {
-    entity: "sensor.pressure",
-    current: 1001.3,
-    past: 1005.6,
-    period: "3h",
-  });
-  expect(text(line)).toBe("Falling quickly · −4.3 hPa in 3h");
+test("a scale for the period adds the tendency", () => {
+  const el = document.createElement("div");
+  render(
+    trend(hass, { entity: "sensor.pressure", current: 1001.3, past: 1005.6, period: "3h", scale }),
+    el,
+  );
+  expect(el.textContent?.replace(/\s+/g, " ").trim()).toBe("Falling quickly · −4.3 hPa in 3h");
+  expect(el.querySelector(".alarming")).not.toBeNull();
 });
 
-test("air pressure over other periods only shows the change", () => {
+test("a scale for another period only shows the change", () => {
   const line = trend(hass, {
     entity: "sensor.pressure",
     current: 1001.3,
     past: 1000,
     period: "1h",
+    scale,
   });
   expect(text(line)).toBe("+1.3 hPa in 1h");
 });
@@ -68,9 +79,12 @@ test("shows nothing without a past value", () => {
   expect(text(line)).toBe("");
 });
 
-test("air pressure in an unknown unit says why the tendency is missing", () => {
+test("a unit that the scale doesn't know says why the tendency is missing", () => {
   const el = document.createElement("div");
-  render(trend(hass, { entity: "sensor.odd_pressure", current: 751, past: 754, period: "3h" }), el);
+  render(
+    trend(hass, { entity: "sensor.odd_pressure", current: 751, past: 754, period: "3h", scale }),
+    el,
+  );
   expect(el.textContent?.replace(/\s+/g, " ").trim()).toBe("\u22123 torr in 3h");
   expect(el.querySelector(".unsupported")?.getAttribute("aria-label")).toBe(
     "No tendency for the unit torr.",
