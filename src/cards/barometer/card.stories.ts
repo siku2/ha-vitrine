@@ -27,7 +27,7 @@ type Story = StoryObj<typeof args>;
 
 const card = (a: typeof args, language: string): Card => {
   const el = document.createElement("vitrine-barometer-card") as Card;
-  const thresholds = THRESHOLDS[a.thresholds]!;
+  const thresholds = THRESHOLDS[a.thresholds] ?? [];
   el.setConfig({
     type: "custom:vitrine-barometer-card",
     entity: PRESSURE_ID,

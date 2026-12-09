@@ -47,17 +47,18 @@ export const barometerHass = ({
 }: BarometerFixture): HomeAssistant => {
   const to = Math.floor(Temporal.Now.instant().epochMilliseconds / STEP) * STEP;
   const pressure = converter("pressure", unit);
+  const at = (hoursAgo: number) => {
+    const hPa = pressureAt(weather, hoursAgo);
+    return pressure ? pressure.from(hPa, "hPa") : hPa;
+  };
   const samples: Sample[] = [];
-  for (let t = to - SPAN; t <= to; t += STEP) {
-    const hPa = pressureAt(weather, (to - t) / HOUR);
-    samples.push([epochMs(t), pressure ? pressure.from(hPa, "hPa") : hPa]);
-  }
+  for (let t = to - SPAN; t <= to; t += STEP) samples.push([epochMs(t), at((to - t) / HOUR)]);
   return fakeHass({
     language,
     entities: [
       {
         id: PRESSURE_ID,
-        state: unavailable ? "unavailable" : samples.at(-1)![1].toFixed(2),
+        state: unavailable ? "unavailable" : at(0).toFixed(2),
         name: "Outdoor pressure",
         unit,
         deviceClass: "atmospheric_pressure",
