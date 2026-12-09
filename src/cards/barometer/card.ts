@@ -8,7 +8,7 @@ import { PRESSURE_TENDENCY, type PressureUnit } from "~/design/pressure";
 import { tokens } from "~/design/tokens";
 import { type Converter, PRESSURE } from "~/design/units";
 import { moreInfo } from "~/ha/actions";
-import { readNumber } from "~/ha/entity";
+import { entityName, readNumber } from "~/ha/entity";
 import { formatEntity } from "~/ha/format";
 import type { ConfigForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
@@ -122,9 +122,7 @@ export class BarometerCard extends LitElement {
     const value = formatEntity(hass, c.entity);
     return html`<ha-card>
       <button @click=${() => moreInfo(this, c.entity)}>
-        <div class="name">
-          ${c.name ?? hass.states[c.entity]?.attributes.friendly_name ?? c.entity}
-        </div>
+        <div class="name">${entityName(hass, c.entity, c.name) ?? c.entity}</div>
         ${this.renderGauge(hass, c, past)}
         <div class="value">${value ? quantity(value) : missingValue(hass)}</div>
         ${trend(hass, {

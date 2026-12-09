@@ -9,7 +9,7 @@ import { PERCENT } from "~/design/scale";
 import { tokens } from "~/design/tokens";
 import { COMPASS_POINTS, beaufort, compassPoint, toMetersPerSecond } from "~/design/wind";
 import { moreInfo } from "~/ha/actions";
-import { readNumber } from "~/ha/entity";
+import { entityName, readNumber } from "~/ha/entity";
 import { type Quantity, formatEntity, formatQuantity } from "~/ha/format";
 import type { ConfigForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
@@ -162,7 +162,7 @@ export class WindCard extends LitElement {
   }
 
   private renderRose(hass: HomeAssistant, c: WindConfig, data: Rose | null) {
-    const name = hass.states[c.direction]?.attributes.friendly_name ?? t("editor.direction");
+    const name = entityName(hass, c.direction) ?? t("editor.direction");
     const direction = readNumber(hass, c.direction);
     return html`<button
       class="rose"
