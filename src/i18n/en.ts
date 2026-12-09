@@ -82,6 +82,7 @@ export const en = {
   "config.number": ({ option }: Option) => `${option} must be a number`,
   "config.boolean": ({ option }: Option) => `${option} must be true or false`,
   "config.positive": ({ option }: Option) => `${option} must be greater than 0`,
+  "config.period": ({ option }: Option) => `${option} must be a period like 6h or 7d`,
   "config.list": ({ option }: Option) => `${option} must be a list`,
   "config.mapping": ({ option }: Option) => `${option} must be a mapping`,
   "config.required": ({ option }: Option) => `${option} is required`,

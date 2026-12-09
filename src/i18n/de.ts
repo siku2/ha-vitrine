@@ -77,6 +77,7 @@ export const de: Strings = {
   "config.number": ({ option }) => `${option} muss eine Zahl sein`,
   "config.boolean": ({ option }) => `${option} muss true oder false sein`,
   "config.positive": ({ option }) => `${option} muss größer als 0 sein`,
+  "config.period": ({ option }) => `${option} muss ein Zeitraum wie 6h oder 7d sein`,
   "config.list": ({ option }) => `${option} muss eine Liste sein`,
   "config.mapping": ({ option }) => `${option} muss eine Zuordnung sein`,
   "config.required": ({ option }) => `${option} ist erforderlich`,

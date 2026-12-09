@@ -1,5 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { cardConfig, list, mapping, number, oneOf, optional, positive, string } from "./schema";
+import {
+  cardConfig,
+  list,
+  mapping,
+  number,
+  oneOf,
+  optional,
+  period,
+  positive,
+  string,
+} from "./schema";
 
 describe("primitives", () => {
   test("pass values of the right type", () => {
@@ -60,4 +70,11 @@ describe("cardConfig", () => {
   test("rejects a config that isn't a mapping", () => {
     expect(() => parse("card")).toThrow("Invalid configuration");
   });
+});
+
+test("period accepts hours and days", () => {
+  expect(period().check("36h", "periods[0]")).toBe("36h");
+  expect(() => period().check("1w", "periods[0]")).toThrow(
+    "periods[0] must be a period like 6h or 7d",
+  );
 });
