@@ -1,3 +1,4 @@
+import { type Period, isPeriod } from "~/design/period";
 import { type StringArgs, type StringKey, localize } from "~/i18n";
 
 type Mapping = Record<string, unknown>;
@@ -57,6 +58,11 @@ export const oneOf = <const O extends readonly (string | number)[]>(
     );
     return match ?? fail("config.one_of", { option, options: options.map(String) });
   },
+});
+
+// A time span like "6h" or "7d".
+export const period = (): Schema<Period> => ({
+  check: (value, option) => (isPeriod(value) ? value : fail("config.period", { option })),
 });
 
 export const optional = <T>(schema: Schema<T>): Schema<T | undefined> & { optional: true } => ({

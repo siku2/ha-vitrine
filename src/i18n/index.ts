@@ -12,7 +12,7 @@ export type StringKey = keyof Strings;
 
 // HA sets the page language from the user's profile, before cards render with the new `hass`.
 // The card picker and the config form don't get `hass`, so this is the one source for all strings.
-const pageLanguage = (): string => document.documentElement.lang || navigator.language;
+export const pageLanguage = (): string => document.documentElement.lang || navigator.language;
 
 // A full tag like `pt-BR` wins over its base language.
 const resolve = (tag: string): Language => [tag, tag.split("-")[0]!].find(isLanguage) ?? "en";

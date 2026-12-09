@@ -6,6 +6,7 @@ import {
   number,
   oneOf,
   optional,
+  period,
   positive,
   set,
   string,
@@ -89,4 +90,11 @@ describe("oneOf", () => {
     expect(oneOf([1, 2, 3]).check("2", "force")).toBe(2);
     expect(() => oneOf([1, 2]).check("4", "force")).toThrow("force must be 1 or 2");
   });
+});
+
+test("period accepts hours and days", () => {
+  expect(period().check("36h", "periods[0]")).toBe("36h");
+  expect(() => period().check("1w", "periods[0]")).toThrow(
+    "periods[0] must be a period like 6h or 7d",
+  );
 });
