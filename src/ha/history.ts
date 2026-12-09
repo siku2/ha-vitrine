@@ -1,4 +1,5 @@
 import { type EpochMs, epochMs } from "~/design/epoch";
+import { unitClassOf } from "~/design/units";
 import type { HomeAssistant } from "./hass";
 
 export type Sample = readonly [EpochMs, number];
@@ -25,12 +26,16 @@ const statistics = async (
   start: Temporal.Instant,
   step: Temporal.Duration,
 ): Promise<Sample[]> => {
+  // HA keeps statistics in the unit they were recorded in. It converts them to the sensor's current unit.
+  const unit = hass.states[entity]?.attributes.unit_of_measurement;
+  const unitClass = unitClassOf(unit);
   const result = await hass.callWS<Record<string, StatisticValue[]>>({
     type: "recorder/statistics_during_period",
     start_time: start.toString(),
     statistic_ids: [entity],
     period: Temporal.Duration.compare(step, { hours: 1 }) < 0 ? "5minute" : "hour",
     types: ["mean"],
+    ...(unitClass ? { units: { [unitClass]: unit } } : {}),
   });
   return (result[entity] ?? []).flatMap((v) =>
     typeof v.mean === "number" && Number.isFinite(v.mean)
