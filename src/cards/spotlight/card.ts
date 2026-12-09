@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { Loader } from "~/components/loader";
 import { missingValue } from "~/components/quantity";
 import "~/components/sparkline";
 import { type CssColor, cssVar } from "~/design/color";
@@ -33,11 +34,7 @@ export class SpotlightCard extends LitElement {
   private config?: SpotlightConfig;
   private _hass?: HomeAssistant;
   private resolved?: Resolved;
-  // Null until the history for the current graph has loaded.
-  private samples: Sample[] | null = null;
-  private samplesKey = "";
-  private loadedAt: Temporal.Instant | null = null;
-  private timer?: ReturnType<typeof setInterval>;
+  private history = new Loader<Sample[]>(this, REFRESH);
 
   static getConfigForm(): ConfigForm {
     return spotlightForm();
@@ -73,18 +70,6 @@ export class SpotlightCard extends LitElement {
     return this._hass;
   }
 
-  connectedCallback(): void {
-    super.connectedCallback();
-    this.timer = setInterval(() => this.load(), REFRESH.total("milliseconds"));
-    const age = this.loadedAt?.until(Temporal.Now.instant());
-    if (!age || Temporal.Duration.compare(age, REFRESH) > 0) this.load();
-  }
-
-  disconnectedCallback(): void {
-    super.disconnectedCallback();
-    clearInterval(this.timer);
-  }
-
   private affects(old: HomeAssistant, hass: HomeAssistant): boolean {
     if (old.locale !== hass.locale || old.themes !== hass.themes) return true;
     if (this.config?.device && (old.entities !== hass.entities || old.devices !== hass.devices))
@@ -98,34 +83,16 @@ export class SpotlightCard extends LitElement {
     if (!hass || !this.config) return;
     this.resolved = resolve(hass, this.config);
     const g = this.resolved.graph;
-    const key = g ? `${g.entity}|${g.hours}` : "";
-    if (key !== this.samplesKey) {
-      this.samplesKey = key;
-      this.samples = null;
-      this.load();
-    }
+    this.history.set(g && { key: `${g.entity}|${g.hours}`, load: () => this.loadGraph(g) });
     this.requestUpdate();
   }
 
-  // A failed request leaves the graph as it is until the next refresh.
-  private async load(): Promise<void> {
-    const hass = this._hass;
-    const g = this.resolved?.graph;
-    if (!hass || !g || !this.isConnected) return;
-    const key = this.samplesKey;
-    const now = Temporal.Now.instant();
-    this.loadedAt = now;
-    try {
-      const step = Temporal.Duration.from({
-        minutes: Math.round((g.hours * 60) / bucketCount(g.hours)),
-      });
-      const samples = await fetchSamples(hass, g.entity, now.subtract({ hours: g.hours }), step);
-      if (key !== this.samplesKey) return;
-      this.samples = samples;
-      this.requestUpdate();
-    } catch {
-      this.loadedAt = null;
-    }
+  private loadGraph(g: NonNullable<Resolved["graph"]>): Promise<Sample[]> {
+    const step = Temporal.Duration.from({
+      minutes: Math.round((g.hours * 60) / bucketCount(g.hours)),
+    });
+    const start = Temporal.Now.instant().subtract({ hours: g.hours });
+    return fetchSamples(this._hass!, g.entity, start, step);
   }
 
   private color(hass: HomeAssistant, r: Reading): CssColor {
@@ -184,9 +151,9 @@ export class SpotlightCard extends LitElement {
     const to = now.epochMilliseconds;
     const from = now.subtract({ hours: g.hours }).epochMilliseconds;
     const current = readNumber(hass, g.entity);
-    const samples = this.samples ?? [];
+    const samples = this.history.value;
     const live: Sample[] =
-      current === null || !this.samples ? samples : [...samples, [to, current]];
+      current === null || !samples ? (samples ?? []) : [...samples, [to, current]];
     // The header opens the same entity, so the graph is only a larger target for the pointer.
     return html`
       <vitrine-sparkline
