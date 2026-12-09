@@ -4,9 +4,9 @@ import { missingValue, quantity } from "~/components/quantity";
 import { loadTrend, pastValue, trend, trendStyles } from "~/components/trend";
 import { warning, warningStyles } from "~/components/warning";
 import { levelStyles, sortSteps } from "~/design/level";
-import { TENDENCY_PERIOD } from "~/design/pressure";
+import { type PressureUnit, TENDENCY_PERIOD } from "~/design/pressure";
 import { tokens } from "~/design/tokens";
-import { type Converter, converter } from "~/design/units";
+import { type Converter, PRESSURE } from "~/design/units";
 import { moreInfo } from "~/ha/actions";
 import { readNumber } from "~/ha/entity";
 import { formatEntity } from "~/ha/format";
@@ -76,7 +76,7 @@ export class BarometerCard extends LitElement {
   }
 
   // The default ends need a pressure unit that HA knows. Null without one.
-  private scale(pressure: Converter<"pressure"> | null, c: BarometerConfig): Scale | null {
+  private scale(pressure: Converter<PressureUnit> | null, c: BarometerConfig): Scale | null {
     const [lo, hi] = DEFAULT_RANGE.map((v) => pressure?.from(v, "hPa"));
     const min = c.min ?? lo;
     const max = c.max ?? hi;
@@ -89,7 +89,7 @@ export class BarometerCard extends LitElement {
     const stateObj = hass.states[c.entity];
     if (!stateObj) return warning(t("entity.missing", { entity: c.entity }));
     const unit = stateObj.attributes.unit_of_measurement;
-    const scale = this.scale(converter("pressure", unit), c);
+    const scale = this.scale(PRESSURE.converter(unit), c);
     if (!scale) {
       const problem = unit ? t("unit.unsupported", { unit }) : t("unit.missing");
       return warning(`${problem} ${t("unit.set_range")}`);

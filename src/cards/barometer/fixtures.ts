@@ -1,5 +1,5 @@
 import { epochMs } from "~/design/epoch";
-import { converter } from "~/design/units";
+import { PRESSURE } from "~/design/units";
 import type { HomeAssistant } from "~/ha/hass";
 import type { Sample } from "~/ha/history";
 import { fakeHass } from "~/testing/hass";
@@ -46,7 +46,7 @@ export const barometerHass = ({
   unavailable = false,
 }: BarometerFixture): HomeAssistant => {
   const to = Math.floor(Temporal.Now.instant().epochMilliseconds / STEP) * STEP;
-  const pressure = converter("pressure", unit);
+  const pressure = PRESSURE.converter(unit);
   const at = (hoursAgo: number) => {
     const hPa = pressureAt(weather, hoursAgo);
     return pressure ? pressure.from(hPa, "hPa") : hPa;
