@@ -9,10 +9,12 @@ const CALM = 14;
 const ARC = 360 / SECTORS / 2;
 const GAP_DEG = 3;
 
-const point = (deg: number, r: number) => {
+const xy = (deg: number, r: number): [string, string] => {
   const a = ((deg - 90) * Math.PI) / 180;
-  return `${(C + r * Math.cos(a)).toFixed(2)} ${(C + r * Math.sin(a)).toFixed(2)}`;
+  return [(C + r * Math.cos(a)).toFixed(2), (C + r * Math.sin(a)).toFixed(2)];
 };
+
+const point = (deg: number, r: number) => xy(deg, r).join(" ");
 
 const segment = (from: number, to: number, r0: number, r1: number) =>
   `M${point(from, r0)} L${point(from, r1)} A${r1} ${r1} 0 0 1 ${point(to, r1)} L${point(to, r0)} A${r0} ${r0} 0 0 0 ${point(from, r0)} Z`;
@@ -27,13 +29,13 @@ const bandColor = (band: number, bands: number) =>
   `color-mix(in srgb, var(--vitrine-wind-color) ${Math.round(40 + (60 * band) / Math.max(1, bands - 1))}%, var(--vitrine-wind-band-base))`;
 
 export const rose = (opts: {
-  rose?: Rose;
+  data?: Rose;
   current?: number;
   image?: string;
   imageRotation: number;
   labels: string[];
 }) => {
-  const { rose: r, current, image, imageRotation, labels } = opts;
+  const { data: r, current, image, imageRotation, labels } = opts;
   // Calm has no direction. It fills the center, the petals start at its edge.
   const hub = INNER + (r?.calm ?? 0) * CALM;
   const outer = RING - 6;
@@ -88,7 +90,7 @@ export const rose = (opts: {
     ${r && r.calm > 0 ? svg`<circle class="calm" cx=${C} cy=${C} r=${hub}></circle>` : nothing}
     <g class=${image ? "petals on-image" : "petals"}>${petals}</g>
     ${[0, 90, 180, 270].map((deg, i) => {
-      const [x, y] = point(deg, RING + 5).split(" ");
+      const [x, y] = xy(deg, RING + 5);
       return svg`<text class="label" x=${x} y=${y}>${labels[i]}</text>`;
     })}
     ${

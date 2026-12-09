@@ -121,7 +121,7 @@ export class WindCard extends LitElement {
     const speed = readNumber(hass, c.speed);
     const gust = readNumber(hass, c.gust);
     const direction = readNumber(hass, c.direction);
-    const bands = c.bands ?? defaultBands(unit);
+    const bands = c.bands ? [...c.bands].sort((a, b) => a - b) : defaultBands(unit);
     const data: Rose | undefined = this.history
       ? buildRose(this.history.samples, bands)
       : undefined;
@@ -156,22 +156,32 @@ export class WindCard extends LitElement {
         }
       </div>
       <div class="content">
-        <svg class="rose" viewBox="0 0 ${SIZE} ${SIZE}" @click=${() => moreInfo(this, c.direction)}>
-          ${rose({
-            rose: data,
-            current: direction ?? undefined,
-            image: c.image,
-            imageRotation: c.image_rotation ?? 0,
-            labels: [0, 4, 8, 12].map((i) => compass[i]!),
-          })}
-        </svg>
+        <button
+          class="rose"
+          aria-label=${hass.states[c.direction]?.attributes.friendly_name ?? t("editor.direction")}
+          @click=${() => moreInfo(this, c.direction)}
+        >
+          <svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">
+            ${rose({
+              data,
+              current: direction ?? undefined,
+              image: c.image,
+              imageRotation: c.image_rotation ?? 0,
+              labels: [0, 4, 8, 12].map((i) => compass[i]!),
+            })}
+          </svg>
+        </button>
         <dl>
           ${
             gust === null || !c.gust
               ? nothing
-              : html`<div @click=${() => moreInfo(this, c.gust!)}>
+              : html`<div>
                   <dt>${t("wind.gust")}</dt>
-                  <dd>${this.value(formatEntity(hass, c.gust))}</dd>
+                  <dd>
+                    <button @click=${() => moreInfo(this, c.gust!)}>
+                      ${this.value(formatEntity(hass, c.gust))}
+                    </button>
+                  </dd>
                 </div>`
           }
           ${
@@ -217,6 +227,11 @@ export class WindCard extends LitElement {
         text-align: inherit;
         cursor: pointer;
       }
+      button:focus-visible {
+        outline: 2px solid var(--vitrine-focus);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
       .header {
         display: flex;
         align-items: flex-start;
@@ -256,11 +271,12 @@ export class WindCard extends LitElement {
         align-items: center;
       }
       .rose {
-        display: block;
         justify-self: center;
         width: 100%;
         max-width: 320px;
-        cursor: pointer;
+      }
+      .rose svg {
+        display: block;
       }
       dl {
         margin: 0;

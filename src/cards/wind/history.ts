@@ -41,9 +41,10 @@ export const fetchWindHistory = async (
     if (d !== undefined && s !== undefined) samples.push({ direction: d, speed: s });
   });
 
+  // The first state is the one at `start`, which HA gives with the time of `start`. It may be older.
   let peak: Sample | undefined;
   for (const p of history[entities.gust ?? entities.speed] ?? []) {
-    if (p[0] >= from && (!peak || p[1] > peak[1])) peak = p;
+    if (p[0] > from && (!peak || p[1] > peak[1])) peak = p;
   }
   return {
     samples,

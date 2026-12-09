@@ -74,12 +74,16 @@ export const fakeHass = ({
   energy,
 }: FakeHassOptions): HomeAssistant => {
   const byId = new Map(entities.map((e) => [e.id, e]));
-  const samples = (ids: unknown, start: unknown, end: unknown) => {
+  // Like HA's history, `withStart` adds the last value before `start` at `start`.
+  const samples = (ids: unknown, start: unknown, end: unknown, withStart = false) => {
     const from = Temporal.Instant.from(String(start)).epochMilliseconds;
     const to = end ? Temporal.Instant.from(String(end)).epochMilliseconds : Infinity;
-    return (ids as string[]).map(
-      (id) => [id, (byId.get(id)?.samples ?? []).filter(([t]) => t >= from && t <= to)] as const,
-    );
+    return (ids as string[]).map((id) => {
+      const all = byId.get(id)?.samples ?? [];
+      const before = withStart ? all.filter(([t]) => t < from).at(-1) : undefined;
+      const inside = all.filter(([t]) => t >= from && t <= to);
+      return [id, before ? [[from, before[1]] as const, ...inside] : inside] as const;
+    });
   };
   const answer = (msg: { type: string; [key: string]: unknown }): unknown => {
     switch (msg.type) {
@@ -95,7 +99,7 @@ export const fakeHass = ({
         );
       case "history/history_during_period":
         return Object.fromEntries(
-          samples(msg.entity_ids, msg.start_time, msg.end_time).map(([id, s]) => [
+          samples(msg.entity_ids, msg.start_time, msg.end_time, true).map(([id, s]) => [
             id,
             s.map(([t, v]) => ({ s: String(v), lu: t / 1000 })),
           ]),
