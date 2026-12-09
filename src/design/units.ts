@@ -44,10 +44,10 @@ export type UnitClass = keyof typeof CLASSES;
 
 export type UnitOf<C extends UnitClass> = keyof (typeof CLASSES)[C] & string;
 
-const factors = (c: UnitClass): Readonly<Record<string, number>> => CLASSES[c];
+const FACTORS: { readonly [C in UnitClass]: Readonly<Record<UnitOf<C>, number>> } = CLASSES;
 
 export const isUnitOf = <C extends UnitClass>(c: C, unit: string | undefined): unit is UnitOf<C> =>
-  unit !== undefined && Object.hasOwn(factors(c), unit);
+  unit !== undefined && Object.hasOwn(FACTORS[c], unit);
 
 // The class of a unit, for HA's statistics API. Null for units that no class knows.
 export const unitClassOf = (unit: string | undefined): UnitClass | null =>
@@ -68,10 +68,10 @@ export const converter = <C extends UnitClass>(
   unit: string | undefined,
 ): Converter<C> | null => {
   if (!isUnitOf(c, unit)) return null;
-  const f = factors(c);
+  const f = FACTORS[c];
   return {
     unit,
-    to: (value, to) => (value / f[unit]!) * f[to]!,
-    from: (value, from) => (value / f[from]!) * f[unit]!,
+    to: (value, to) => (value / f[unit]) * f[to],
+    from: (value, from) => (value / f[from]) * f[unit],
   };
 };
