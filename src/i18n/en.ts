@@ -83,6 +83,7 @@ export const en = {
   "config.boolean": ({ option }: Option) => `${option} must be true or false`,
   "config.positive": ({ option }: Option) => `${option} must be greater than 0`,
   "config.list": ({ option }: Option) => `${option} must be a list`,
+  "config.unique": ({ option }: Option) => `${option} must not contain an item twice`,
   "config.mapping": ({ option }: Option) => `${option} must be a mapping`,
   "config.required": ({ option }: Option) => `${option} is required`,
   "config.unknown": ({ option }: Option) => `${option} is not a known option`,

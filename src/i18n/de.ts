@@ -78,6 +78,7 @@ export const de: Strings = {
   "config.boolean": ({ option }) => `${option} muss true oder false sein`,
   "config.positive": ({ option }) => `${option} muss größer als 0 sein`,
   "config.list": ({ option }) => `${option} muss eine Liste sein`,
+  "config.unique": ({ option }) => `${option} darf keinen Eintrag doppelt enthalten`,
   "config.mapping": ({ option }) => `${option} muss eine Zuordnung sein`,
   "config.required": ({ option }) => `${option} ist erforderlich`,
   "config.unknown": ({ option }) => `${option} ist keine bekannte Option`,

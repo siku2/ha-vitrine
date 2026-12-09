@@ -1,5 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { cardConfig, list, mapping, number, oneOf, optional, positive, string } from "./schema";
+import {
+  cardConfig,
+  list,
+  mapping,
+  number,
+  oneOf,
+  optional,
+  positive,
+  set,
+  string,
+} from "./schema";
 
 describe("primitives", () => {
   test("pass values of the right type", () => {
@@ -23,6 +33,18 @@ describe("list", () => {
   test("skips rows that the form added before their pending field is set", () => {
     const rows = list(mapping({ entity: string() }), { pending: "entity" });
     expect(rows.check([{ entity: "sensor.a" }, {}], "rows")).toEqual([{ entity: "sensor.a" }]);
+  });
+});
+
+describe("set", () => {
+  test("returns a set", () => {
+    expect(set(string()).check(["a", "b"], "periods")).toEqual(new Set(["a", "b"]));
+  });
+
+  test("rejects duplicates", () => {
+    expect(() => set(string()).check(["a", "a"], "periods")).toThrow(
+      "periods must not contain an item twice",
+    );
   });
 });
 
@@ -59,5 +81,12 @@ describe("cardConfig", () => {
 
   test("rejects a config that isn't a mapping", () => {
     expect(() => parse("card")).toThrow("Invalid configuration");
+  });
+});
+
+describe("oneOf", () => {
+  test("accepts numbers as text, like HA's select fields return them", () => {
+    expect(oneOf([1, 2, 3]).check("2", "force")).toBe(2);
+    expect(() => oneOf([1, 2]).check("4", "force")).toThrow("force must be 1 or 2");
   });
 });
