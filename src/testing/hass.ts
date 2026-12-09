@@ -10,13 +10,17 @@ const HA_STRINGS: Record<string, Record<HaStringKey, string>> = {
 };
 
 // A simple stand-in for HA's state formatting. Only English leaves out the space before "%".
-const formatParts = (language: string, stateObj: HassEntity): ValuePart[] => {
-  const digits = stateObj.state.split(".")[1]?.length ?? 0;
+const formatParts = (
+  language: string,
+  stateObj: HassEntity,
+  state = stateObj.state,
+): ValuePart[] => {
+  const digits = state.split(".")[1]?.length ?? 0;
   const format = new Intl.NumberFormat(language, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-  const value: ValuePart = { type: "value", value: format.format(Number(stateObj.state)) };
+  const value: ValuePart = { type: "value", value: format.format(Number(state)) };
   const unit = stateObj.attributes.unit_of_measurement;
   if (!unit) return [value];
   const gap: ValuePart[] =
@@ -102,7 +106,7 @@ export const fakeHass = ({
   return {
     locale: { language, time_zone: "local", time_format: "language" },
     config: { time_zone: "Pacific/Auckland" },
-    formatEntityStateToParts: (stateObj) => formatParts(language, stateObj),
+    formatEntityStateToParts: (stateObj, state) => formatParts(language, stateObj, state),
     localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
     states: Object.fromEntries(entities.map((e) => [e.id, state(e)])),
     entities: Object.fromEntries(

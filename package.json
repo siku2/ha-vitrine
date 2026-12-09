@@ -14,7 +14,8 @@
     "check": "tsc --noEmit",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "lint": "oxlint --deny-warnings"
+    "lint": "oxlint --deny-warnings",
+    "test": "vitest run"
   },
   "dependencies": {
     "lit": "3.3.3"
@@ -25,11 +26,13 @@
     "@storybook/addon-docs": "11.0.2",
     "@storybook/web-components-vite": "11.0.2",
     "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
     "home-assistant-js-websocket": "9.9.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "storybook": "11.0.2",
     "typescript": "7.0.2",
+    "vitest": "5.1.2",
     "yaml": "2.9.1"
   },
   "engines": {
