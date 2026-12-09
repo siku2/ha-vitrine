@@ -35,7 +35,7 @@ const statistics = async (
     statistic_ids: [entity],
     period: Temporal.Duration.compare(step, { hours: 1 }) < 0 ? "5minute" : "hour",
     types: ["mean"],
-    ...(unitClass ? { units: { [unitClass]: unit } } : {}),
+    ...(unitClass ? { units: { [unitClass.name]: unit } } : {}),
   });
   return (result[entity] ?? []).flatMap((v) =>
     typeof v.mean === "number" && Number.isFinite(v.mean)
