@@ -14,6 +14,8 @@ export const en = {
   "card.wind.name": "Vitrine Wind",
   "card.wind.description":
     "Wind rose of the recent wind, with the current speed, direction and gusts.",
+  "card.barometer.name": "Vitrine Barometer",
+  "card.barometer.description": "Air pressure and how it changed in the last 3 hours.",
   grid: "Grid",
   battery: "Battery",
   house: "House",
@@ -96,9 +98,14 @@ export const en = {
   "editor.bands": "Speed bands",
   "editor.bands_helper":
     "The Beaufort forces where the bands start. Below the first one is calm. Default: 1, 3 and 5.",
+  "editor.pressure": "Pressure sensor",
   "editor.trend": "Trend",
   "editor.trend_helper":
     "Shows how much the main sensor changed in this period. For air pressure, 3 h also shows the tendency.",
+  "editor.min": "Minimum",
+  "editor.max": "Maximum",
+  "editor.range_helper": "In the unit of the sensor. Default: 950 to 1050 hPa.",
+  "editor.pressure_thresholds_helper": "Each step colors the values from its value upwards.",
   "config.invalid": "Invalid configuration",
   "config.string": ({ option }: Option) => `${option} must be text`,
   "config.number": ({ option }: Option) => `${option} must be a number`,
@@ -112,6 +119,7 @@ export const en = {
   "config.unknown": ({ option }: Option) => `${option} is not a known option`,
   "config.one_of": ({ option, options }: Option & { options: readonly string[] }, { or }: Lists) =>
     `${option} must be ${or(options)}`,
+  "config.min_max": "min must be less than max",
   "config.required_any": ({ options }: { options: readonly string[] }, { or }: Lists) =>
     `${or(options)} is required`,
   "wind.gust": "Gust",
@@ -153,7 +161,10 @@ export const en = {
   "beaufort.12": "Hurricane",
   "trend.change": ({ change, period }: { change: string; period: string }) =>
     `${change} in ${period}`,
+  "entity.missing": ({ entity }: { entity: string }) => `Entity not available: ${entity}`,
   "unit.missing": "The sensor has no unit.",
+  "unit.unsupported": ({ unit }: { unit: string }) => `The unit ${unit} is not supported.`,
+  "unit.set_range": "Set a minimum and maximum for the gauge.",
   "trend.no_tendency": ({ unit }: { unit: string }) => `No tendency for the unit ${unit}.`,
   "tendency.falling_very_quickly": "Falling very rapidly",
   "tendency.falling_quickly": "Falling quickly",
