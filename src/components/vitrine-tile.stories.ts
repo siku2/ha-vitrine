@@ -41,20 +41,14 @@ export default {
 
 export const Default: Story = {};
 
-export const WithBadge: Story = {
-  args: { icon: "mdi:battery-50", name: "Battery", state: "652 W", badge: "52%", color: "#4db6ac" },
-};
-
-export const WithStateIcon: Story = {
+export const Battery: Story = {
   args: {
     icon: "mdi:battery-50",
     name: "Battery",
-    state: "1.50 kW",
+    state: "652 W",
+    badge: "52%",
+    color: "#4db6ac",
     stateIcon: "mdi:arrow-left",
     stateIconEnd: true,
   },
-};
-
-export const NotInteractive: Story = {
-  args: { name: "Other", state: "389 W", interactive: false },
 };

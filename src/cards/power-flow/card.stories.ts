@@ -85,13 +85,7 @@ export default {
 
 export const Curved: Story = {};
 
-export const Busbar: Story = { args: { lines: "busbar" } };
-
-export const Night: Story = { args: { second: 50, live: false } };
-
 export const ManyProducers: Story = { args: { producers: PRODUCERS.length, max_consumers: 5 } };
-
-export const EnergyDashboard: Story = { args: { energyDashboard: true } };
 
 export const MissingGridSensor: Story = { args: { gridAvailable: false } };
 
