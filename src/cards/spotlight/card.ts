@@ -18,6 +18,7 @@ import { type SpotlightConfig, parseConfig } from "./config";
 import { spotlightForm } from "./form";
 import { type Reading, type Resolved, resolve, resolvedEntities } from "./readings";
 import { stubConfig } from "./stub";
+import { defaultScale } from "./tendency";
 
 const REFRESH = Temporal.Duration.from({ minutes: 5 });
 const ICON = cssVar("--vitrine-spot-icon");
@@ -162,7 +163,8 @@ export class SpotlightCard extends LitElement {
     const recent = this.recent.value;
     if (!period || !recent) return nothing;
     const current = readNumber(hass, entity);
-    return trend(hass, { entity, current, past: pastValue(recent, period), period });
+    const past = pastValue(recent, period);
+    return trend(hass, { entity, current, past, period, scale: defaultScale(hass, entity) });
   }
 
   private renderGraph(hass: HomeAssistant, g: NonNullable<Resolved["graph"]>) {
