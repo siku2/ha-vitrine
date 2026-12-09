@@ -11,6 +11,9 @@ export const en = {
   "card.spotlight.name": "Vitrine Spotlight",
   "card.spotlight.description":
     "One sensor with its graph and related readings, colored by thresholds.",
+  "card.wind.name": "Vitrine Wind",
+  "card.wind.description":
+    "Wind rose of the recent wind, with the current speed, direction and gusts.",
   grid: "Grid",
   battery: "Battery",
   house: "House",
@@ -77,6 +80,22 @@ export const en = {
   "editor.fill_bands": "Bands, by height",
   "editor.fill_glow": "Glow, fading downwards with threshold lines",
   "editor.fill_vertical": "Vertical, by the value at each point in time",
+  "editor.title": "Title",
+  "editor.direction": "Wind direction",
+  "editor.speed": "Wind speed",
+  "editor.gust": "Gust speed",
+  "editor.image": "Picture",
+  "editor.image_helper":
+    "An aerial picture with the house in the center. It is shown under the rose.",
+  "editor.image_rotation": "Picture rotation",
+  "editor.image_rotation_helper":
+    "Turns the picture clockwise by this many degrees, so that north points up.",
+  "editor.periods": "Periods",
+  "editor.periods_helper":
+    "Default: 1 h and 24 h. In YAML, any number of hours or days works, like 2h or 14d.",
+  "editor.bands": "Speed bands",
+  "editor.bands_helper":
+    "The Beaufort forces where the bands start. Below the first one is calm. Default: 1, 3 and 5.",
   "config.invalid": "Invalid configuration",
   "config.string": ({ option }: Option) => `${option} must be text`,
   "config.number": ({ option }: Option) => `${option} must be a number`,
@@ -92,6 +111,14 @@ export const en = {
     `${option} must be ${or(options)}`,
   "config.required_any": ({ options }: { options: readonly string[] }, { or }: Lists) =>
     `${or(options)} is required`,
+  "wind.gust": "Gust",
+  "wind.peak_gust": "Peak gust",
+  "wind.peak_speed": "Peak speed",
+  "wind.no_history": "No wind history for this period",
+  "wind.summary": ({ direction, calm }: { direction: string; calm: string }) =>
+    `Mostly from ${direction}, calm ${calm} of the time`,
+  "wind.summary_calm": ({ calm }: { calm: string }) => `Calm ${calm} of the time`,
+  "wind.calm": "Calm",
   "compass.n": "N",
   "compass.nne": "NNE",
   "compass.ne": "NE",

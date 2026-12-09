@@ -67,7 +67,7 @@ describe("mapping", () => {
 describe("cardConfig", () => {
   const parse = cardConfig({
     entity: string(),
-    periods: optional(list(string())),
+    periods: optional(set(string())),
     max: optional(positive()),
   });
 
