@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { epochMs } from "~/design/epoch";
 import { fakeHass } from "~/testing/hass";
-import { fetchHistory, fetchSamples, numericSamples } from "./history";
+import { fetchHistory, fetchSamples, numericSamples, valueAt } from "./history";
 
 test("numericSamples keeps the states that are numbers", () => {
   expect(
@@ -24,6 +24,29 @@ test("fetchHistory gives whole milliseconds", async () => {
   });
   const states = await fetchHistory(hass, ["sensor.a"], Temporal.Instant.fromEpochMilliseconds(0));
   expect(states["sensor.a"]).toEqual([{ state: "1", time: 1_000_000 }]);
+});
+
+const samples = [
+  [epochMs(1000), 10],
+  [epochMs(2000), 20],
+] as const;
+
+test("valueAt holds the earlier value by default", () => {
+  expect(valueAt(samples, epochMs(1500))).toBe(10);
+  expect(valueAt(samples, epochMs(2000))).toBe(20);
+});
+
+test("valueAt can interpolate linearly", () => {
+  expect(valueAt(samples, epochMs(1500), { interpolation: "linear" })).toBe(15);
+});
+
+test("valueAt keeps the last value after the last sample", () => {
+  expect(valueAt(samples, epochMs(5000))).toBe(20);
+  expect(valueAt(samples, epochMs(5000), { interpolation: "linear" })).toBe(20);
+});
+
+test("valueAt has no value before the first sample", () => {
+  expect(valueAt(samples, epochMs(500))).toBeNull();
 });
 
 test("fetchSamples asks HA for statistics in the sensor's unit", async () => {

@@ -104,3 +104,28 @@ export const bucket = (samples: Sample[], from: EpochMs, to: EpochMs, count: num
   }
   return out;
 };
+
+// How to read a value between two samples. `hold` keeps the earlier value until the next sample,
+// like HA's recorded states, which only change on updates. `linear` draws a straight line between them.
+export type Interpolation = "hold" | "linear";
+
+// The value at `at`. Null before the first sample.
+export const valueAt = (
+  samples: readonly Sample[],
+  at: EpochMs,
+  { interpolation = "hold" }: { interpolation?: Interpolation } = {},
+): number | null => {
+  let before: Sample | undefined;
+  let after: Sample | undefined;
+  for (const s of samples) {
+    if (s[0] <= at) before = s;
+    else {
+      after = s;
+      break;
+    }
+  }
+  if (!before) return null;
+  if (!after || interpolation === "hold") return before[1];
+  const share = (at - before[0]) / (after[0] - before[0]);
+  return before[1] + (after[1] - before[1]) * share;
+};

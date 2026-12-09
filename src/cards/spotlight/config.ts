@@ -10,6 +10,7 @@ import {
   number,
   oneOf,
   optional,
+  period,
   positive,
   string,
 } from "~/ha/schema";
@@ -39,6 +40,8 @@ const parse = cardConfig({
   icon: optional(string()),
   thresholds: optional(thresholds),
   entities: optional(list(reading, { pending: "entity" })),
+  // How much the main sensor changed in this period.
+  trend: optional(period()),
   hide_graph: optional(boolean()),
   graph: optional(
     mapping({

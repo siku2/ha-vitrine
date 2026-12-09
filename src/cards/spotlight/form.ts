@@ -1,6 +1,7 @@
 import { SPARK_FILLS } from "~/components/sparkline";
-import { localize as t } from "~/i18n";
+import { localize as t, pageLanguage } from "~/i18n";
 import { LEVELS } from "~/design/level";
+import { COMMON_PERIODS, formatPeriod } from "~/design/period";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { parseConfig } from "./config";
 
@@ -62,6 +63,20 @@ const schema = (): Field[] => {
       },
       "editor.readings",
       "editor.readings_helper",
+    ),
+    field(
+      "trend",
+      {
+        select: {
+          mode: "dropdown",
+          options: COMMON_PERIODS.map((p) => ({
+            value: p,
+            label: formatPeriod(p, pageLanguage()),
+          })),
+        },
+      },
+      "editor.trend",
+      "editor.trend_helper",
     ),
     field("hide_graph", { boolean: {} }, "editor.hide_graph"),
     {

@@ -3,6 +3,7 @@ import { repeat } from "lit/directives/repeat.js";
 import { Loader } from "~/components/loader";
 import { missingValue } from "~/components/quantity";
 import "~/components/sparkline";
+import { loadTrend, pastValue, trend, trendStyles } from "~/components/trend";
 import { type CssColor, cssVar } from "~/design/color";
 import { toEpochMs } from "~/design/epoch";
 import { levelStyles, stepAt, stepColor } from "~/design/level";
@@ -36,6 +37,7 @@ export class SpotlightCard extends LitElement {
   private _hass?: HomeAssistant;
   private resolved?: Resolved;
   private history = new Loader<Sample[]>(this, REFRESH);
+  private recent = new Loader<Sample[]>(this, REFRESH);
 
   static getConfigForm(): ConfigForm {
     return spotlightForm();
@@ -85,6 +87,13 @@ export class SpotlightCard extends LitElement {
     this.resolved = resolve(hass, this.config);
     const g = this.resolved.graph;
     this.history.set(g && { key: `${g.entity}|${g.hours}`, load: () => this.loadGraph(g) });
+    const entity = this.resolved.spotlight?.entity;
+    const period = this.config.trend;
+    this.recent.set(
+      entity && period
+        ? { key: `${entity}|${period}`, load: () => loadTrend(hass, entity, period) }
+        : undefined,
+    );
     this.requestUpdate();
   }
 
@@ -135,6 +144,7 @@ export class SpotlightCard extends LitElement {
         <div class="info">
           <div class="name">${r.name}</div>
           <div class="value">${this.renderState(hass, formatEntity(hass, spot.entity))}</div>
+          ${this.renderTrend(hass, spot.entity)}
         </div>
         <ha-state-icon
           class="icon"
@@ -145,6 +155,14 @@ export class SpotlightCard extends LitElement {
         ></ha-state-icon>
       </div>
     `;
+  }
+
+  private renderTrend(hass: HomeAssistant, entity: string) {
+    const period = this.config?.trend;
+    const recent = this.recent.value;
+    if (!period || !recent) return nothing;
+    const current = readNumber(hass, entity);
+    return trend(hass, { entity, current, past: pastValue(recent, period), period });
   }
 
   private renderGraph(hass: HomeAssistant, g: NonNullable<Resolved["graph"]>) {
@@ -216,6 +234,7 @@ export class SpotlightCard extends LitElement {
   static styles = [
     tokens,
     levelStyles,
+    trendStyles,
     css`
       :host {
         display: block;
