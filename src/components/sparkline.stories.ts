@@ -70,10 +70,4 @@ export default {
 
 export const Glow: Story = {};
 
-export const Bands: Story = { args: { fill: "bands" } };
-
-export const Vertical: Story = { args: { fill: "vertical", shape: "wave" } };
-
-export const NoThresholds: Story = { args: { thresholds: "none", reference: false } };
-
 export const SinglePoint: Story = { args: { points: 1 } };

@@ -7,7 +7,7 @@ import { HOUSE_IMAGE, WIND, type Wind, windConfig, windHass } from "./fixtures";
 
 type Card = HTMLElement & { hass?: HomeAssistant; setConfig(c: unknown): void };
 
-const args = { wind: "calm" as Wind, image: true, periods: "1h,24h", color: "", greyscale: 50 };
+const args = { wind: "breezy" as Wind, image: true, periods: "1h,24h", color: "", greyscale: 50 };
 
 type Story = StoryObj<typeof args>;
 
@@ -43,15 +43,7 @@ export default {
   },
 } satisfies Meta<typeof args>;
 
-export const Calm: Story = {};
-
-export const Breezy: Story = { args: { wind: "breezy" } };
-
-export const Stormy: Story = { args: { wind: "stormy" } };
-
-export const WithoutImage: Story = { args: { image: false, wind: "breezy" } };
-
-export const Narrow: Story = { globals: { width: "340" } };
+export const Breezy: Story = {};
 
 export const Editor: Story = {
   parameters: { fullWidth: true, controls: { disable: true } },

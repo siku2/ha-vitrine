@@ -110,8 +110,6 @@ export default {
 
 export const Device: Story = {};
 
-export const FewReadings: Story = { args: { device: "hallway" } };
-
 export const Reference: Story = {
   args: {
     device: "workshop",
@@ -121,14 +119,6 @@ export const Reference: Story = {
     readings: ["sensor.workshop_temperature", "sensor.workshop_humidity"],
   },
 };
-
-export const NoGraph: Story = { args: { device: "greenhouse", hide_graph: true } };
-
-export const NoThresholds: Story = {
-  args: { device: NONE, entity: "sensor.living_room_temperature", hours_to_show: 168 },
-};
-
-export const CustomColors: Story = { args: { thresholds: "colors" } };
 
 export const Unavailable: Story = { args: { unavailable: "sensor.living_room_carbon_dioxide" } };
 
