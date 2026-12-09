@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-09
+
+### Added
+
+- get statistics in the sensor's unit (#37)
+- add a trend line to the spotlight card (#38)
+- add barometer card (#39)
+
+### Fixed
+
+- round history times to whole milliseconds (#34)
+
+### Other
+
+- drop stories that only change one control (#36)
+
 ## [2026.12.1] - 2026-12-09
 
 ### Added
