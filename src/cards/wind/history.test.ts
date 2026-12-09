@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { epochMs } from "~/design/epoch";
 import { fakeHass } from "~/testing/hass";
 import { loadWindHistory, windPeak, windSpans } from "./history";
 
@@ -14,18 +15,18 @@ const hass = fakeHass({
       id: entities.direction,
       state: "180",
       samples: [
-        [now - 120 * MIN, 90],
-        [now - 30 * MIN, 180],
+        [epochMs(now - 120 * MIN), 90],
+        [epochMs(now - 30 * MIN), 180],
       ],
     },
-    { id: entities.speed, state: "4", samples: [[now - 120 * MIN, 5]] },
+    { id: entities.speed, state: "4", samples: [[epochMs(now - 120 * MIN), 5]] },
     {
       id: entities.gust,
       state: "9",
       samples: [
-        [now - 180 * MIN, 30],
-        [now - 15 * MIN, 12],
-        [now - 5 * MIN, 9],
+        [epochMs(now - 180 * MIN), 30],
+        [epochMs(now - 15 * MIN), 12],
+        [epochMs(now - 5 * MIN), 9],
       ],
     },
   ],
@@ -45,11 +46,11 @@ test("leaves out the time without a number", () => {
     start,
     end: Temporal.Instant.fromEpochMilliseconds(30),
     states: {
-      [entities.direction]: [{ state: "90", time: 0 }],
+      [entities.direction]: [{ state: "90", time: epochMs(0) }],
       [entities.speed]: [
-        { state: "5", time: 0 },
-        { state: "unavailable", time: 10 },
-        { state: "6", time: 20 },
+        { state: "5", time: epochMs(0) },
+        { state: "unavailable", time: epochMs(10) },
+        { state: "6", time: epochMs(20) },
       ],
     },
   };

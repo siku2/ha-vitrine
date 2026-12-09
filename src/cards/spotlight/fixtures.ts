@@ -1,5 +1,7 @@
+import { epochMs } from "~/design/epoch";
 import type { HomeAssistant } from "~/ha/hass";
 import { type FakeEntity, fakeHass } from "~/testing/hass";
+import type { Sample } from "~/ha/history";
 
 interface Sensor {
   key: string;
@@ -76,15 +78,9 @@ const decimals = (v: number): number =>
   Number.isInteger(v) ? 0 : (String(v).split(".")[1]?.length ?? 0);
 
 // A smooth random walk that ends at `value`, the same for every render.
-const series = (
-  seed: number,
-  value: number,
-  swing: number,
-  from: number,
-  to: number,
-): [number, number][] => {
+const series = (seed: number, value: number, swing: number, from: number, to: number): Sample[] => {
   const step = 5 * 60_000;
-  const out: [number, number][] = [];
+  const out: Sample[] = [];
   let s = seed;
   const rand = () => {
     s = (s * 16807) % 2147483647;
@@ -93,7 +89,7 @@ const series = (
   let v = 0;
   let dv = 0;
   for (let t = to; t >= from; t -= step) {
-    out.push([t, value * (1 + v)]);
+    out.push([epochMs(t), value * (1 + v)]);
     dv = dv * 0.97 + rand() * swing * 0.01;
     v = Math.max(-0.8, Math.min(0.8, v + dv));
   }

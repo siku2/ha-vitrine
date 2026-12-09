@@ -1,3 +1,4 @@
+import { type EpochMs, toEpochMs, toInstant } from "~/design/epoch";
 import type { HomeAssistant } from "~/ha/hass";
 import { type HistoryState, fetchHistory, numericSamples } from "~/ha/history";
 import type { WindSpan } from "./wind";
@@ -18,7 +19,7 @@ export interface WindHistory {
 const ids = (e: WindEntities) => [e.direction, e.speed, ...(e.gust ? [e.gust] : [])];
 
 // Drops the states before `start`, except the one that was current at `start`.
-const trim = (states: readonly HistoryState[], start: number): HistoryState[] => {
+const trim = (states: readonly HistoryState[], start: EpochMs): HistoryState[] => {
   let first = -1;
   while (first + 1 < states.length && states[first + 1]!.time <= start) first++;
   if (first === -1) return [...states];
@@ -41,9 +42,9 @@ export const loadWindHistory = async (
       const fresh = loaded[id] ?? [];
       // The new list starts with the state at `from.end`, which `from` already has.
       const all = from
-        ? [...(from.states[id] ?? []), ...fresh.filter((s) => s.time > from.end.epochMilliseconds)]
+        ? [...(from.states[id] ?? []), ...fresh.filter((s) => s.time > toEpochMs(from.end))]
         : fresh;
-      return [id, trim(all, start.epochMilliseconds)];
+      return [id, trim(all, toEpochMs(start))];
     }),
   );
   return { start, end, states };
@@ -66,7 +67,7 @@ export const windSpans = (history: WindHistory, entities: WindEntities): WindSpa
   events.forEach((e, i) => {
     if (e.direction) direction = numeric(e.state);
     else speed = numeric(e.state);
-    const next = events[i + 1]?.time ?? history.end.epochMilliseconds;
+    const next = events[i + 1]?.time ?? toEpochMs(history.end);
     if (direction !== null && speed !== null && next > e.time) {
       spans.push({ direction, speed, duration: next - e.time });
     }
@@ -77,10 +78,9 @@ export const windSpans = (history: WindHistory, entities: WindEntities): WindSpa
 // The highest gust, or speed without a gust sensor. The state at `start` may be older, so it doesn't count.
 export const windPeak = (history: WindHistory, entities: WindEntities) => {
   const states = history.states[entities.gust ?? entities.speed] ?? [];
-  let peak: { value: number; time: number } | undefined;
+  let peak: { value: number; time: EpochMs } | undefined;
   for (const [time, value] of numericSamples(states)) {
-    if (time > history.start.epochMilliseconds && (!peak || value > peak.value))
-      peak = { value, time };
+    if (time > toEpochMs(history.start) && (!peak || value > peak.value)) peak = { value, time };
   }
-  return peak && { value: peak.value, time: Temporal.Instant.fromEpochMilliseconds(peak.time) };
+  return peak && { value: peak.value, time: toInstant(peak.time) };
 };
