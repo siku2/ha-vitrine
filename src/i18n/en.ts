@@ -96,6 +96,9 @@ export const en = {
   "editor.bands": "Speed bands",
   "editor.bands_helper":
     "The Beaufort forces where the bands start. Below the first one is calm. Default: 1, 3 and 5.",
+  "editor.trend": "Trend",
+  "editor.trend_helper":
+    "Shows how much the main sensor changed in this period. For air pressure, 3 h also shows the tendency.",
   "config.invalid": "Invalid configuration",
   "config.string": ({ option }: Option) => `${option} must be text`,
   "config.number": ({ option }: Option) => `${option} must be a number`,
@@ -148,6 +151,19 @@ export const en = {
   "beaufort.10": "Storm",
   "beaufort.11": "Violent storm",
   "beaufort.12": "Hurricane",
+  "trend.change": ({ change, period }: { change: string; period: string }) =>
+    `${change} in ${period}`,
+  "unit.missing": "The sensor has no unit.",
+  "trend.no_tendency": ({ unit }: { unit: string }) => `No tendency for the unit ${unit}.`,
+  "tendency.falling_very_quickly": "Falling very rapidly",
+  "tendency.falling_quickly": "Falling quickly",
+  "tendency.falling": "Falling",
+  "tendency.falling_slowly": "Falling slowly",
+  "tendency.steady": "Steady",
+  "tendency.rising_slowly": "Rising slowly",
+  "tendency.rising": "Rising",
+  "tendency.rising_quickly": "Rising quickly",
+  "tendency.rising_very_quickly": "Rising very rapidly",
 };
 
 // Every other language must define exactly these keys. `tsc` reports missing or unknown ones.

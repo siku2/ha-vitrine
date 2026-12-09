@@ -3,6 +3,7 @@ import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
 import "~/index";
 import { cardEditor } from "~/testing/editor/editor";
 import type { Step } from "~/design/level";
+import type { Period } from "~/design/period";
 import type { SpotlightConfig } from "./config";
 import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
 
@@ -31,6 +32,7 @@ const args = {
   name: "",
   readings: [] as string[],
   thresholds: "default",
+  trend: "" as "" | Period,
   hide_graph: false,
   hours_to_show: 24,
   reference: NONE,
@@ -66,6 +68,11 @@ export default {
       description:
         "Thresholds of the main sensor. `default` uses the defaults for its device class.",
     },
+    trend: {
+      control: "inline-radio",
+      options: ["", "1h", "3h", "24h"],
+      description: "Change of the main sensor in this period. Empty hides it.",
+    },
     hide_graph: { control: "boolean" },
     hours_to_show: { control: { type: "range", min: 1, max: 168 } },
     reference: {
@@ -97,6 +104,7 @@ export default {
         ? { entities: args.readings.map((entity: string) => ({ entity })) }
         : {}),
       ...(thresholds ? { thresholds } : {}),
+      ...(args.trend ? { trend: args.trend } : {}),
       ...(args.hide_graph ? { hide_graph: true } : {}),
       graph,
     });
@@ -118,6 +126,10 @@ export const Reference: Story = {
     reference: "sensor.workshop_radon_longterm_average",
     readings: ["sensor.workshop_temperature", "sensor.workshop_humidity"],
   },
+};
+
+export const Trend: Story = {
+  args: { device: NONE, entity: "sensor.living_room_pressure", trend: "3h" },
 };
 
 export const Unavailable: Story = { args: { unavailable: "sensor.living_room_carbon_dioxide" } };
