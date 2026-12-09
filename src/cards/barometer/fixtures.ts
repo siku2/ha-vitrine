@@ -46,7 +46,7 @@ export const barometerHass = ({
   unavailable = false,
 }: BarometerFixture): HomeAssistant => {
   const to = Math.floor(Temporal.Now.instant().epochMilliseconds / STEP) * STEP;
-  const pressure = PRESSURE.converter(unit);
+  const pressure = PRESSURE.has(unit) ? PRESSURE.converter(unit) : null;
   const at = (hoursAgo: number) => {
     const hPa = pressureAt(weather, hoursAgo);
     return pressure ? pressure.from(hPa, "hPa") : hPa;

@@ -89,7 +89,7 @@ export class BarometerCard extends LitElement {
     const stateObj = hass.states[c.entity];
     if (!stateObj) return warning(t("entity.missing", { entity: c.entity }));
     const unit = stateObj.attributes.unit_of_measurement;
-    const scale = this.scale(PRESSURE.converter(unit), c);
+    const scale = this.scale(PRESSURE.has(unit) ? PRESSURE.converter(unit) : null, c);
     if (!scale) {
       const problem = unit ? t("unit.unsupported", { unit }) : t("unit.missing");
       return warning(`${problem} ${t("unit.set_range")}`);
