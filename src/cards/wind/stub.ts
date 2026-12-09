@@ -7,6 +7,9 @@ const byClass = (hass: HomeAssistant, deviceClass: string): HassEntity[] =>
       !!e && e.entity_id.startsWith("sensor.") && e.attributes.device_class === deviceClass,
   );
 
+// "Gust" in English and German entity IDs and names.
+const GUST = /gust|böe|boe/i;
+
 // The card picker preview. Prefers speed and gust sensors from the device of the direction sensor.
 export const stubConfig = (hass: HomeAssistant): Omit<WindConfig, "type"> => {
   const direction = byClass(hass, "wind_direction")[0];
@@ -14,7 +17,7 @@ export const stubConfig = (hass: HomeAssistant): Omit<WindConfig, "type"> => {
   const speeds = byClass(hass, "wind_speed");
   const nearby = speeds.filter((e) => device && hass.entities[e.entity_id]?.device_id === device);
   const pool = nearby.length > 0 ? nearby : speeds;
-  const gust = pool.find((e) => /gust/.test(e.entity_id));
+  const gust = pool.find((e) => GUST.test(`${e.entity_id} ${e.attributes.friendly_name ?? ""}`));
   const speed = pool.find((e) => e !== gust);
   return {
     direction: direction?.entity_id ?? "sensor.wind_direction",

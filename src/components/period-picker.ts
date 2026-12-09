@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
-import { localize as t } from "~/i18n";
-import type { Period } from "~/design/period";
+import { pageLanguage } from "~/i18n";
+import { type Period, formatPeriod } from "~/design/period";
 import { tokens } from "~/design/tokens";
 
 export class PeriodChangeEvent extends Event {
@@ -59,7 +59,7 @@ export class VitrinePeriodPicker extends LitElement {
     return this.periods.map(
       (p) =>
         html`<button aria-pressed=${p === this.selected} @click=${() => this.select(p)}>
-          ${t(`period.${p}`)}
+          ${formatPeriod(p, pageLanguage())}
         </button>`,
     );
   }

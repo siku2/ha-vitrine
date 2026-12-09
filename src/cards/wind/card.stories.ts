@@ -17,7 +17,7 @@ export default {
   argTypes: {
     wind: { control: "inline-radio", options: WIND },
     image: { description: "Show the house below the rose" },
-    periods: { control: "inline-radio", options: ["1h,24h", "24h", "1h,24h,7d"] },
+    periods: { control: "inline-radio", options: ["1h,24h", "24h", "1h,24h,7d", "3h,12h,3d"] },
     greyscale: {
       control: { type: "range", min: 0, max: 100, step: 5 },
       description: "How much of the photo's color is removed, in percent",
@@ -53,7 +53,6 @@ export const WithoutImage: Story = { args: { image: false, wind: "breezy" } };
 
 export const Narrow: Story = { globals: { width: "340" } };
 
-// Without the picture, because its data URL would fill the text field.
 export const Editor: Story = {
   parameters: { fullWidth: true, controls: { disable: true } },
   render: (_args, { globals }) => {
@@ -63,7 +62,7 @@ export const Editor: Story = {
       card,
       hass,
       width: Number(globals.width),
-      config: windConfig({ image: undefined, periods: ["1h", "24h"] }),
+      config: windConfig({ periods: ["1h", "24h"] }),
     });
     card.hass = hass;
     return editor;

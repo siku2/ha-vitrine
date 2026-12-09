@@ -1,84 +1,56 @@
-const TO_METERS_PER_SECOND: Record<string, number> = {
-  "m/s": 1,
-  "km/h": 1 / 3.6,
-  mph: 0.44704,
-  kn: 0.514444,
-  "ft/s": 0.3048,
-};
+import {
+  type Beaufort,
+  COMPASS_POINTS,
+  beaufortMinimum,
+  compassIndex,
+  fromMetersPerSecond,
+} from "~/design/wind";
 
-// Upper limits of Beaufort 0 to 11 in m/s.
-const BEAUFORT = [0.5, 1.5, 3.3, 5.5, 7.9, 10.7, 13.8, 17.1, 20.7, 24.4, 28.4, 32.6];
+export const SECTORS = COMPASS_POINTS.length;
 
-export const toMetersPerSecond = (value: number, unit: string | undefined): number =>
-  value * (TO_METERS_PER_SECOND[unit ?? "m/s"] ?? 1);
+// Bands start at these forces. Below the first one is calm.
+export const DEFAULT_BANDS: readonly Beaufort[] = [1, 3, 5];
 
-export const fromMetersPerSecond = (value: number, unit: string | undefined): number =>
-  value / (TO_METERS_PER_SECOND[unit ?? "m/s"] ?? 1);
+// The lowest speed of each band in the speed sensor's unit.
+export const bandMinimums = (bands: Iterable<Beaufort>, unit: string | undefined): number[] =>
+  [...bands]
+    .sort((a, b) => a - b)
+    .map((force) => fromMetersPerSecond(beaufortMinimum(force), unit));
 
-export type Beaufort = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
-
-export const beaufort = (speed: number): Beaufort => {
-  const i = BEAUFORT.findIndex((limit) => speed < limit);
-  return (i === -1 ? 12 : i) as Beaufort;
-};
-
-export const defaultBands = (unit: string | undefined): number[] =>
-  [BEAUFORT[0]!, BEAUFORT[2]!, BEAUFORT[4]!].map((limit) =>
-    Math.max(1, Math.round(fromMetersPerSecond(limit, unit))),
-  );
-
-// The 16 compass directions, clockwise from north.
-export const DIRECTIONS = [
-  "n",
-  "nne",
-  "ne",
-  "ene",
-  "e",
-  "ese",
-  "se",
-  "sse",
-  "s",
-  "ssw",
-  "sw",
-  "wsw",
-  "w",
-  "wnw",
-  "nw",
-  "nnw",
-] as const;
-
-export type Direction = (typeof DIRECTIONS)[number];
-
-export const SECTORS = DIRECTIONS.length;
-
-export const sector = (deg: number): number =>
-  Math.round((((deg % 360) + 360) % 360) / (360 / SECTORS)) % SECTORS;
+// How long the wind blew from a direction at a speed, in ms.
+export interface WindSpan {
+  direction: number;
+  speed: number;
+  duration: number;
+}
 
 export interface Rose {
-  // shares[sector][band - 1] as a part of all samples. Band 0 is calm and has no direction.
+  // shares[sector][band] as a part of the whole time. Calm has no direction.
   shares: number[][];
   calm: number;
+  // The largest share of a sector.
   max: number;
 }
 
-export interface WindSample {
-  direction: number;
-  speed: number;
-}
-
-export const buildRose = (samples: WindSample[], bands: number[]): Rose => {
-  const shares = Array.from({ length: SECTORS }, () =>
-    Array.from({ length: bands.length }, () => 0),
-  );
+// Null without any time with both a direction and a speed.
+export const buildRose = (spans: readonly WindSpan[], minimums: readonly number[]): Rose | null => {
+  const total = spans.reduce((sum, s) => sum + s.duration, 0);
+  if (total <= 0) return null;
+  const shares = Array.from({ length: SECTORS }, () => minimums.map(() => 0));
   let calm = 0;
-  for (const s of samples) {
-    const i = bands.findIndex((limit) => s.speed < limit);
-    const band = i === -1 ? bands.length : i;
-    if (band === 0) calm++;
-    else shares[sector(s.direction)]![band - 1]! += 1;
+  for (const s of spans) {
+    // The minimums are sorted. The number of them at or below the speed gives the band.
+    const band = minimums.filter((min) => s.speed >= min).length - 1;
+    if (band === -1) calm += s.duration;
+    else shares[compassIndex(s.direction)]![band]! += s.duration / total;
   }
-  const n = samples.length || 1;
-  for (const row of shares) for (let b = 0; b < row.length; b++) row[b]! /= n;
-  const max = Math.max(...shares.map((row) => row.reduce((a, b) => a + b, 0)), 0);
-  return { shares, calm: calm / n, max };
+  const max = Math.max(...shares.map((row) => row.reduce((a, b) => a + b, 0)));
+  return { shares, calm: calm / total, max };
+};
+
+// The sector with the most wind, or null without any wind.
+export const prevailing = (rose: Rose): number | null => {
+  const totals = rose.shares.map((row) => row.reduce((a, b) => a + b, 0));
+  const max = Math.max(...totals);
+  return max > 0 ? totals.indexOf(max) : null;
 };

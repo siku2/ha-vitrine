@@ -1,47 +1,38 @@
 import { LitElement, css, html, nothing } from "lit";
+import { Loader } from "~/components/loader";
 import "~/components/period-picker";
 import type { PeriodChangeEvent } from "~/components/period-picker";
-import { missingValue, quantity } from "~/components/quantity";
+import { missingValue, quantity, quantityText } from "~/components/quantity";
 import { userColor } from "~/design/color";
-import { localize as t } from "~/i18n";
 import { type Period, periodDuration, sortPeriods } from "~/design/period";
 import { PERCENT } from "~/design/scale";
 import { tokens } from "~/design/tokens";
+import { COMPASS_POINTS, beaufort, compassPoint, toMetersPerSecond } from "~/design/wind";
 import { moreInfo } from "~/ha/actions";
 import { readNumber } from "~/ha/entity";
 import { type Quantity, formatEntity, formatQuantity } from "~/ha/format";
 import type { ConfigForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime } from "~/ha/time";
+import { localize as t } from "~/i18n";
 import { type WindConfig, parseConfig } from "./config";
 import { windForm } from "./form";
-import { type WindHistory, fetchWindHistory } from "./history";
-import { SIZE, rose, roseStyles } from "./rose";
+import { type WindHistory, loadWindHistory, windPeak, windSpans } from "./history";
+import { SIZE, bandColor, rose, roseStyles } from "./rose";
 import { stubConfig } from "./stub";
-import {
-  DIRECTIONS,
-  type Rose,
-  beaufort,
-  buildRose,
-  defaultBands,
-  sector,
-  toMetersPerSecond,
-} from "./wind";
+import { DEFAULT_BANDS, type Rose, bandMinimums, buildRose, prevailing } from "./wind";
 
 const REFRESH = Temporal.Duration.from({ minutes: 5 });
 const RECENT = Temporal.Duration.from({ hours: 12 });
-const DEFAULT_PERIODS: ReadonlySet<Period> = new Set(["1h", "24h"]);
+const DEFAULT_PERIODS: readonly Period[] = ["1h", "24h"];
 
 export class WindCard extends LitElement {
-  static properties = { period: { state: true }, history: { state: true } };
+  static properties = { period: { state: true } };
   declare period: Period;
-  declare history?: WindHistory;
 
-  private config!: WindConfig;
+  private config?: WindConfig;
   private _hass?: HomeAssistant;
-  private loadedAt: Temporal.Instant | null = null;
-  // Only the newest request may set `history`.
-  private request = 0;
+  private history = new Loader<WindHistory>(this, REFRESH);
 
   static getConfigForm(): ConfigForm {
     return windForm();
@@ -53,14 +44,14 @@ export class WindCard extends LitElement {
 
   setConfig(config: unknown): void {
     this.config = parseConfig(config);
-    this.period = this.periods().at(-1)!;
-    this.loadedAt = null;
-    if (this._hass) void this.load();
-    this.requestUpdate();
+    // Keeps the selected period while it is still configured, like when the editor applies a change.
+    const periods = this.periods();
+    if (!periods.includes(this.period)) this.period = periods.at(-1)!;
+    this.sync();
   }
 
   private periods(): Period[] {
-    return sortPeriods(this.config.periods ?? DEFAULT_PERIODS);
+    return sortPeriods(this.config?.periods ?? DEFAULT_PERIODS);
   }
 
   getCardSize(): number {
@@ -74,42 +65,43 @@ export class WindCard extends LitElement {
   set hass(hass: HomeAssistant) {
     const old = this._hass;
     this._hass = hass;
-    const age = this.loadedAt?.until(Temporal.Now.instant());
-    if (!age || Temporal.Duration.compare(age, REFRESH) > 0) void this.load();
-    const ids = [this.config.direction, this.config.speed, this.config.gust];
+    const c = this.config;
+    const ids = c ? [c.direction, c.speed, c.gust] : [];
     const changed =
       !old ||
       old.locale !== hass.locale ||
       old.config !== hass.config ||
-      old.themes !== hass.themes;
-    if (changed || ids.some((id) => id && old.states[id] !== hass.states[id])) this.requestUpdate();
+      old.themes !== hass.themes ||
+      ids.some((id) => id && old.states[id] !== hass.states[id]);
+    if (changed) this.sync();
   }
 
   get hass(): HomeAssistant | undefined {
     return this._hass;
   }
 
-  private async load(): Promise<void> {
-    if (!this._hass) return;
-    const request = ++this.request;
-    this.loadedAt = Temporal.Now.instant();
-    const history = await fetchWindHistory(
-      this._hass,
-      this.config,
-      periodDuration(this.period),
-    ).catch(() => undefined);
-    if (request === this.request) this.history = history;
+  private sync(): void {
+    const c = this.config;
+    if (!c || !this._hass) return;
+    const period = this.period;
+    this.history.set({
+      key: [c.direction, c.speed, c.gust, period].join("|"),
+      load: (previous) => loadWindHistory(this._hass!, c, periodDuration(period), previous),
+    });
+    this.requestUpdate();
   }
 
   private select(ev: PeriodChangeEvent) {
     this.period = ev.period;
-    this.history = undefined;
-    this.loadedAt = null;
-    void this.load();
+    this.sync();
   }
 
   private value(q: Quantity | null) {
     return q ? quantity(q) : missingValue(this._hass!);
+  }
+
+  private share(hass: HomeAssistant, share: number): string {
+    return quantityText(formatQuantity(hass, share * 100, PERCENT));
   }
 
   private time(at: Temporal.Instant) {
@@ -123,96 +115,136 @@ export class WindCard extends LitElement {
 
   protected render() {
     const hass = this._hass;
-    if (!hass) return nothing;
     const c = this.config;
+    if (!hass || !c) return nothing;
     const unit = hass.states[c.speed]?.attributes.unit_of_measurement;
-    const speed = readNumber(hass, c.speed);
-    const gust = readNumber(hass, c.gust);
-    const direction = readNumber(hass, c.direction);
-    const bands = c.bands ? [...c.bands].sort((a, b) => a - b) : defaultBands(unit);
-    const data: Rose | undefined = this.history
-      ? buildRose(this.history.samples, bands)
-      : undefined;
-    const force = speed === null ? undefined : beaufort(toMetersPerSecond(speed, unit));
-    const periods = this.periods();
-    const peak = this.history?.peak;
-
+    const minimums = bandMinimums(c.bands ?? DEFAULT_BANDS, unit);
+    const history = this.history.value;
+    const data = history ? buildRose(windSpans(history, c), minimums) : null;
     const color = c.color ? `--vitrine-wind-color: ${userColor(c.color)}` : "";
     return html`<ha-card style=${color}>
-      <div class="header">
-        <button class="now" @click=${() => moreInfo(this, c.speed)}>
-          ${c.title ? html`<span class="title">${c.title}</span>` : nothing}
-          <span class="value">${this.value(formatEntity(hass, c.speed))}</span>
-          <span class="secondary">
-            ${[
-              direction === null
-                ? undefined
-                : t(`wind.direction.${DIRECTIONS[sector(direction)]!}`),
-              force === undefined ? undefined : t(`wind.beaufort.${force}`),
-            ]
-              .filter((p) => p !== undefined)
-              .join(" · ")}
-          </span>
-        </button>
-        ${
-          periods.length > 1
-            ? html`<vitrine-period-picker
-                .periods=${periods}
-                selected=${this.period}
-                @period-change=${this.select}
-              ></vitrine-period-picker>`
-            : nothing
-        }
-      </div>
+      ${this.renderHeader(hass, c, unit)}
       <div class="content">
-        <button
-          class="rose"
-          aria-label=${hass.states[c.direction]?.attributes.friendly_name ?? t("editor.direction")}
-          @click=${() => moreInfo(this, c.direction)}
-        >
-          <svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">
-            ${rose({
-              data,
-              current: direction ?? undefined,
-              image: c.image,
-              imageRotation: c.image_rotation ?? 0,
-              labels: (["n", "e", "s", "w"] as const).map((d) => t(`wind.direction.${d}`)),
-            })}
-          </svg>
-        </button>
-        <dl>
-          ${
-            gust === null || !c.gust
-              ? nothing
-              : html`<div>
-                  <dt>${t("wind.gust")}</dt>
-                  <dd>
-                    <button @click=${() => moreInfo(this, c.gust!)}>
-                      ${this.value(formatEntity(hass, c.gust))}
-                    </button>
-                  </dd>
-                </div>`
-          }
-          ${
-            peak
-              ? html`<div>
-                  <dt>${t("wind.peak")}</dt>
-                  <dd>${this.value(formatEntity(hass, c.gust ?? c.speed, peak.value))}</dd>
-                  <dd class="when">${this.time(peak.time)}</dd>
-                </div>`
-              : nothing
-          }
-          ${
-            data
-              ? html`<div>
-                  <dt>${t("wind.calm")}</dt>
-                  <dd>${quantity(formatQuantity(hass, data.calm * 100, PERCENT))}</dd>
-                </div>`
-              : nothing
-          }
-        </dl>
+        <div class="chart">
+          ${this.renderRose(hass, c, data)}
+          ${data ? this.renderLegend(hass, minimums, unit) : nothing}
+          ${!data && (this.history.failed || history) ? html`<div class="note">${t("wind.no_history")}</div>` : nothing}
+        </div>
+        ${this.renderStats(hass, c, history, data)}
       </div>
     </ha-card>`;
+  }
+
+  private renderHeader(hass: HomeAssistant, c: WindConfig, unit: string | undefined) {
+    const speed = readNumber(hass, c.speed);
+    const direction = readNumber(hass, c.direction);
+    const secondary = [
+      direction === null ? undefined : t(`compass.${compassPoint(direction)}`),
+      speed === null ? undefined : t(`beaufort.${beaufort(toMetersPerSecond(speed, unit))}`),
+    ].filter((p) => p !== undefined);
+    const periods = this.periods();
+    return html`<div class="header">
+      <button class="now" @click=${() => moreInfo(this, c.speed)}>
+        ${c.title ? html`<span class="title">${c.title}</span>` : nothing}
+        <span class="value">${this.value(formatEntity(hass, c.speed))}</span>
+        <span class="secondary">${secondary.join(" · ")}</span>
+      </button>
+      ${
+        periods.length > 1
+          ? html`<vitrine-period-picker
+              .periods=${periods}
+              selected=${this.period}
+              @period-change=${this.select}
+            ></vitrine-period-picker>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderRose(hass: HomeAssistant, c: WindConfig, data: Rose | null) {
+    const name = hass.states[c.direction]?.attributes.friendly_name ?? t("editor.direction");
+    const direction = readNumber(hass, c.direction);
+    return html`<button
+      class="rose"
+      aria-label=${data ? `${name}. ${this.summary(hass, data)}` : name}
+      @click=${() => moreInfo(this, c.direction)}
+    >
+      <svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">
+        ${rose({
+          data: data ?? undefined,
+          current: direction ?? undefined,
+          image: c.image,
+          imageRotation: c.image_rotation ?? 0,
+          labels: (["n", "e", "s", "w"] as const).map((d) => t(`compass.${d}`)),
+          formatShare: (share) => this.share(hass, share),
+        })}
+      </svg>
+    </button>`;
+  }
+
+  private summary(hass: HomeAssistant, data: Rose): string {
+    const calm = this.share(hass, data.calm);
+    const sector = prevailing(data);
+    if (sector === null) return t("wind.summary_calm", { calm });
+    return t("wind.summary", { direction: t(`compass.${COMPASS_POINTS[sector]!}`), calm });
+  }
+
+  // The speed range of each band, in the sensor's unit.
+  private renderLegend(hass: HomeAssistant, minimums: number[], unit: string | undefined) {
+    const format = new Intl.NumberFormat(hass.locale.language, { maximumSignificantDigits: 2 });
+    return html`<ul class="legend" aria-hidden="true">
+      ${minimums.map((min, b) => {
+        const next = minimums[b + 1];
+        const range =
+          next === undefined
+            ? `≥ ${format.format(min)}`
+            : `${format.format(min)}–${format.format(next)}`;
+        return html`<li>
+          <span class="swatch" style="background: ${bandColor(b, minimums.length)}"></span>${range}
+        </li>`;
+      })}
+      ${unit ? html`<li>${unit}</li>` : nothing}
+    </ul>`;
+  }
+
+  private renderStats(
+    hass: HomeAssistant,
+    c: WindConfig,
+    history: WindHistory | undefined,
+    data: Rose | null,
+  ) {
+    const peak = history && windPeak(history, c);
+    return html`<dl>
+      ${
+        c.gust && readNumber(hass, c.gust) !== null
+          ? html`<div>
+              <dt>${t("wind.gust")}</dt>
+              <dd>
+                <button @click=${() => moreInfo(this, c.gust!)}>
+                  ${this.value(formatEntity(hass, c.gust))}
+                </button>
+              </dd>
+            </div>`
+          : nothing
+      }
+      ${
+        peak
+          ? html`<div>
+              <dt>${t(c.gust ? "wind.peak_gust" : "wind.peak_speed")}</dt>
+              <dd>${this.value(formatEntity(hass, c.gust ?? c.speed, peak.value))}</dd>
+              <dd class="when">${this.time(peak.time)}</dd>
+            </div>`
+          : nothing
+      }
+      ${
+        data
+          ? html`<div>
+              <dt>${t("wind.calm")}</dt>
+              <dd>${this.share(hass, data.calm)}</dd>
+            </div>`
+          : nothing
+      }
+    </dl>`;
   }
 
   static styles = [
@@ -222,6 +254,7 @@ export class WindCard extends LitElement {
       :host {
         display: block;
         --vitrine-wind-color: var(--blue-color, #2196f3);
+        --vitrine-wind-band-base: var(--card-background-color, white);
       }
       ha-card {
         padding: var(--vitrine-spacing);
@@ -279,10 +312,40 @@ export class WindCard extends LitElement {
         gap: 12px 16px;
         align-items: center;
       }
+      .chart {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
       .rose {
-        justify-self: center;
         width: 100%;
         max-width: 320px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 12px;
+        color: var(--vitrine-text-secondary);
+      }
+      .legend li {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--vitrine-text-secondary);
       }
       .rose svg {
         display: block;

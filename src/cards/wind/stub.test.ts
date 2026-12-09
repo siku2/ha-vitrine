@@ -26,3 +26,15 @@ test("falls back to placeholder entities", () => {
     speed: "sensor.wind_speed",
   });
 });
+
+test("finds a gust sensor by its German name", () => {
+  const hass = fakeHass({
+    language: "de",
+    entities: [
+      { id: "sensor.wind_direction", state: "90", deviceClass: "wind_direction" },
+      { id: "sensor.wind_boe", state: "8", deviceClass: "wind_speed", name: "Windböe" },
+      { id: "sensor.wind_speed", state: "4", deviceClass: "wind_speed" },
+    ],
+  });
+  expect(stubConfig(hass)).toMatchObject({ speed: "sensor.wind_speed", gust: "sensor.wind_boe" });
+});

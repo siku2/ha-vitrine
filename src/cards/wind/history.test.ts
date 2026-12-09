@@ -1,45 +1,82 @@
 import { expect, test } from "vitest";
 import { fakeHass } from "~/testing/hass";
-import { fetchWindHistory } from "./history";
+import { loadWindHistory, windPeak, windSpans } from "./history";
 
-const HOUR = 3_600_000;
+const MIN = 60_000;
 const now = Temporal.Now.instant().epochMilliseconds;
+const hour = Temporal.Duration.from({ hours: 1 });
+const entities = { direction: "sensor.direction", speed: "sensor.speed", gust: "sensor.gust" };
 
 const hass = fakeHass({
   language: "en",
   entities: [
     {
-      id: "sensor.direction",
+      id: entities.direction,
       state: "180",
       samples: [
-        [now - 2 * HOUR, 90],
-        [now - HOUR / 2, 180],
+        [now - 120 * MIN, 90],
+        [now - 30 * MIN, 180],
       ],
     },
-    { id: "sensor.speed", state: "4", samples: [[now - 2 * HOUR, 5]] },
+    { id: entities.speed, state: "4", samples: [[now - 120 * MIN, 5]] },
     {
-      id: "sensor.gust",
+      id: entities.gust,
       state: "9",
       samples: [
-        [now - 3 * HOUR, 30],
-        [now - HOUR / 4, 12],
-        [now - HOUR / 8, 9],
+        [now - 180 * MIN, 30],
+        [now - 15 * MIN, 12],
+        [now - 5 * MIN, 9],
       ],
     },
   ],
 });
 
-const entities = { direction: "sensor.direction", speed: "sensor.speed", gust: "sensor.gust" };
+test("weights the wind by how long it lasted", async () => {
+  const history = await loadWindHistory(hass, entities, hour);
+  const spans = windSpans(history, entities);
+  expect(spans.map((s) => s.direction)).toEqual([90, 180]);
+  expect(spans[0]!.duration / MIN).toBeCloseTo(30, 0);
+  expect(spans[1]!.duration / MIN).toBeCloseTo(30, 0);
+});
 
-test("samples the last value before each time", async () => {
-  const { samples } = await fetchWindHistory(hass, entities, Temporal.Duration.from({ hours: 1 }));
-  expect(samples).toHaveLength(240);
-  expect(samples[0]).toEqual({ direction: 90, speed: 5 });
-  expect(samples.at(-1)).toEqual({ direction: 180, speed: 5 });
+test("leaves out the time without a number", () => {
+  const start = Temporal.Instant.fromEpochMilliseconds(0);
+  const history = {
+    start,
+    end: Temporal.Instant.fromEpochMilliseconds(30),
+    states: {
+      [entities.direction]: [{ state: "90", time: 0 }],
+      [entities.speed]: [
+        { state: "5", time: 0 },
+        { state: "unavailable", time: 10 },
+        { state: "6", time: 20 },
+      ],
+    },
+  };
+  expect(windSpans(history, entities)).toEqual([
+    { direction: 90, speed: 5, duration: 10 },
+    { direction: 90, speed: 6, duration: 10 },
+  ]);
 });
 
 test("finds the strongest gust within the period", async () => {
-  const { peak } = await fetchWindHistory(hass, entities, Temporal.Duration.from({ hours: 1 }));
+  const peak = windPeak(await loadWindHistory(hass, entities, hour), entities);
   expect(peak?.value).toBe(12);
-  expect(peak?.time.epochMilliseconds).toBe(now - HOUR / 4);
+  expect(peak?.time.epochMilliseconds).toBe(now - 15 * MIN);
+});
+
+test("loads only the new states and drops the old ones", async () => {
+  const calls: unknown[] = [];
+  const counting = {
+    ...hass,
+    callWS: <T>(msg: { type: string; [key: string]: unknown }) => (
+      calls.push(msg.start_time),
+      hass.callWS<T>(msg)
+    ),
+  };
+  const first = await loadWindHistory(counting, entities, hour);
+  const second = await loadWindHistory(counting, entities, hour, first);
+  expect(calls[1]).toBe(first.end.toString());
+  expect(second.states[entities.direction]?.map((s) => s.state)).toEqual(["90", "180"]);
+  expect(second.states[entities.direction]?.[0]?.time).toBe(second.start.epochMilliseconds);
 });

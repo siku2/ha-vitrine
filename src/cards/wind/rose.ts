@@ -25,7 +25,7 @@ const MIN_BAND = 1.5;
 const GRID = [1 / 3, 2 / 3];
 
 // Light wind fades toward the band base, the strongest band is the full color.
-const bandColor = (band: number, bands: number) =>
+export const bandColor = (band: number, bands: number) =>
   `color-mix(in srgb, var(--vitrine-wind-color) ${Math.round(40 + (60 * band) / Math.max(1, bands - 1))}%, var(--vitrine-wind-band-base))`;
 
 export const rose = (opts: {
@@ -34,8 +34,10 @@ export const rose = (opts: {
   image?: string;
   imageRotation: number;
   labels: string[];
+  // The share of each grid ring, as text.
+  formatShare: (share: number) => string;
 }) => {
-  const { data: r, current, image, imageRotation, labels } = opts;
+  const { data: r, current, image, imageRotation, labels, formatShare } = opts;
   // Calm has no direction. It fills the center, the petals start at its edge.
   const hub = INNER + (r?.calm ?? 0) * CALM;
   const outer = RING - 6;
@@ -61,6 +63,16 @@ export const rose = (opts: {
   const grid = GRID.map(
     (f) => svg`<circle class="grid" cx=${C} cy=${C} r=${hub + f * (outer - hub)}></circle>`,
   );
+  // In the middle of the emptiest sector. A ring at radius fraction f stands for f squared of the largest share.
+  const totals = r?.shares.map((bands) => bands.reduce((a, b) => a + b, 0)) ?? [];
+  const free = (totals.indexOf(Math.min(...totals)) * 360) / SECTORS;
+  const ringLabels =
+    r && r.max > 0
+      ? GRID.map((f) => {
+          const [x, y] = xy(free, hub + f * (outer - hub));
+          return svg`<text class="share" x=${x} y=${y}>${formatShare(f * f * r.max)}</text>`;
+        })
+      : nothing;
   const ticks = Array.from({ length: SECTORS }, (_, i) => {
     const deg = (i * 360) / SECTORS;
     const long = deg % 90 === 0 ? 6 : deg % 45 === 0 ? 4 : 2.5;
@@ -89,6 +101,7 @@ export const rose = (opts: {
     ${grid} ${ticks}
     ${r && r.calm > 0 ? svg`<circle class="calm" cx=${C} cy=${C} r=${hub}></circle>` : nothing}
     <g class=${image ? "petals on-image" : "petals"}>${petals}</g>
+    ${ringLabels}
     ${[0, 90, 180, 270].map((deg, i) => {
       const [x, y] = xy(deg, RING + 5);
       return svg`<text class="label" x=${x} y=${y}>${labels[i]}</text>`;
@@ -128,9 +141,6 @@ export const roseStyles = css`
     stroke: var(--vitrine-text-secondary);
     stroke-width: 1;
   }
-  .petals {
-    --vitrine-wind-band-base: var(--card-background-color, white);
-  }
   .petals.on-image {
     --vitrine-wind-band-base: white;
   }
@@ -146,6 +156,15 @@ export const roseStyles = css`
     fill: var(--vitrine-text-secondary);
     text-anchor: middle;
     dominant-baseline: central;
+  }
+  .share {
+    font-size: 7px;
+    fill: var(--vitrine-text-secondary);
+    text-anchor: middle;
+    dominant-baseline: central;
+    paint-order: stroke;
+    stroke: var(--card-background-color, white);
+    stroke-width: 2px;
   }
   .marker {
     fill: none;

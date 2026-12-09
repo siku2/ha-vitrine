@@ -1,6 +1,7 @@
-import { localize as t } from "~/i18n";
-import { PERIODS } from "~/design/period";
+import { COMMON_PERIODS, formatPeriod } from "~/design/period";
+import { BEAUFORT_FORCES } from "~/design/wind";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
+import { localize as t, pageLanguage } from "~/i18n";
 import { parseConfig } from "./config";
 
 const sensor = (deviceClass: string) => ({
@@ -18,18 +19,33 @@ const schema = (): Field[] => [
       select: {
         multiple: true,
         mode: "list",
-        options: PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) })),
+        options: COMMON_PERIODS.map((p) => ({ value: p, label: formatPeriod(p, pageLanguage()) })),
       },
     },
     "editor.periods",
     "editor.periods_helper",
   ),
-  field("image", { text: {} }, "editor.image", "editor.image_helper"),
+  field("image", { image: {} }, "editor.image", "editor.image_helper"),
   field(
     "image_rotation",
     { number: { min: 0, max: 359, mode: "slider", unit_of_measurement: "°" } },
     "editor.image_rotation",
     "editor.image_rotation_helper",
+  ),
+  field(
+    "bands",
+    {
+      select: {
+        multiple: true,
+        mode: "dropdown",
+        options: BEAUFORT_FORCES.slice(1).map((f) => ({
+          value: f,
+          label: `${f} · ${t(`beaufort.${f}`)}`,
+        })),
+      },
+    },
+    "editor.bands",
+    "editor.bands_helper",
   ),
   field("color", { ui_color: {} }, "editor.color"),
 ];

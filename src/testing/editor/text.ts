@@ -29,3 +29,12 @@ export const iconSelector = (p: SelectorParams<{ placeholder?: string } | null>)
     prefix,
   });
 };
+
+// HA's image selector uploads a picture and stores its URL. The mock only takes a URL.
+export const imageSelector = (p: SelectorParams<unknown>) => {
+  const value = typeof p.value === "string" ? p.value : "";
+  const prefix = value
+    ? html`<img class="thumb" src=${value} alt="" />`
+    : html`<ha-icon icon="mdi:image-outline"></ha-icon>`;
+  return filled(p, html`<input type="url" .value=${value} @input=${input(p)} />`, { prefix });
+};

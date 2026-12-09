@@ -1,5 +1,5 @@
-import { PERIODS } from "~/design/period";
-import { cardConfig, list, number, oneOf, optional, positive, set, string } from "~/ha/schema";
+import { BEAUFORT_FORCES } from "~/design/wind";
+import { cardConfig, number, oneOf, optional, period, set, string } from "~/ha/schema";
 
 const parse = cardConfig({
   title: optional(string()),
@@ -9,9 +9,9 @@ const parse = cardConfig({
   image: optional(string()),
   // Degrees the image is turned clockwise from north up.
   image_rotation: optional(number()),
-  periods: optional(set(oneOf(PERIODS))),
-  // Upper limits of the speed bands in the speed sensor's unit. Defaults to Beaufort 0, 2 and 4.
-  bands: optional(list(positive())),
+  periods: optional(set(period())),
+  // The Beaufort forces where the speed bands start. Below the first one is calm.
+  bands: optional(set(oneOf(BEAUFORT_FORCES.slice(1)))),
   color: optional(string()),
 });
 
