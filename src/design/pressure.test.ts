@@ -23,5 +23,6 @@ test.each([
   ["inHg", 3],
   ["mmHg", 2],
 ])("shows changes in %s with %d decimals", (unit, decimals) => {
-  expect(changeDecimals(converter("pressure", unit)!)).toBe(decimals);
+  const pressure = converter("pressure", unit);
+  expect(pressure && changeDecimals(pressure)).toBe(decimals);
 });
