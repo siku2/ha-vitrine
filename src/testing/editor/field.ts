@@ -151,6 +151,12 @@ export const fieldStyles = css`
     font-size: 14px;
     font-weight: 500;
   }
+  .thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
   .swatch {
     width: 20px;
     height: 20px;
