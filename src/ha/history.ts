@@ -1,7 +1,7 @@
+import { type EpochMs, epochMs } from "~/design/epoch";
 import type { HomeAssistant } from "./hass";
 
-// Time in ms and value.
-export type Sample = readonly [number, number];
+export type Sample = readonly [EpochMs, number];
 
 interface StatisticValue {
   start: number;
@@ -14,10 +14,9 @@ interface HistoryRow {
   lu: number;
 }
 
-// A recorded state with its time in ms.
 export interface HistoryState {
   state: string;
-  time: number;
+  time: EpochMs;
 }
 
 const statistics = async (
@@ -34,7 +33,9 @@ const statistics = async (
     types: ["mean"],
   });
   return (result[entity] ?? []).flatMap((v) =>
-    typeof v.mean === "number" && Number.isFinite(v.mean) ? [[v.start, v.mean] as const] : [],
+    typeof v.mean === "number" && Number.isFinite(v.mean)
+      ? [[epochMs(v.start), v.mean] as const]
+      : [],
   );
 };
 
@@ -54,7 +55,10 @@ export const fetchHistory = async (
     no_attributes: true,
   });
   return Object.fromEntries(
-    entities.map((id) => [id, (result[id] ?? []).map((r) => ({ state: r.s, time: r.lu * 1000 }))]),
+    entities.map((id) => [
+      id,
+      (result[id] ?? []).map((r) => ({ state: r.s, time: epochMs(r.lu * 1000) })),
+    ]),
   );
 };
 
@@ -80,7 +84,7 @@ export const fetchSamples = async (
 };
 
 // Averages the samples into `count` buckets of equal duration. Empty buckets are skipped.
-export const bucket = (samples: Sample[], from: number, to: number, count: number): Sample[] => {
+export const bucket = (samples: Sample[], from: EpochMs, to: EpochMs, count: number): Sample[] => {
   const size = (to - from) / count;
   const sums = Array.from({ length: count }, () => 0);
   const counts = Array.from({ length: count }, () => 0);
@@ -91,7 +95,7 @@ export const bucket = (samples: Sample[], from: number, to: number, count: numbe
   }
   const out: Sample[] = [];
   for (let i = 0; i < count; i++) {
-    if (counts[i]! > 0) out.push([from + (i + 0.5) * size, sums[i]! / counts[i]!]);
+    if (counts[i]! > 0) out.push([epochMs(from + (i + 0.5) * size), sums[i]! / counts[i]!]);
   }
   return out;
 };

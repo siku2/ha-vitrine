@@ -101,7 +101,8 @@ export const fakeHass = ({
         return Object.fromEntries(
           samples(msg.entity_ids, msg.start_time, msg.end_time, true).map(([id, s]) => [
             id,
-            s.map(([t, v]) => ({ s: String(v), lu: t / 1000 })),
+            // HA's times have microseconds.
+            s.map(([t, v]) => ({ s: String(v), lu: (t + 0.1234) / 1000 })),
           ]),
         );
       default:

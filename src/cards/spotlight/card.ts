@@ -4,6 +4,7 @@ import { Loader } from "~/components/loader";
 import { missingValue } from "~/components/quantity";
 import "~/components/sparkline";
 import { type CssColor, cssVar } from "~/design/color";
+import { toEpochMs } from "~/design/epoch";
 import { levelStyles, stepAt, stepColor } from "~/design/level";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
@@ -148,8 +149,8 @@ export class SpotlightCard extends LitElement {
 
   private renderGraph(hass: HomeAssistant, g: NonNullable<Resolved["graph"]>) {
     const now = Temporal.Now.instant();
-    const to = now.epochMilliseconds;
-    const from = now.subtract({ hours: g.hours }).epochMilliseconds;
+    const to = toEpochMs(now);
+    const from = toEpochMs(now.subtract({ hours: g.hours }));
     const current = readNumber(hass, g.entity);
     const samples = this.history.value;
     const live: Sample[] =

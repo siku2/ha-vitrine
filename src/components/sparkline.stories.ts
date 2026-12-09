@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import { epochMs } from "~/design/epoch";
 import type { Step } from "~/design/level";
 import type { Sample } from "~/ha/history";
 import { SPARK_FILLS, type SparkFill } from "./sparkline";
@@ -28,7 +29,7 @@ const THRESHOLDS: Record<string, Step[]> = {
 const samples = (shape: keyof typeof SHAPES, count: number): Sample[] =>
   Array.from({ length: count }, (_, i) => {
     const t = count > 1 ? i / (count - 1) : 0;
-    return [t * 24 * 3_600_000, SHAPES[shape](t)] as const;
+    return [epochMs(t * 24 * 3_600_000), SHAPES[shape](t)] as const;
   });
 
 const args = {

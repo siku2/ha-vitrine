@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { epochMs } from "~/design/epoch";
 import type { Period } from "~/design/period";
 import type { Sample } from "~/ha/history";
 import type { HomeAssistant } from "~/ha/hass";
@@ -45,10 +46,11 @@ const samples = (wind: Wind) => {
   const out = { direction: [] as Sample[], speed: [] as Sample[], gust: [] as Sample[] };
   for (let t = to - WEEK; t <= to; t += STEP) {
     const w = at(wind, t);
-    out.direction.push([t, w.direction]);
+    const time = epochMs(t);
+    out.direction.push([time, w.direction]);
     // Like the sensors, with one decimal.
-    out.speed.push([t, Math.round(w.speed * 10) / 10]);
-    out.gust.push([t, Math.round(w.gust * 10) / 10]);
+    out.speed.push([time, Math.round(w.speed * 10) / 10]);
+    out.gust.push([time, Math.round(w.gust * 10) / 10]);
   }
   return out;
 };
