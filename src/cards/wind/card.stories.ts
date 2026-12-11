@@ -37,7 +37,7 @@ export default {
         color: args.color || undefined,
       }),
     );
-    card.style.setProperty("--vitrine-wind-image-filter", `grayscale(${args.greyscale}%)`);
+    card.style.setProperty("--vitrine-compass-image-filter", `grayscale(${args.greyscale}%)`);
     card.hass = windHass(args.wind, String(globals.language ?? "en"));
     return card;
   },

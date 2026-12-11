@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { SIZE, compass, compassStyles } from "~/components/compass";
 import { Loader } from "~/components/loader";
 import "~/components/period-picker";
 import type { PeriodChangeEvent } from "~/components/period-picker";
@@ -18,7 +19,7 @@ import { localize as t } from "~/i18n";
 import { type WindConfig, parseConfig } from "./config";
 import { windForm } from "./form";
 import { type WindHistory, loadWindHistory, windPeak, windSpans } from "./history";
-import { SIZE, bandColor, rose, roseStyles } from "./rose";
+import { bandColor, rose, roseStyles } from "./rose";
 import { stubConfig } from "./stub";
 import { DEFAULT_BANDS, type Rose, bandMinimums, buildRose, prevailing } from "./wind";
 
@@ -191,13 +192,16 @@ export class WindCard extends LitElement {
       @click=${() => moreInfo(this, c.direction)}
     >
       <svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">
-        ${rose({
-          data: data ?? undefined,
-          current: direction ?? undefined,
+        ${compass({
           image: c.image,
           imageRotation: c.image_rotation ?? 0,
           labels: (["n", "e", "s", "w"] as const).map((d) => t(`compass.${d}`)),
-          formatShare: (share) => this.share(hass, share),
+          layers: rose({
+            data: data ?? undefined,
+            current: direction ?? undefined,
+            onImage: !!c.image,
+            formatShare: (share) => this.share(hass, share),
+          }),
         })}
       </svg>
     </button>`;
@@ -269,6 +273,7 @@ export class WindCard extends LitElement {
 
   static styles = [
     tokens,
+    compassStyles,
     roseStyles,
     css`
       :host {
