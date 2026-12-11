@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fakeHass } from "~/testing/hass";
-import { stubConfig } from "./stub";
+import { stubConfig } from "./wind-stub";
 
 test("prefers the speed and gust sensors of the direction sensor's device", () => {
   const hass = fakeHass({

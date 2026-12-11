@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 import { epochMs } from "~/design/epoch";
 import type { Period } from "~/design/period";
+import { HORIZON, sunPosition } from "~/design/sun";
 import type { Sample } from "~/ha/history";
 import type { HomeAssistant } from "~/ha/hass";
-import { fakeHass } from "~/testing/hass";
+import { type FakeEntity, PLACE, fakeHass } from "~/testing/hass";
 
 const STEP = 120_000;
 
@@ -55,42 +56,42 @@ const samples = (wind: Wind) => {
   return out;
 };
 
-const IDS = {
+export const IDS = {
   direction: "sensor.wind_bearing",
   speed: "sensor.wind_speed",
   gust: "sensor.wind_gust",
 };
 
-export const windHass = (wind: Wind, language: string): HomeAssistant => {
+export const windEntities = (wind: Wind): FakeEntity[] => {
   const s = samples(wind);
   const last = (k: keyof typeof s) => s[k].at(-1)![1].toFixed(1);
-  return fakeHass({
-    language,
-    entities: [
-      {
-        id: IDS.direction,
-        state: last("direction"),
-        unit: "°",
-        deviceClass: "wind_direction",
-        samples: s.direction,
-      },
-      {
-        id: IDS.speed,
-        state: last("speed"),
-        unit: "km/h",
-        deviceClass: "wind_speed",
-        samples: s.speed,
-      },
-      {
-        id: IDS.gust,
-        state: last("gust"),
-        unit: "km/h",
-        deviceClass: "wind_speed",
-        samples: s.gust,
-      },
-    ],
-  });
+  return [
+    {
+      id: IDS.direction,
+      state: last("direction"),
+      unit: "°",
+      deviceClass: "wind_direction",
+      samples: s.direction,
+    },
+    {
+      id: IDS.speed,
+      state: last("speed"),
+      unit: "km/h",
+      deviceClass: "wind_speed",
+      samples: s.speed,
+    },
+    {
+      id: IDS.gust,
+      state: last("gust"),
+      unit: "km/h",
+      deviceClass: "wind_speed",
+      samples: s.gust,
+    },
+  ];
 };
+
+export const windHass = (wind: Wind, language: string): HomeAssistant =>
+  fakeHass({ language, entities: windEntities(wind) });
 
 // An invented house seen from above, for stories without a real picture.
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
@@ -126,4 +127,72 @@ export const windConfig = (more: { image?: string; periods?: Period[]; color?: s
   ...IDS,
   image: HOUSE_IMAGE,
   ...more,
+});
+
+export const WEATHER = ["sunny", "partlycloudy", "cloudy", "rainy", "snowy", "fog"] as const;
+export type Weather = (typeof WEATHER)[number];
+
+// The next time after `from` when the sun crosses the horizon upwards or downwards.
+const next = (from: Temporal.Instant, rising: boolean) => {
+  let up = sunPosition(from, PLACE).elevation >= HORIZON;
+  for (let m = 2; m < 48 * 60; m += 2) {
+    const at = from.add({ minutes: m });
+    const now = sunPosition(at, PLACE).elevation >= HORIZON;
+    if (now !== up && now === rising) return at;
+    up = now;
+  }
+  return undefined;
+};
+
+// `sun.sun` as HA reports it at `at`.
+const sun = (at: Temporal.Instant): FakeEntity => {
+  const { azimuth, elevation } = sunPosition(at, PLACE);
+  const rising = next(at, true);
+  const setting = next(at, false);
+  return {
+    id: "sun.sun",
+    state: elevation >= HORIZON ? "above_horizon" : "below_horizon",
+    name: "Sun",
+    attributes: {
+      azimuth: Math.round(azimuth * 10) / 10,
+      elevation: Math.round(elevation * 100) / 100,
+      ...(rising ? { next_rising: rising.toString() } : {}),
+      ...(setting ? { next_setting: setting.toString() } : {}),
+    },
+  };
+};
+
+// Today at `hour` in the fake time zone.
+export const todayAt = (hour: number): Temporal.Instant =>
+  Temporal.Now.zonedDateTimeISO("Pacific/Auckland")
+    .startOfDay()
+    .add({ minutes: Math.round(hour * 60) })
+    .toInstant();
+
+export const compassHass = (opts: {
+  language: string;
+  wind: Wind;
+  at: Temporal.Instant;
+  weather?: Weather;
+}): HomeAssistant => {
+  const hass = fakeHass({
+    language: opts.language,
+    entities: [
+      ...windEntities(opts.wind),
+      sun(opts.at),
+      ...(opts.weather ? [{ id: "weather.home", state: opts.weather, name: "Home" }] : []),
+    ],
+  });
+  // Times in the fake server's zone, like the hour control.
+  return { ...hass, locale: { ...hass.locale, time_zone: "server" } };
+};
+
+// The config as a user writes it, before parsing.
+export const compassConfig = (more: { wind?: boolean; weather?: boolean; image?: boolean }) => ({
+  type: "custom:vitrine-compass-card",
+  ...(more.image === false ? {} : { image: HOUSE_IMAGE }),
+  layers: [
+    ...(more.wind === false ? [] : [{ type: "wind", ...IDS }]),
+    { type: "sun", ...(more.weather ? { weather: "weather.home" } : {}) },
+  ],
 });

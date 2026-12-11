@@ -28,6 +28,12 @@ const formatParts = (
   return [value, ...gap, { type: "unit", value: unit }];
 };
 
+// Auckland, to match the time zone.
+export const PLACE = { latitude: -36.85, longitude: 174.76 };
+
+// Attributes that HA shows in degrees.
+const DEGREES = new Set(["azimuth", "elevation"]);
+
 // The length of each statistics period.
 const PERIOD_MS: Record<string, number> = { "5minute": 300_000, hour: 3_600_000 };
 
@@ -41,6 +47,7 @@ export interface FakeEntity {
   icon?: string;
   device?: string;
   category?: "diagnostic" | "config";
+  attributes?: Record<string, unknown>;
   // Recorded values, oldest first. Served as both statistics and history.
   samples?: readonly Sample[];
 }
@@ -63,6 +70,7 @@ const state = (e: FakeEntity): HassEntity => ({
     ...(e.deviceClass && { device_class: e.deviceClass }),
     ...(e.stateClass && { state_class: e.stateClass }),
     ...(e.icon && { icon: e.icon }),
+    ...e.attributes,
   },
   last_changed: "",
   last_updated: "",
@@ -119,8 +127,14 @@ export const fakeHass = ({
   };
   return {
     locale: { language, time_zone: "local", time_format: "language" },
-    config: { time_zone: "Pacific/Auckland" },
+    config: { time_zone: "Pacific/Auckland", latitude: PLACE.latitude, longitude: PLACE.longitude },
     formatEntityStateToParts: (stateObj, state) => formatParts(language, stateObj, state),
+    formatEntityAttributeValue: (stateObj, attribute, value) => {
+      const v = value ?? stateObj.attributes[attribute];
+      if (typeof v !== "number") return String(v);
+      const text = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(v);
+      return DEGREES.has(attribute) ? `${text}°` : text;
+    },
     formatEntityName: (stateObj, name) =>
       name ?? stateObj.attributes.friendly_name ?? stateObj.entity_id,
     localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],

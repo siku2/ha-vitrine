@@ -14,6 +14,8 @@ export const en = {
   "card.wind.name": "Vitrine Wind",
   "card.wind.description":
     "Wind rose of the recent wind, with the current speed, direction and gusts.",
+  "card.compass.name": "Vitrine Compass",
+  "card.compass.description": "Directions around your home, like the wind and the sun.",
   "card.barometer.name": "Vitrine Barometer",
   "card.barometer.description": "Air pressure and how it changed in the last 3 hours.",
   grid: "Grid",
@@ -119,6 +121,8 @@ export const en = {
   "config.unknown": ({ option }: Option) => `${option} is not a known option`,
   "config.one_of": ({ option, options }: Option & { options: readonly string[] }, { or }: Lists) =>
     `${option} must be ${or(options)}`,
+  "config.one_wind": "Only one wind layer fits on the compass",
+  "config.layers_code": "Edit the layers in the code editor",
   "config.min_max": "min must be less than max",
   "config.required_any": ({ options }: { options: readonly string[] }, { or }: Lists) =>
     `${or(options)} is required`,
@@ -130,6 +134,10 @@ export const en = {
     `Mostly from ${direction}, calm ${calm} of the time`,
   "wind.summary_calm": ({ calm }: { calm: string }) => `Calm ${calm} of the time`,
   "wind.calm": "Calm",
+  "sun.sunrise": "Sunrise",
+  "sun.sunset": "Sunset",
+  "sun.summary": ({ direction, elevation }: { direction: string; elevation: string }) =>
+    `Sun ${direction}, elevation ${elevation}`,
   "compass.n": "N",
   "compass.nne": "NNE",
   "compass.ne": "NE",

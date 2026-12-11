@@ -4,7 +4,7 @@ import { css, nothing, svg } from "lit";
 export const SIZE = 200;
 export const CENTER = SIZE / 2;
 export const RING = 86;
-// The cardinal letters sit outside the ring, clear of anything drawn on it.
+// The cardinal letters are outside the ring, clear of anything drawn on it.
 const LABELS = RING + 9;
 
 const TICKS = 16;

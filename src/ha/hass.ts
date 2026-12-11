@@ -31,10 +31,11 @@ export interface HomeAssistant {
     time_zone: "local" | "server";
     time_format: "language" | "system" | "12" | "24";
   };
-  config: { time_zone: string };
+  config: { time_zone: string; latitude: number; longitude: number };
   localize(key: HaStringKey): string;
   formatEntityStateToParts(stateObj: HassEntity, state?: string): ValuePart[];
   formatEntityName(stateObj: HassEntity, name?: string): string;
+  formatEntityAttributeValue(stateObj: HassEntity, attribute: string, value?: unknown): string;
   themes?: unknown;
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
 }

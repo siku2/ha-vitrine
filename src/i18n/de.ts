@@ -9,6 +9,8 @@ export const de: Strings = {
   "card.wind.name": "Vitrine Wind",
   "card.wind.description":
     "Windrose des letzten Winds, mit aktueller Geschwindigkeit, Richtung und Böen.",
+  "card.compass.name": "Vitrine Kompass",
+  "card.compass.description": "Richtungen rund ums Haus, wie Wind und Sonne.",
   "card.barometer.name": "Vitrine Barometer",
   "card.barometer.description": "Luftdruck und wie er sich in den letzten 3 Stunden verändert hat.",
   grid: "Netz",
@@ -112,6 +114,8 @@ export const de: Strings = {
   "config.required": ({ option }) => `${option} ist erforderlich`,
   "config.unknown": ({ option }) => `${option} ist keine bekannte Option`,
   "config.one_of": ({ option, options }, { or }) => `${option} muss ${or(options)} sein`,
+  "config.one_wind": "Nur eine Wind-Ebene passt auf den Kompass",
+  "config.layers_code": "Die Ebenen im Code-Editor bearbeiten",
   "config.min_max": "min muss kleiner als max sein",
   "config.required_any": ({ options }, { or }) => `${or(options)} ist erforderlich`,
   "wind.gust": "Böe",
@@ -121,6 +125,10 @@ export const de: Strings = {
   "wind.summary": ({ direction, calm }) => `Meist aus ${direction}, ${calm} der Zeit windstill`,
   "wind.summary_calm": ({ calm }) => `${calm} der Zeit windstill`,
   "wind.calm": "Windstill",
+  "sun.sunrise": "Sonnenaufgang",
+  "sun.sunset": "Sonnenuntergang",
+  "sun.summary": ({ direction, elevation }: { direction: string; elevation: string }) =>
+    `Sonne ${direction}, Höhe ${elevation}`,
   "compass.n": "N",
   "compass.nne": "NNO",
   "compass.ne": "NO",

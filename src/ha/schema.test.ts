@@ -10,6 +10,7 @@ import {
   positive,
   set,
   string,
+  variant,
 } from "./schema";
 
 describe("primitives", () => {
@@ -97,4 +98,22 @@ test("period accepts hours and days", () => {
   expect(() => period().check("1w", "periods[0]")).toThrow(
     "periods[0] must be a period like 6h or 7d",
   );
+});
+
+describe("variant", () => {
+  const layer = variant({ sun: { weather: optional(string()) }, wind: { speed: string() } });
+
+  test("checks the item by its type", () => {
+    expect(layer.check({ type: "wind", speed: "sensor.s" }, "layers[0]")).toEqual({
+      type: "wind",
+      speed: "sensor.s",
+    });
+    expect(() => layer.check({ type: "wind" }, "layers[0]")).toThrow("layers[0].speed is required");
+  });
+
+  test("names the types it knows", () => {
+    expect(() => layer.check({ type: "moon" }, "layers[1]")).toThrow(
+      "layers[1].type must be sun or wind",
+    );
+  });
 });

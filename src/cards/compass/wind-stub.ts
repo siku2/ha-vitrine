@@ -1,5 +1,5 @@
 import type { HassEntity, HomeAssistant } from "~/ha/hass";
-import type { WindConfig } from "./config";
+import type { WindConfig } from "./wind-config";
 
 const byClass = (hass: HomeAssistant, deviceClass: string): HassEntity[] =>
   Object.values(hass.states).filter(

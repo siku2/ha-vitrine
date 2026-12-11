@@ -2,7 +2,7 @@ import { COMMON_PERIODS, formatPeriod } from "~/design/period";
 import { BEAUFORT_FORCES } from "~/design/wind";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { localize as t, pageLanguage } from "~/i18n";
-import { parseConfig } from "./config";
+import { parseConfig } from "./wind-config";
 
 const sensor = (deviceClass: string) => ({
   entity: { filter: { domain: "sensor", device_class: deviceClass } },

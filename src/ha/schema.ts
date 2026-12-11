@@ -125,6 +125,19 @@ export const mapping = <S extends Shape>(
   },
 });
 
+type Variant<S extends Record<string, Shape>> = {
+  [K in keyof S]: { type: K } & InferShape<S[K]> extends infer T ? { [P in keyof T]: T[P] } : never;
+}[keyof S];
+
+// A mapping whose `type` picks the options it takes, like the items of a list of different kinds.
+export const variant = <S extends Record<string, Shape>>(shapes: S): Schema<Variant<S>> => ({
+  check: (value, option) => {
+    if (!isMapping(value)) return fail("config.mapping", { option });
+    const type = oneOf(Object.keys(shapes)).check(value.type, child(option, "type"));
+    return { type, ...mapping(shapes[type]!).check(value, option) } as unknown as Variant<S>;
+  },
+});
+
 // A mapping with optional entries for exactly these keys.
 export const record = <const K extends readonly string[], T>(
   keys: K,
