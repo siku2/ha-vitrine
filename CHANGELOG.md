@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [2026.12.3] - 2026-12-11
+
+### Added
+
+- name entities like HA's own cards (#41)
+
+### Other
+
+- keep loaded data when switching back to a period (#43)
+- load the wind history from statistics (#44)
+
 ## [2026.12.2] - 2026-12-09
 
 ### Added
