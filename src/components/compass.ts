@@ -3,7 +3,9 @@ import { css, nothing, svg } from "lit";
 // The SVG is SIZE wide and high, with north up and the ring around its center.
 export const SIZE = 200;
 export const CENTER = SIZE / 2;
-export const RING = 90;
+export const RING = 86;
+// The cardinal letters sit outside the ring, clear of anything drawn on it.
+const LABELS = RING + 9;
 
 const TICKS = 16;
 
@@ -14,6 +16,12 @@ export const xy = (deg: number, r: number): [string, string] => {
 };
 
 export const point = (deg: number, r: number) => xy(deg, r).join(" ");
+
+// Places an HTML element over the compass, centered at a bearing and distance. Needs a `.compass` parent.
+export const placeAt = (deg: number, r: number) => {
+  const [x, y] = xy(deg, r);
+  return `left: ${(Number(x) / SIZE) * 100}%; top: ${(Number(y) / SIZE) * 100}%`;
+};
 
 // The disc with an optional picture, the ring and its ticks. `layers` go on top, below the labels.
 export const compass = (opts: {
@@ -52,13 +60,17 @@ export const compass = (opts: {
     ${ticks}
     ${layers ?? nothing}
     ${[0, 90, 180, 270].map((deg, i) => {
-      const [x, y] = xy(deg, RING + 5);
+      const [x, y] = xy(deg, LABELS);
       return svg`<text class="label" x=${x} y=${y}>${labels[i]}</text>`;
     })}
   `;
 };
 
 export const compassStyles = css`
+  .compass {
+    position: relative;
+    container-type: inline-size;
+  }
   .disc {
     fill: var(--vitrine-divider);
     fill-opacity: 0.4;
