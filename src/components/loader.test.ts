@@ -53,3 +53,15 @@ test("ignores a load that a newer one replaced", async () => {
   await flush();
   expect(loader.value).toBe("fast");
 });
+
+test("shows the data of an earlier key without loading it again", async () => {
+  const loader = new Loader<string>(host(), Temporal.Duration.from({ minutes: 5 }));
+  const load = vi.fn(async () => "a");
+  loader.set({ key: "a", load });
+  await flush();
+  loader.set({ key: "b", load: async () => "b" });
+  await flush();
+  loader.set({ key: "a", load });
+  expect(loader.value).toBe("a");
+  expect(load).toHaveBeenCalledTimes(1);
+});
