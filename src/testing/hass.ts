@@ -28,6 +28,9 @@ const formatParts = (
   return [value, ...gap, { type: "unit", value: unit }];
 };
 
+// The length of each statistics period.
+const PERIOD_MS: Record<string, number> = { "5minute": 300_000, hour: 3_600_000 };
+
 export interface FakeEntity {
   id: string;
   state: string;
@@ -94,7 +97,12 @@ export const fakeHass = ({
         return Object.fromEntries(
           samples(msg.statistic_ids, msg.start_time, msg.end_time).map(([id, s]) => [
             id,
-            s.map(([t, v]) => ({ start: t, mean: v })),
+            s.map(([t, v]) => ({
+              start: t,
+              end: t + PERIOD_MS[String(msg.period)]!,
+              mean: v,
+              max: v,
+            })),
           ]),
         );
       case "history/history_during_period":

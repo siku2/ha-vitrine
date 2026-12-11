@@ -33,35 +33,32 @@ const hass = fakeHass({
 });
 
 test("weights the wind by how long it lasted", async () => {
-  const history = await loadWindHistory(hass, entities, hour);
-  const spans = windSpans(history, entities);
+  const spans = windSpans(await loadWindHistory(hass, entities, hour));
   expect(spans.map((s) => s.direction)).toEqual([90, 180]);
   expect(spans[0]!.duration / MIN).toBeCloseTo(30, 0);
   expect(spans[1]!.duration / MIN).toBeCloseTo(30, 0);
 });
 
 test("leaves out the time without a number", () => {
-  const start = Temporal.Instant.fromEpochMilliseconds(0);
   const history = {
-    start,
+    start: Temporal.Instant.fromEpochMilliseconds(0),
     end: Temporal.Instant.fromEpochMilliseconds(30),
-    states: {
-      [entities.direction]: [{ state: "90", time: epochMs(0) }],
-      [entities.speed]: [
-        { state: "5", time: epochMs(0) },
-        { state: "unavailable", time: epochMs(10) },
-        { state: "6", time: epochMs(20) },
-      ],
-    },
+    direction: [{ time: epochMs(0), value: 90 }],
+    speed: [
+      { time: epochMs(0), value: 5 },
+      { time: epochMs(10), value: null },
+      { time: epochMs(20), value: 6 },
+    ],
+    peak: [],
   };
-  expect(windSpans(history, entities)).toEqual([
+  expect(windSpans(history)).toEqual([
     { direction: 90, speed: 5, duration: 10 },
     { direction: 90, speed: 6, duration: 10 },
   ]);
 });
 
 test("finds the strongest gust within the period", async () => {
-  const peak = windPeak(await loadWindHistory(hass, entities, hour), entities);
+  const peak = windPeak(await loadWindHistory(hass, entities, hour));
   expect(peak?.value).toBe(12);
   expect(peak?.time.epochMilliseconds).toBe(now - 15 * MIN);
 });
@@ -78,6 +75,78 @@ test("loads only the new states and drops the old ones", async () => {
   const first = await loadWindHistory(counting, entities, hour);
   const second = await loadWindHistory(counting, entities, hour, first);
   expect(calls[1]).toBe(first.end.toString());
-  expect(second.states[entities.direction]?.map((s) => s.state)).toEqual(["90", "180"]);
-  expect(second.states[entities.direction]?.[0]?.time).toBe(second.start.epochMilliseconds);
+  expect(second.direction.map((r) => r.value)).toEqual([90, 180]);
+  expect(second.direction[0]?.time).toBe(second.start.epochMilliseconds);
+});
+
+const day = Temporal.Duration.from({ hours: 24 });
+const BUCKET = 5 * MIN;
+
+// Answers with fixed statistics and history, and records the requests.
+const fixed = (statistics: unknown, history: unknown) => {
+  const messages: { type: string; [key: string]: unknown }[] = [];
+  const answering = {
+    ...hass,
+    callWS: async <T>(msg: { type: string; [key: string]: unknown }) => {
+      messages.push(msg);
+      return (msg.type === "recorder/statistics_during_period" ? statistics : history) as T;
+    },
+  };
+  return { hass: answering, messages };
+};
+
+test("uses 5-minute statistics for long periods", async () => {
+  const t0 = Math.floor((now - 60 * MIN) / BUCKET) * BUCKET;
+  const row = (i: number, mean: number, max: number) => ({
+    start: t0 + i * BUCKET,
+    end: t0 + (i + 1) * BUCKET,
+    mean,
+    max,
+  });
+  const { hass, messages } = fixed(
+    {
+      [entities.direction]: [row(0, 90, 100), row(1, 180, 190), row(3, 270, 280)],
+      [entities.speed]: [row(0, 5, 8), row(1, 6, 9), row(3, 7, 10)],
+      [entities.gust]: [row(0, 10, 15), row(1, 11, 25), row(3, 12, 20)],
+    },
+    { [entities.direction]: [{ s: "0", lu: (t0 + 4 * BUCKET) / 1000 }] },
+  );
+  const history = await loadWindHistory(hass, entities, day);
+  expect(messages[1]).toMatchObject({
+    type: "history/history_during_period",
+    start_time: Temporal.Instant.fromEpochMilliseconds(t0 + 4 * BUCKET).toString(),
+  });
+  expect(history.direction).toEqual([
+    { time: t0, value: 90 },
+    { time: t0 + BUCKET, value: 180 },
+    { time: t0 + 2 * BUCKET, value: null },
+    { time: t0 + 3 * BUCKET, value: 270 },
+    { time: t0 + 4 * BUCKET, value: 0 },
+  ]);
+  expect(windPeak(history)?.value).toBe(25);
+});
+
+test("uses hourly statistics for periods of several days", async () => {
+  const { hass, messages } = fixed({}, {});
+  await loadWindHistory(hass, entities, Temporal.Duration.from({ hours: 7 * 24 }));
+  expect(messages[0]).toMatchObject({ period: "hour" });
+});
+
+test("takes the peak speed from the highest values without a gust sensor", async () => {
+  const t0 = Math.floor((now - 60 * MIN) / BUCKET) * BUCKET;
+  const row = { start: t0, end: t0 + BUCKET, mean: 5, max: 9 };
+  const { hass } = fixed({ [entities.direction]: [row], [entities.speed]: [row] }, {});
+  const history = await loadWindHistory(hass, { ...entities, gust: undefined }, day);
+  expect(history.speed[0]?.value).toBe(5);
+  expect(windPeak(history)?.value).toBe(9);
+});
+
+test("loads the history when an entity has no statistics", async () => {
+  const { hass, messages } = fixed({}, {});
+  await loadWindHistory(hass, entities, day);
+  expect(messages.map((m) => m.type)).toEqual([
+    "recorder/statistics_during_period",
+    "history/history_during_period",
+  ]);
+  expect(messages[1]?.start_time).toBe(messages[0]?.start_time);
 });

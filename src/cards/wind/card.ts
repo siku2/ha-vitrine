@@ -26,6 +26,11 @@ const REFRESH = Temporal.Duration.from({ minutes: 5 });
 const RECENT = Temporal.Duration.from({ hours: 12 });
 const DEFAULT_PERIODS: readonly Period[] = ["1h", "24h"];
 
+interface Derived {
+  rose: Rose | null;
+  peak: ReturnType<typeof windPeak>;
+}
+
 export class WindCard extends LitElement {
   static properties = { period: { state: true } };
   declare period: Period;
@@ -33,6 +38,7 @@ export class WindCard extends LitElement {
   private config?: WindConfig;
   private _hass?: HomeAssistant;
   private history = new Loader<WindHistory>(this, REFRESH);
+  private derived?: { history: WindHistory; minimums: string } & Derived;
 
   static getConfigForm(): ConfigForm {
     return windForm();
@@ -96,6 +102,20 @@ export class WindCard extends LitElement {
     this.sync();
   }
 
+  // Goes through every reading, so only when the data or the bands change.
+  private derive(history: WindHistory, minimums: number[]): Derived {
+    const key = minimums.join();
+    const d = this.derived;
+    if (d?.history === history && d.minimums === key) return d;
+    this.derived = {
+      history,
+      minimums: key,
+      rose: buildRose(windSpans(history), minimums),
+      peak: windPeak(history),
+    };
+    return this.derived;
+  }
+
   private value(q: Quantity | null) {
     return q ? quantity(q) : missingValue(this._hass!);
   }
@@ -120,7 +140,8 @@ export class WindCard extends LitElement {
     const unit = hass.states[c.speed]?.attributes.unit_of_measurement;
     const minimums = bandMinimums(c.bands ?? DEFAULT_BANDS, unit);
     const history = this.history.value;
-    const data = history ? buildRose(windSpans(history, c), minimums) : null;
+    const derived = history && this.derive(history, minimums);
+    const data = derived?.rose ?? null;
     const color = c.color ? `--vitrine-wind-color: ${userColor(c.color)}` : "";
     return html`<ha-card style=${color}>
       ${this.renderHeader(hass, c, unit)}
@@ -130,7 +151,7 @@ export class WindCard extends LitElement {
           ${data ? this.renderLegend(hass, minimums, unit) : nothing}
           ${!data && (this.history.failed || history) ? html`<div class="note">${t("wind.no_history")}</div>` : nothing}
         </div>
-        ${this.renderStats(hass, c, history, data)}
+        ${this.renderStats(hass, c, derived?.peak, data)}
       </div>
     </ha-card>`;
   }
@@ -210,10 +231,9 @@ export class WindCard extends LitElement {
   private renderStats(
     hass: HomeAssistant,
     c: WindConfig,
-    history: WindHistory | undefined,
+    peak: Derived["peak"],
     data: Rose | null,
   ) {
-    const peak = history && windPeak(history, c);
     return html`<dl>
       ${
         c.gust && readNumber(hass, c.gust) !== null
