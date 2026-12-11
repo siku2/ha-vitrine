@@ -6,8 +6,75 @@ export type Sample = readonly [EpochMs, number];
 
 interface StatisticValue {
   start: number;
+  end: number;
   mean?: number | null;
+  max?: number | null;
 }
+
+export interface Statistic {
+  start: EpochMs;
+  end: EpochMs;
+  mean?: number;
+  max?: number;
+}
+
+export type StatisticsPeriod = "5minute" | "hour";
+
+const finite = (v: number | null | undefined) =>
+  typeof v === "number" && Number.isFinite(v) ? v : undefined;
+
+// The statistics of each entity, in the sensors' current units. Missing values are left out.
+export const fetchStatistics = async (
+  hass: HomeAssistant,
+  entities: readonly string[],
+  start: Temporal.Instant,
+  period: StatisticsPeriod,
+  types: readonly ("mean" | "max")[],
+): Promise<Record<string, Statistic[]>> => {
+  // HA keeps statistics in the unit they were recorded in. It converts them to the units we ask for.
+  const units: Record<string, string> = {};
+  for (const id of entities) {
+    const unit = hass.states[id]?.attributes.unit_of_measurement;
+    const unitClass = unitClassOf(unit);
+    if (unitClass && unit) units[unitClass.name] ??= unit;
+  }
+  const result = await hass.callWS<Record<string, StatisticValue[]>>({
+    type: "recorder/statistics_during_period",
+    start_time: start.toString(),
+    statistic_ids: entities,
+    period,
+    types,
+    ...(Object.keys(units).length > 0 ? { units } : {}),
+  });
+  return Object.fromEntries(
+    entities.map((id) => [
+      id,
+      (result[id] ?? []).map((v) => {
+        const mean = finite(v.mean);
+        const max = finite(v.max);
+        return {
+          start: epochMs(v.start),
+          end: epochMs(v.end),
+          ...(mean === undefined ? {} : { mean }),
+          ...(max === undefined ? {} : { max }),
+        };
+      }),
+    ]),
+  );
+};
+
+const statistics = async (
+  hass: HomeAssistant,
+  entity: string,
+  start: Temporal.Instant,
+  step: Temporal.Duration,
+): Promise<Sample[]> => {
+  const period = Temporal.Duration.compare(step, { hours: 1 }) < 0 ? "5minute" : "hour";
+  const result = await fetchStatistics(hass, [entity], start, period, ["mean"]);
+  return (result[entity] ?? []).flatMap((v) =>
+    v.mean === undefined ? [] : [[v.start, v.mean] as const],
+  );
+};
 
 // HA's minimal history response: the state and when it was last updated, in seconds.
 interface HistoryRow {
@@ -19,30 +86,6 @@ export interface HistoryState {
   state: string;
   time: EpochMs;
 }
-
-const statistics = async (
-  hass: HomeAssistant,
-  entity: string,
-  start: Temporal.Instant,
-  step: Temporal.Duration,
-): Promise<Sample[]> => {
-  // HA keeps statistics in the unit they were recorded in. It converts them to the sensor's current unit.
-  const unit = hass.states[entity]?.attributes.unit_of_measurement;
-  const unitClass = unitClassOf(unit);
-  const result = await hass.callWS<Record<string, StatisticValue[]>>({
-    type: "recorder/statistics_during_period",
-    start_time: start.toString(),
-    statistic_ids: [entity],
-    period: Temporal.Duration.compare(step, { hours: 1 }) < 0 ? "5minute" : "hour",
-    types: ["mean"],
-    ...(unitClass ? { units: { [unitClass.name]: unit } } : {}),
-  });
-  return (result[entity] ?? []).flatMap((v) =>
-    typeof v.mean === "number" && Number.isFinite(v.mean)
-      ? [[epochMs(v.start), v.mean] as const]
-      : [],
-  );
-};
 
 // The recorded states of each entity. Like HA, each list starts with the state at `start`.
 export const fetchHistory = async (
