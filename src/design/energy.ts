@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { type CssColor, cssVar, userColor } from "./color";
+import { type CssColor, cssVar } from "./color";
 
 export const ENERGY_ROLES = ["solar", "grid", "battery", "consumer"] as const;
 
@@ -26,7 +26,7 @@ export const energyColor = (role: EnergyRole): CssColor => cssVar(`--vitrine-ene
 export const applyEnergyColors = (host: HTMLElement, colors: EnergyColors | undefined): void => {
   for (const role of ENERGY_ROLES) {
     const color = colors?.[role];
-    if (color) host.style.setProperty(`--vitrine-energy-${role}`, userColor(color));
+    if (color) host.style.setProperty(`--vitrine-energy-${role}`, color);
     else host.style.removeProperty(`--vitrine-energy-${role}`);
   }
 };

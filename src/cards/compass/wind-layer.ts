@@ -3,7 +3,6 @@ import { Loader } from "~/components/loader";
 import "~/components/period-picker";
 import type { PeriodChangeEvent } from "~/components/period-picker";
 import { missingValue, quantity, quantityText } from "~/components/quantity";
-import { userColor } from "~/design/color";
 import { type Period, periodDuration, sortPeriods } from "~/design/period";
 import { PERCENT } from "~/design/units";
 import { COMPASS_POINTS, beaufort, compassPoint, toMetersPerSecond } from "~/design/wind";
@@ -53,7 +52,7 @@ export class WindLayer implements CompassLayer {
   }
 
   get style() {
-    return this.config.color ? `--vitrine-wind-color: ${userColor(this.config.color)}` : "";
+    return this.config.color ? `--vitrine-wind-color: ${this.config.color}` : "";
   }
 
   // Keeps the selected period while it is still configured, like when the editor applies a change.

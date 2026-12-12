@@ -1,9 +1,19 @@
 import { LEVELS } from "~/design/level";
-import { cardConfig, expect, list, mapping, number, oneOf, optional, string } from "~/schema";
+import {
+  cardConfig,
+  color,
+  expect,
+  list,
+  mapping,
+  number,
+  oneOf,
+  optional,
+  string,
+} from "~/schema";
 
 // A step without a level or color keeps the default color.
 const thresholds = list(
-  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }),
+  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(color()) }),
   { pending: "value" },
 );
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   cardConfig,
+  color,
   list,
   mapping,
   number,
@@ -116,4 +117,10 @@ describe("variant", () => {
       "layers[1].type must be sun or wind",
     );
   });
+});
+
+test("color turns theme names into their variable and keeps CSS colors", () => {
+  expect(color().check("deep-orange", "color")).toBe("var(--deep-orange-color)");
+  expect(color().check("#ff8800", "color")).toBe("#ff8800");
+  expect(() => color().check(3, "color")).toThrow("color must be text");
 });

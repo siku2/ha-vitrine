@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { type CssColor, cssVar, userColor } from "./color";
+import { type CssColor, cssVar } from "./color";
 
 export const LEVELS = ["ok", "warn", "bad"] as const;
 
@@ -9,7 +9,7 @@ export type Level = (typeof LEVELS)[number];
 export interface Step {
   value: number;
   level?: Level;
-  color?: string;
+  color?: CssColor;
 }
 
 // Each level reads the user's `--vitrine-level-*-color` first, then HA's status colors.
@@ -22,7 +22,7 @@ export const levelStyles = css`
 `;
 
 export const stepColor = (step: Step): CssColor | undefined => {
-  if (step.color) return userColor(step.color);
+  if (step.color) return step.color;
   return step.level ? cssVar(`--vitrine-level-${step.level}`) : undefined;
 };
 

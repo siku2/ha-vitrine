@@ -1,3 +1,4 @@
+import { type CssColor, isThemeColor, themeColor } from "~/design/color";
 import { type Period, isPeriod } from "~/design/period";
 import { type StringArgs, type StringKey, localize } from "~/i18n";
 
@@ -40,6 +41,14 @@ export const string = (): Schema<string> => primitive("string");
 export const number = (): Schema<number> => primitive("number");
 
 export const boolean = (): Schema<boolean> => primitive("boolean");
+
+// A theme color name from HA's color picker, or any CSS color like in HA's own cards.
+export const color = (): Schema<CssColor> => ({
+  check: (value, option) => {
+    const text = string().check(value, option);
+    return isThemeColor(text) ? themeColor(text) : (text as CssColor);
+  },
+});
 
 export const positive = (): Schema<number> => ({
   check: (value, option) => {

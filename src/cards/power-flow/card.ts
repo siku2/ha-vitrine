@@ -17,7 +17,7 @@ import {
   svgQuantity,
 } from "~/components/quantity";
 import "~/components/vitrine-tile";
-import { type CssColor, cssVar, mix, shade, userColor } from "~/design/color";
+import { type CssColor, cssVar, mix, shade } from "~/design/color";
 import { applyEnergyColors, energyColor, energyStyles } from "~/design/energy";
 import { localize } from "~/i18n";
 import { FrameLoop, approach, easeFactor } from "~/design/motion";
@@ -284,7 +284,7 @@ export class PowerFlowCard extends LitElement {
       entity: p.entity,
       name: name(p.entity, p.name),
       icon: p.icon ?? "mdi:solar-power-variant",
-      color: p.color ? userColor(p.color) : shade(solar, i),
+      color: p.color ?? shade(solar, i),
       ...read(p.entity),
       inbound: true,
     }));

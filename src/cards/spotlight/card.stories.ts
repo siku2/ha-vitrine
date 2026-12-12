@@ -2,17 +2,19 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
 import "~/index";
 import { cardEditor } from "~/testing/editor/editor";
-import type { Step } from "~/design/level";
+import type { Level } from "~/design/level";
 import type { Period } from "~/design/period";
-import type { SpotlightConfig } from "./config";
 import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
 
-type Card = HTMLElement & { hass?: unknown; setConfig(config: SpotlightConfig): void };
+type Card = HTMLElement & { hass?: unknown; setConfig(config: unknown): void };
 
 const NONE = "";
 const entityOptions = [NONE, ...ENTITY_IDS];
 
-const THRESHOLDS: Record<string, Step[] | undefined> = {
+// As written in the config, before the colors are parsed.
+type ConfigStep = { value: number; level?: Level; color?: string };
+
+const THRESHOLDS: Record<string, ConfigStep[] | undefined> = {
   default: undefined,
   custom: [
     { value: 0, level: "ok" },

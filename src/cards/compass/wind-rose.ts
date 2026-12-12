@@ -1,5 +1,6 @@
 import { css, nothing, svg } from "lit";
 import { CENTER as C, RING, point, xy } from "~/components/compass";
+import { cssVar, mix } from "~/design/color";
 import { SECTORS, type Rose } from "./wind";
 
 const INNER = 7;
@@ -17,7 +18,11 @@ const GRID = [1 / 3, 2 / 3];
 
 // Light wind fades toward the band base, the strongest band is the full color.
 export const bandColor = (band: number, bands: number) =>
-  `color-mix(in srgb, var(--vitrine-wind-color) ${Math.round(60 + (40 * band) / Math.max(1, bands - 1))}%, var(--vitrine-wind-band-base))`;
+  mix(
+    cssVar("--vitrine-wind-color"),
+    Math.round(60 + (40 * band) / Math.max(1, bands - 1)),
+    cssVar("--vitrine-wind-band-base"),
+  );
 
 export const rose = (opts: {
   data?: Rose;

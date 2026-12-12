@@ -4,6 +4,7 @@ import {
   type Infer,
   boolean,
   cardConfig,
+  color,
   expect,
   list,
   mapping,
@@ -17,7 +18,7 @@ import {
 
 // A step without a level or color uses the graph's default color.
 const thresholds = list(
-  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }),
+  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(color()) }),
   {
     pending: "value",
   },
