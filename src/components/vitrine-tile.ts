@@ -15,7 +15,7 @@ export class VitrineTile extends LitElement {
     badge: {},
     interactive: { type: Boolean },
     name: {},
-    state: {},
+    state: { attribute: false },
     stateIcon: {},
     stateIconLabel: {},
     stateIconEnd: { type: Boolean },
@@ -32,7 +32,7 @@ export class VitrineTile extends LitElement {
     this.stateIconEnd = false;
   }
   declare name?: string;
-  declare state?: string;
+  declare state?: unknown;
   declare stateIcon?: string;
   declare stateIconLabel?: string;
   declare stateIconEnd: boolean;

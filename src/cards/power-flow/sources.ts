@@ -59,8 +59,8 @@ export const resolveSources = (c: PowerFlowConfig, prefs: EnergyPrefs | undefine
         : batteries.filter((s) => s.stat_rate).map((s) => ({ entity: s.stat_rate!, sign: -1 })),
     ),
     // Sensors from the energy dashboard only fill in for sensors that come from there too.
-    soc: c.battery_soc
-      ? [{ entity: c.battery_soc, weight: 1 }]
+    soc: c.battery_level
+      ? [{ entity: c.battery_level, weight: 1 }]
       : c.battery
         ? []
         : batteries

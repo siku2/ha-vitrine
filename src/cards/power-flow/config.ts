@@ -13,19 +13,6 @@ import {
 } from "~/schema";
 import { LINE_STYLES } from "./layout";
 
-export const LABEL_KEYS = [
-  "grid",
-  "battery",
-  "house",
-  "other",
-  "autarky",
-  "production",
-  "consumption",
-  "unavailable",
-] as const;
-
-export type LabelKey = (typeof LABEL_KEYS)[number];
-
 const producer = mapping({
   entity: string(),
   name: optional(string()),
@@ -40,14 +27,14 @@ export const parseConfig = cardConfig({
   producers: optional(list(producer, { pending: "entity" })),
   grid: optional(string()),
   battery: optional(string()),
-  battery_soc: optional(string()),
+  battery_level: optional(string()),
   house: optional(string()),
   autarky: optional(string()),
   max_consumers: optional(number()),
-  threshold: optional(number()),
+  // Devices and flows below this power, in W, are left out.
+  min_power: optional(number()),
   colors: optional(record(ENERGY_ROLES, color())),
   lines: optional(oneOf(LINE_STYLES)),
-  labels: optional(record(LABEL_KEYS, string())),
 });
 
 export type PowerFlowConfig = ReturnType<typeof parseConfig>;
