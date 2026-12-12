@@ -171,13 +171,12 @@ export class WindLayer implements CompassLayer {
         const next = minimums[b + 1];
         const range =
           next === undefined
-            ? `≥ ${format.format(min)}`
+            ? `≥ ${format.format(min)}${unit ? ` ${unit}` : ""}`
             : `${format.format(min)}–${format.format(next)}`;
         return html`<li>
           <span class="swatch" style="background: ${bandColor(b, minimums.length)}"></span>${range}
         </li>`;
       })}
-      ${unit ? html`<li>${unit}</li>` : nothing}
     </ul>`;
   }
 

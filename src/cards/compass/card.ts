@@ -92,7 +92,7 @@ export class CompassCard extends LitElement {
       .map((l) => l.style ?? "")
       .filter(Boolean)
       .join("; ");
-    return html`<ha-card style=${style}>
+    return html`<ha-card class=${c.image ? "on-image" : ""} style=${style}>
       ${this.renderHeader(hass, c, first)}
       <div class="content">
         <div class="chart">
@@ -201,18 +201,20 @@ export class CompassCard extends LitElement {
         min-width: 0;
       }
       .title {
-        font-size: 14px;
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: var(--vitrine-weight-medium);
         color: var(--vitrine-text-secondary);
       }
       .value {
         font-size: 28px;
-        line-height: 1.2;
-        font-weight: var(--vitrine-weight-medium);
+        line-height: 36px;
+        font-weight: 400;
         color: var(--vitrine-text);
         white-space: nowrap;
       }
       .unit {
-        font-size: 0.6em;
+        font-size: 18px;
         color: var(--vitrine-text-secondary);
         font-weight: 400;
       }
@@ -230,11 +232,11 @@ export class CompassCard extends LitElement {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 4px;
+        gap: 8px;
       }
       .compass-button {
         width: 100%;
-        max-width: 320px;
+        max-width: 360px;
       }
       .compass svg {
         display: block;
@@ -280,7 +282,9 @@ export class CompassCard extends LitElement {
       }
       @container (min-width: 480px) {
         .content {
-          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-columns: minmax(0, 360px) auto;
+          justify-content: center;
+          column-gap: 32px;
         }
         dl {
           flex-direction: column;

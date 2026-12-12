@@ -10,7 +10,7 @@ const LABELS = RING + 9;
 const TICKS = 16;
 
 // A letter fades out as something on the ring comes this close, in degrees, and is gone at HIDDEN.
-const FADE = 16;
+const FADE = 11;
 const HIDDEN = 8;
 
 const gap = (a: number, b: number) => {

@@ -17,7 +17,7 @@ const GRID = [1 / 3, 2 / 3];
 
 // Light wind fades toward the band base, the strongest band is the full color.
 export const bandColor = (band: number, bands: number) =>
-  `color-mix(in srgb, var(--vitrine-wind-color) ${Math.round(40 + (60 * band) / Math.max(1, bands - 1))}%, var(--vitrine-wind-band-base))`;
+  `color-mix(in srgb, var(--vitrine-wind-color) ${Math.round(60 + (40 * band) / Math.max(1, bands - 1))}%, var(--vitrine-wind-band-base))`;
 
 export const rose = (opts: {
   data?: Rose;
@@ -82,7 +82,8 @@ export const roseStyles = css`
     stroke: var(--vitrine-text-secondary);
     stroke-width: 1;
   }
-  .petals.on-image {
+  /* On the card too, so the legend matches the petals. */
+  .on-image {
     --vitrine-wind-band-base: white;
   }
   .grid {
@@ -98,7 +99,8 @@ export const roseStyles = css`
     dominant-baseline: central;
     paint-order: stroke;
     stroke: var(--card-background-color, white);
-    stroke-width: 2px;
+    stroke-width: 3px;
+    stroke-linejoin: round;
   }
   .marker {
     fill: none;
