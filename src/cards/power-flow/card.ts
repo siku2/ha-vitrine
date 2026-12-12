@@ -685,7 +685,7 @@ export class PowerFlowCard extends LitElement {
         position: absolute;
         left: calc(50% + var(--u) * 8);
         transform: translateY(-50%);
-        font-size: max(10px, calc(var(--u) * 13));
+        font-size: clamp(var(--ha-font-size-xs), calc(var(--u) * 13), var(--ha-font-size-m));
         font-weight: var(--ha-font-weight-medium);
         color: var(--vitrine-text-secondary);
         white-space: nowrap;
@@ -693,7 +693,7 @@ export class PowerFlowCard extends LitElement {
       vitrine-tile {
         position: absolute;
         height: calc(var(--u) * ${TILE_H});
-        font-size: max(10px, calc(var(--u) * 14));
+        font-size: clamp(var(--ha-font-size-xs), calc(var(--u) * 14), var(--ha-font-size-m));
         transform: translateX(-50%);
       }
       vitrine-tile.top {
@@ -724,7 +724,7 @@ export class PowerFlowCard extends LitElement {
         color: var(--vitrine-text-secondary);
       }
       .center .label {
-        font-size: calc(var(--u) * 12);
+        font-size: clamp(var(--ha-font-size-xs), calc(var(--u) * 12), var(--ha-font-size-m));
         color: var(--vitrine-text-secondary);
       }
       .arc-total {
