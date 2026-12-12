@@ -35,10 +35,9 @@ const args = {
   readings: [] as string[],
   thresholds: "default",
   trend: "" as "" | Period,
-  hide_graph: false,
+  graph: "glow" as SparkFill | "none",
   hours_to_show: 24,
   reference: NONE,
-  fill: "glow" as SparkFill,
   unavailable: NONE,
 };
 
@@ -75,14 +74,13 @@ export default {
       options: ["", "1h", "3h", "24h"],
       description: "Change of the main sensor in this period. Empty hides it.",
     },
-    hide_graph: { control: "boolean" },
     hours_to_show: { control: { type: "range", min: 1, max: 168 } },
     reference: {
       control: "select",
       options: entityOptions,
       description: "Dashed line at this sensor's value",
     },
-    fill: { control: "inline-radio", options: SPARK_FILLS, description: "`graph.fill`" },
+    graph: { control: "inline-radio", options: [...SPARK_FILLS, "none"] },
     unavailable: {
       control: "select",
       options: entityOptions,
@@ -91,11 +89,6 @@ export default {
   },
   render: (args, { globals }) => {
     const thresholds = THRESHOLDS[args.thresholds];
-    const graph = {
-      ...(args.reference ? { reference: args.reference } : {}),
-      hours_to_show: args.hours_to_show,
-      fill: args.fill,
-    };
     const card = document.createElement("vitrine-spotlight-card") as Card;
     card.setConfig({
       type: "custom:vitrine-spotlight-card",
@@ -107,8 +100,9 @@ export default {
         : {}),
       ...(thresholds ? { thresholds } : {}),
       ...(args.trend ? { trend: args.trend } : {}),
-      ...(args.hide_graph ? { hide_graph: true } : {}),
-      graph,
+      graph: args.graph,
+      hours_to_show: args.hours_to_show,
+      ...(args.reference ? { reference: args.reference } : {}),
     });
     card.hass = airHass({
       language: String(globals.language ?? "en"),
@@ -152,7 +146,7 @@ export const Editor: Story = {
           { entity: "sensor.living_room_temperature" },
           { entity: "sensor.living_room_humidity" },
         ],
-        graph: { hours_to_show: 24 },
+        hours_to_show: 24,
       },
     });
     card.hass = hass;

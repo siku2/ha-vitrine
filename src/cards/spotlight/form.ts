@@ -56,29 +56,32 @@ const schema = (): Field[] => {
       "editor.trend",
       "editor.trend_helper",
     ),
-    field("hide_graph", { boolean: {} }, "editor.hide_graph"),
     {
-      name: "graph",
+      name: "",
       type: "expandable",
+      flatten: true,
       title: t("editor.graph"),
       schema: [
+        field(
+          "graph",
+          {
+            select: {
+              mode: "dropdown",
+              options: [...SPARK_FILLS, "none" as const].map((f) => ({
+                value: f,
+                label: t(`editor.fill_${f}`),
+              })),
+            },
+          },
+          "editor.fill",
+          "editor.fill_helper",
+        ),
         field(
           "hours_to_show",
           { number: { min: 1, max: 720, mode: "box" } },
           "editor.hours_to_show",
         ),
         field("reference", SENSOR, "editor.reference", "editor.reference_helper"),
-        field(
-          "fill",
-          {
-            select: {
-              mode: "dropdown",
-              options: SPARK_FILLS.map((f) => ({ value: f, label: t(`editor.fill_${f}`) })),
-            },
-          },
-          "editor.fill",
-          "editor.fill_helper",
-        ),
       ],
     },
   ];

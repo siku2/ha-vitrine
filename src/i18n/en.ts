@@ -72,7 +72,7 @@ export const en = {
   "editor.level_fair": "Fair",
   "editor.level_poor": "Poor",
   "editor.graph": "Graph",
-  "editor.hide_graph": "Hide graph",
+  "editor.fill_none": "No graph",
   "editor.hours_to_show": "Hours to show",
   "editor.reference": "Reference line",
   "editor.reference_helper": "A dashed line at this sensor's current value.",

@@ -2,7 +2,6 @@ import { SPARK_FILLS } from "~/components/sparkline";
 import { thresholdsSchema } from "~/components/thresholds";
 import {
   type Infer,
-  boolean,
   cardConfig,
   expect,
   list,
@@ -35,15 +34,11 @@ const parse = cardConfig({
   entities: optional(list(reading, { pending: "entity" })),
   // How much the main sensor changed in this period.
   trend: optional(period()),
-  hide_graph: optional(boolean()),
-  graph: optional(
-    mapping({
-      hours_to_show: optional(positive()),
-      // Drawn as a dashed line at its current value.
-      reference: optional(string()),
-      fill: optional(oneOf(SPARK_FILLS)),
-    }),
-  ),
+  // The graph's fill, or `none` for no graph. Default: glow.
+  graph: optional(oneOf([...SPARK_FILLS, "none"])),
+  hours_to_show: optional(positive()),
+  // Drawn as a dashed line at its current value.
+  reference: optional(string()),
 });
 
 export type SpotlightConfig = ReturnType<typeof parse>;
