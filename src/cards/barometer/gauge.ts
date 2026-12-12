@@ -7,7 +7,11 @@ export const GAUGE_W = 200;
 export const GAUGE_H = 112;
 
 const G = { cx: GAUGE_W / 2, cy: 100, r: 84 };
-const LABEL_R = 58;
+// Labels keep this gap to the inner end of the major ticks.
+const LABEL_GAP = 3;
+// Rough size of a label character in SVG units, for the 10 unit font.
+const CHAR_W = 6;
+const CHAR_H = 7;
 const TRACK = cssVar("--vitrine-baro-track");
 
 export interface Scale {
@@ -57,6 +61,14 @@ const bands = (s: Scale, steps: readonly Step[]) =>
     ];
   });
 
+// Inside the major ticks. Wide labels near the sides move further in, so they don't touch them.
+const labelAt = (a: number, text: string) => {
+  const rad = (a * Math.PI) / 180;
+  const reach =
+    (Math.abs(Math.cos(rad)) * text.length * CHAR_W) / 2 + (Math.abs(Math.sin(rad)) * CHAR_H) / 2;
+  return polar(G, a, G.r - 18 - LABEL_GAP - reach);
+};
+
 const ticks = (s: Scale, format: (v: number) => string) => {
   const half = s.step / 2;
   const first = Math.ceil(s.min / half - 1e-6);
@@ -67,10 +79,11 @@ const ticks = (s: Scale, format: (v: number) => string) => {
     const major = isMultiple(v, s.step);
     const [x0, y0] = polar(G, a, G.r - 12);
     const [x1, y1] = polar(G, a, G.r - (major ? 18 : 15));
-    const label = major && v > s.min && v < s.max ? polar(G, a, LABEL_R) : null;
+    const text = format(v);
+    const label = major && v > s.min && v < s.max ? labelAt(a, text) : null;
     return svg`
       <line class="tick" x1=${x0} y1=${y0} x2=${x1} y2=${y1}></line>
-      ${label ? svg`<text class="label" x=${label[0]} y=${label[1]}>${format(v)}</text>` : nothing}
+      ${label ? svg`<text class="label" x=${label[0]} y=${label[1]}>${text}</text>` : nothing}
     `;
   });
 };
