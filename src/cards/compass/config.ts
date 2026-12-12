@@ -1,7 +1,6 @@
 import { BEAUFORT_FORCES } from "~/design/wind";
 import {
   type Schema,
-  boolean,
   cardConfig,
   color,
   expect,
@@ -24,7 +23,6 @@ const WIND_LAYER = {
   // The Beaufort forces where the speed bands start. Below the first one is calm.
   bands: optional(set(oneOf(BEAUFORT_FORCES.slice(1)))),
   color: optional(color()),
-  legend: optional(boolean()),
 };
 
 const SUN_LAYER = {

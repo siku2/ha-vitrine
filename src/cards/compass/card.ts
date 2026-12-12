@@ -9,7 +9,6 @@ import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import { entityName } from "~/ha/entity";
 import { formatEntity } from "~/ha/format";
-import { loadHaForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
 import { roseStyles } from "./wind-rose";
@@ -55,8 +54,7 @@ export class CompassCard extends LitElement {
   private layers: CompassLayer[] = [];
   private _hass?: HomeAssistant;
 
-  static async getConfigElement(): Promise<HTMLElement> {
-    await loadHaForm();
+  static getConfigElement(): HTMLElement {
     return document.createElement("vitrine-compass-editor");
   }
 

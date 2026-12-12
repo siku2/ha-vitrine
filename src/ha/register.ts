@@ -19,7 +19,7 @@ type CardSlug = { [K in StringKey]: K extends `card.${infer S}.name` ? S : never
 
 // Every card comes with a config form or an editor element for HA's visual editor.
 type CardClass = CustomElementConstructor &
-  ({ getConfigForm(): ConfigForm } | { getConfigElement(): Promise<HTMLElement> });
+  ({ getConfigForm(): ConfigForm } | { getConfigElement(): HTMLElement });
 
 const PREFIX = "vitrine-";
 const SUFFIX = "-card";

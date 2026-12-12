@@ -15,7 +15,7 @@ import { bandColor, rose } from "./wind-rose";
 import { DEFAULT_BANDS, type Rose, bandMinimums, buildRose, prevailing } from "./wind";
 import type { WindLayerConfig, WindStat } from "./config";
 import type { CompassLayer, LayerHeader, LayerStat } from "./layer";
-import { formatWhen } from "./when";
+import { formatWhen } from "~/ha/time";
 
 const REFRESH = Temporal.Duration.from({ minutes: 5 });
 const DEFAULT_PERIODS: readonly Period[] = ["1h", "24h"];
@@ -164,7 +164,6 @@ export class WindLayer implements CompassLayer {
 
   // The speed range of each band, in the sensor's unit, or why there is no rose.
   below(hass: HomeAssistant) {
-    if (this.config.legend === false) return nothing;
     const data = this.derive(hass)?.rose;
     if (!data) {
       const tried = this.history.failed || this.history.value;

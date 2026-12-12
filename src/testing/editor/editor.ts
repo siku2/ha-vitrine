@@ -15,7 +15,7 @@ type EditorElement = EditableCard & { hass?: HomeAssistant };
 
 type CardClass = {
   getConfigForm?(): ConfigForm;
-  getConfigElement?(): Promise<HTMLElement>;
+  getConfigElement?(): HTMLElement;
 };
 
 // A stand-in for HA's card editor dialog: the config form next to a live preview of the card.
@@ -264,16 +264,15 @@ export const cardEditor = ({ card, config, hass, width }: Options): MockCardEdit
   editor.card = card;
   editor.hass = hass;
   editor.width = width;
-  editor.apply(config);
-  // A custom editor element arrives later. HA sets its config again with every change.
-  void cls.getConfigElement?.().then((el) => {
-    const element = el as EditorElement;
+  // HA sets a custom editor's config again with every change.
+  const element = cls.getConfigElement?.() as EditorElement | undefined;
+  if (element) {
     element.hass = hass;
     element.addEventListener("config-changed", (e) =>
       editor.apply((e as CustomEvent<{ config: Config }>).detail.config),
     );
     editor.element = element;
-    editor.apply(editor.config);
-  });
+  }
+  editor.apply(config);
   return editor;
 };

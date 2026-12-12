@@ -7,7 +7,7 @@ import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
 import type { SunLayerConfig, SunStat } from "./config";
 import type { CompassLayer, LayerHeader, LayerStat } from "./layer";
-import { formatWhen } from "./when";
+import { formatWhen } from "~/ha/time";
 
 const SUN = "sun.sun";
 
