@@ -1,21 +1,47 @@
 import { expect, test } from "vitest";
 import { parseConfig } from "./config";
 
+const type = "custom:vitrine-compass-card";
 const wind = { type: "wind", direction: "sensor.d", speed: "sensor.s" };
+const sun = { type: "sun" };
 
 test("takes layers of different types", () => {
-  const c = parseConfig({ type: "custom:vitrine-compass-card", layers: [wind, { type: "sun" }] });
+  const c = parseConfig({ type, layers: [wind, sun] });
   expect(c.layers.map((l) => l.type)).toEqual(["wind", "sun"]);
 });
 
 test("needs at least one layer", () => {
-  expect(() => parseConfig({ type: "custom:vitrine-compass-card", layers: [] })).toThrow(
-    "layers is required",
+  expect(() => parseConfig({ type, layers: [] })).toThrow("layers is required");
+});
+
+test("allows only one layer of each type", () => {
+  expect(() => parseConfig({ type, layers: [wind, sun, wind] })).toThrow(
+    "The compass takes only one wind layer",
+  );
+  expect(() => parseConfig({ type, layers: [sun, sun] })).toThrow("only one sun layer");
+});
+
+test("takes layer values and entities in the footer", () => {
+  const footer = ["sun.sunset", { entity: "sensor.rain", name: "Rain" }, "wind.gust"];
+  expect(parseConfig({ type, footer, layers: [wind, sun] }).footer).toEqual(footer);
+});
+
+test("names the valid layer values", () => {
+  expect(() => parseConfig({ type, footer: ["wind.gusts"], layers: [wind] })).toThrow(
+    /footer\[0\] must be .*wind\.gust/,
   );
 });
 
-test("allows only one wind layer", () => {
-  expect(() =>
-    parseConfig({ type: "custom:vitrine-compass-card", layers: [wind, { type: "sun" }, wind] }),
-  ).toThrow("Only one wind layer fits on the compass");
+test("needs the layers that the header and footer name", () => {
+  expect(() => parseConfig({ type, header: "wind", layers: [sun] })).toThrow(
+    "header needs a wind layer",
+  );
+  expect(() => parseConfig({ type, footer: ["sun.sunrise"], layers: [wind] })).toThrow(
+    "footer[0] needs a sun layer",
+  );
+});
+
+test("can hide the header and the footer", () => {
+  const c = parseConfig({ type, header: "none", footer: "none", layers: [sun] });
+  expect([c.header, c.footer]).toEqual(["none", "none"]);
 });

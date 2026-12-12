@@ -5,7 +5,7 @@ import { compassPoint } from "~/design/wind";
 import { entityName } from "~/ha/entity";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
-import type { SunLayerConfig } from "./config";
+import type { SunLayerConfig, SunStat } from "./config";
 import type { CompassLayer, LayerHeader, LayerStat } from "./layer";
 import { formatWhen } from "./when";
 
@@ -24,6 +24,8 @@ const instant = (value: unknown): Temporal.Instant | undefined => {
 export class SunLayer implements CompassLayer {
   // The path only changes over the day, so it is computed again every few minutes.
   private path?: { at: number; key: string; points: SunPosition[] };
+
+  readonly name = t("layer.sun");
 
   constructor(private config: SunLayerConfig) {}
 
@@ -62,20 +64,29 @@ export class SunLayer implements CompassLayer {
     return points;
   }
 
-  private elevation(hass: HomeAssistant): string | undefined {
+  private attribute(hass: HomeAssistant, name: "elevation" | "azimuth"): string | undefined {
     const st = hass.states[this.entity];
-    if (typeof st?.attributes.elevation !== "number") return undefined;
-    return hass.formatEntityAttributeValue(st, "elevation");
+    if (typeof st?.attributes[name] !== "number") return undefined;
+    return hass.formatEntityAttributeValue(st, name);
   }
 
-  private times(hass: HomeAssistant) {
+  private elevation(hass: HomeAssistant): string | undefined {
+    return this.attribute(hass, "elevation");
+  }
+
+  private time(hass: HomeAssistant, key: "sunrise" | "sunset") {
     const a = hass.states[this.entity]?.attributes;
-    const rising = instant(a?.next_rising);
-    const setting = instant(a?.next_setting);
-    return [
-      ...(rising ? [{ label: t("sun.sunrise"), at: rising }] : []),
-      ...(setting ? [{ label: t("sun.sunset"), at: setting }] : []),
-    ].sort((x, y) => Temporal.Instant.compare(x.at, y.at));
+    return instant(key === "sunrise" ? a?.next_rising : a?.next_setting);
+  }
+
+  // The next sunrise and sunset, the sooner one first.
+  private times(hass: HomeAssistant) {
+    return (["sunrise", "sunset"] as const)
+      .flatMap((key) => {
+        const at = this.time(hass, key);
+        return at ? [{ key, label: t(`sun.${key}`), at }] : [];
+      })
+      .sort((x, y) => Temporal.Instant.compare(x.at, y.at));
   }
 
   header(hass: HomeAssistant): LayerHeader {
@@ -106,12 +117,28 @@ export class SunLayer implements CompassLayer {
     return this.now(hass)?.azimuth;
   }
 
-  stats(hass: HomeAssistant): LayerStat[] {
-    return this.times(hass).map(({ label, at }) => ({
-      label,
-      value: formatWhen(hass, at),
+  defaultStats(hass: HomeAssistant): SunStat[] {
+    const times = this.times(hass).map((x) => x.key);
+    return times.length > 0 ? times : ["sunrise", "sunset"];
+  }
+
+  stat(hass: HomeAssistant, key: SunStat): LayerStat {
+    const now = this.now(hass);
+    const point = now ? t(`compass.${compassPoint(now.azimuth)}`) : undefined;
+    if (key === "elevation" || key === "azimuth") {
+      return {
+        label: t(`sun.${key}`),
+        value: this.attribute(hass, key) ?? missingValue(hass),
+        entity: this.entity,
+        ...(key === "azimuth" && point ? { detail: point } : {}),
+      };
+    }
+    const at = this.time(hass, key);
+    return {
+      label: t(`sun.${key}`),
+      value: at ? formatWhen(hass, at) : missingValue(hass),
       entity: this.entity,
-    }));
+    };
   }
 
   summary(hass: HomeAssistant): string {

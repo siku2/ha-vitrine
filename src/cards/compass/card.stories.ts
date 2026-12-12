@@ -23,6 +23,19 @@ const args = {
   periods: "1h,24h",
   color: "",
   greyscale: 50,
+  header: "first" as "first" | "wind" | "sun" | "none",
+  footer: "default" as keyof typeof FOOTERS,
+};
+
+const FOOTERS = {
+  default: undefined,
+  picked: [
+    "wind.speed",
+    "sun.sunset",
+    { entity: "sensor.garden_pressure" },
+    { entity: "sensor.garden_rain_rate", name: "Rain" },
+  ],
+  none: "none",
 };
 
 type Story = StoryObj<typeof args>;
@@ -44,6 +57,8 @@ export default {
       options: ["", "white", "black", "amber", "deep-orange", "cyan"],
       description: "Petal color. Empty uses blue.",
     },
+    header: { control: "inline-radio", options: ["first", "wind", "sun", "none"] },
+    footer: { control: "inline-radio", options: Object.keys(FOOTERS) },
     greyscale: {
       control: { type: "range", min: 0, max: 100, step: 5 },
       description: "How much of the photo's color is removed, in percent",
@@ -58,6 +73,8 @@ export default {
         image: args.image,
         periods: args.periods.split(",") as Period[],
         ...(args.color ? { color: args.color } : {}),
+        ...(args.header === "first" ? {} : { header: args.header }),
+        ...(FOOTERS[args.footer] ? { footer: FOOTERS[args.footer] } : {}),
       }),
     );
     card.style.setProperty("--vitrine-compass-image-filter", `grayscale(${args.greyscale}%)`);
@@ -78,6 +95,10 @@ export const Cloudy: Story = { args: { weather: "cloudy" } };
 export const SunOnly: Story = { args: { wind: "none", hour: 10 } };
 
 export const Night: Story = { args: { hour: 23 } };
+
+export const PickedFooter: Story = { args: { header: "sun", footer: "picked" } };
+
+export const CompassOnly: Story = { args: { header: "none", footer: "none" } };
 
 export const Editor: Story = {
   parameters: { fullWidth: true, controls: { disable: true } },

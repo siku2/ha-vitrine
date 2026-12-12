@@ -14,7 +14,7 @@ import { localize as t } from "~/i18n";
 import { type WindHistory, loadWindHistory, windPeak, windSpans } from "./wind-history";
 import { bandColor, rose } from "./wind-rose";
 import { DEFAULT_BANDS, type Rose, bandMinimums, buildRose, prevailing } from "./wind";
-import type { WindLayerConfig } from "./config";
+import type { WindLayerConfig, WindStat } from "./config";
 import type { CompassLayer, LayerHeader, LayerStat } from "./layer";
 import { formatWhen } from "./when";
 
@@ -40,6 +40,8 @@ export class WindLayer implements CompassLayer {
     this.history = new Loader<WindHistory>(host, REFRESH);
     this.period = this.periods().at(-1)!;
   }
+
+  readonly name = t("layer.wind");
 
   get entities() {
     const c = this.config;
@@ -121,29 +123,34 @@ export class WindLayer implements CompassLayer {
     return quantityText(formatQuantity(hass, share * 100, PERCENT));
   }
 
+  private point(hass: HomeAssistant): string | undefined {
+    const direction = readNumber(hass, this.config.direction);
+    return direction === null ? undefined : t(`compass.${compassPoint(direction)}`);
+  }
+
+  private force(hass: HomeAssistant): string | undefined {
+    const speed = readNumber(hass, this.config.speed);
+    return speed === null
+      ? undefined
+      : t(`beaufort.${beaufort(toMetersPerSecond(speed, this.unit(hass)))}`);
+  }
+
   header(hass: HomeAssistant): LayerHeader {
-    const c = this.config;
-    const speed = readNumber(hass, c.speed);
-    const direction = readNumber(hass, c.direction);
-    const periods = this.periods();
     return {
-      entity: c.speed,
-      value: this.value(hass, formatEntity(hass, c.speed)),
-      secondary: [
-        ...(direction === null ? [] : [t(`compass.${compassPoint(direction)}`)]),
-        ...(speed === null
-          ? []
-          : [t(`beaufort.${beaufort(toMetersPerSecond(speed, this.unit(hass)))}`)]),
-      ],
-      controls:
-        periods.length > 1
-          ? html`<vitrine-period-picker
-              .periods=${periods}
-              selected=${this.period}
-              @period-change=${this.select}
-            ></vitrine-period-picker>`
-          : nothing,
+      entity: this.config.speed,
+      value: this.value(hass, formatEntity(hass, this.config.speed)),
+      secondary: [this.point(hass), this.force(hass)].filter((x) => x !== undefined),
     };
+  }
+
+  controls() {
+    const periods = this.periods();
+    if (periods.length < 2) return nothing;
+    return html`<vitrine-period-picker
+      .periods=${periods}
+      selected=${this.period}
+      @period-change=${this.select}
+    ></vitrine-period-picker>`;
   }
 
   draw(hass: HomeAssistant, onImage: boolean) {
@@ -158,6 +165,7 @@ export class WindLayer implements CompassLayer {
 
   // The speed range of each band, in the sensor's unit, or why there is no rose.
   below(hass: HomeAssistant) {
+    if (this.config.legend === false) return nothing;
     const data = this.derive(hass)?.rose;
     if (!data) {
       const tried = this.history.failed || this.history.value;
@@ -180,28 +188,43 @@ export class WindLayer implements CompassLayer {
     </ul>`;
   }
 
-  stats(hass: HomeAssistant): LayerStat[] {
+  defaultStats(): WindStat[] {
+    return [...(this.config.gust ? (["gust"] as const) : []), "peak", "calm"];
+  }
+
+  stat(hass: HomeAssistant, key: WindStat): LayerStat | undefined {
     const c = this.config;
-    const derived = this.derive(hass);
-    const out: LayerStat[] = [];
-    if (c.gust && readNumber(hass, c.gust) !== null) {
-      out.push({
-        label: t("wind.gust"),
-        value: this.value(hass, formatEntity(hass, c.gust)),
-        entity: c.gust,
-      });
+    const entity = (id: string, label: string, detail?: string): LayerStat => ({
+      label,
+      value: this.value(hass, formatEntity(hass, id)),
+      entity: id,
+      ...(detail ? { detail } : {}),
+    });
+    switch (key) {
+      case "speed":
+        return entity(c.speed, t("wind.speed"), this.force(hass));
+      case "direction":
+        return entity(c.direction, t("wind.direction"), this.point(hass));
+      case "gust":
+        return c.gust ? entity(c.gust, t("wind.gust")) : undefined;
+      case "peak": {
+        const peak = this.derive(hass)?.peak;
+        return {
+          label: t(c.gust ? "wind.peak_gust" : "wind.peak_speed"),
+          value: peak
+            ? this.value(hass, formatEntity(hass, c.gust ?? c.speed, peak.value))
+            : missingValue(hass),
+          ...(peak ? { detail: formatWhen(hass, peak.time) } : {}),
+        };
+      }
+      case "calm": {
+        const rose = this.derive(hass)?.rose;
+        return {
+          label: t("wind.calm"),
+          value: rose ? this.share(hass, rose.calm) : missingValue(hass),
+        };
+      }
     }
-    if (derived?.peak) {
-      out.push({
-        label: t(c.gust ? "wind.peak_gust" : "wind.peak_speed"),
-        value: this.value(hass, formatEntity(hass, c.gust ?? c.speed, derived.peak.value)),
-        when: formatWhen(hass, derived.peak.time),
-      });
-    }
-    if (derived?.rose) {
-      out.push({ label: t("wind.calm"), value: this.share(hass, derived.rose.calm) });
-    }
-    return out;
   }
 
   summary(hass: HomeAssistant): string {

@@ -169,6 +169,20 @@ export const compassHass = (opts: {
     entities: [
       ...windEntities(opts.wind),
       sun(opts.at),
+      {
+        id: "sensor.garden_pressure",
+        state: "1013.2",
+        name: "Garden Pressure",
+        unit: "hPa",
+        deviceClass: "atmospheric_pressure",
+      },
+      {
+        id: "sensor.garden_rain_rate",
+        state: "0.4",
+        name: "Garden Rain rate",
+        unit: "mm/h",
+        deviceClass: "precipitation_intensity",
+      },
       ...(opts.weather ? [{ id: "weather.home", state: opts.weather, name: "Home" }] : []),
     ],
   });
@@ -183,9 +197,13 @@ export const compassConfig = (more: {
   image?: boolean;
   periods?: Period[];
   color?: string;
+  header?: string;
+  footer?: unknown;
 }) => ({
   type: "custom:vitrine-compass-card",
   ...(more.image === false ? {} : { image: HOUSE_IMAGE }),
+  ...(more.header ? { header: more.header } : {}),
+  ...(more.footer ? { footer: more.footer } : {}),
   layers: [
     ...(more.wind === false
       ? []

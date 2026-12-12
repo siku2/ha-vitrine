@@ -2,13 +2,23 @@ import { LitElement, css, html, nothing } from "lit";
 import type { ReactiveControllerHost } from "lit";
 import { SIZE, compass, compassStyles } from "~/components/compass";
 import { sunStyles } from "~/components/compass-sun";
+import { missingValue, quantity } from "~/components/quantity";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
+import { entityName } from "~/ha/entity";
+import { formatEntity } from "~/ha/format";
 import { loadHaForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
 import { roseStyles } from "./wind-rose";
-import { type CompassConfig, type LayerConfig, parseConfig } from "./config";
+import {
+  type CompassConfig,
+  type EntityItem,
+  type LayerConfig,
+  type LayerType,
+  parseConfig,
+  statLayer,
+} from "./config";
 import "./editor";
 import type { CompassLayer, LayerStat } from "./layer";
 import { stubConfig } from "./stub";
@@ -17,6 +27,25 @@ import { WindLayer, windLayerStyles } from "./wind-layer";
 
 const createLayer = (host: ReactiveControllerHost & HTMLElement, c: LayerConfig): CompassLayer =>
   c.type === "wind" ? new WindLayer(host, c) : new SunLayer(c);
+
+// Any entity in the footer, with HA's formatting.
+const entityStat = (hass: HomeAssistant, item: EntityItem): LayerStat => {
+  const st = hass.states[item.entity];
+  const number = formatEntity(hass, item.entity);
+  const text = st && st.state !== "unavailable" && st.state !== "unknown";
+  return {
+    label: entityName(hass, item.entity, item.name) ?? item.entity,
+    value: number
+      ? quantity(number)
+      : text
+        ? hass
+            .formatEntityStateToParts(st)
+            .map((p) => p.value)
+            .join("")
+        : missingValue(hass),
+    entity: item.entity,
+  };
+};
 
 // Keeps a layer of the same type at the same place, so its loaded data and selection survive.
 const reuse = (layer: CompassLayer | undefined, c: LayerConfig): boolean => {
@@ -76,6 +105,11 @@ export class CompassCard extends LitElement {
         changed = true;
       }
     }
+    const footer = this.config?.footer;
+    for (const item of footer === "none" ? [] : (footer ?? [])) {
+      if (typeof item !== "string" && old?.states[item.entity] !== hass.states[item.entity])
+        changed = true;
+    }
     if (changed) this.requestUpdate();
   }
 
@@ -83,45 +117,67 @@ export class CompassCard extends LitElement {
     return this._hass;
   }
 
+  private layer(type: LayerType): CompassLayer | undefined {
+    const i = this.config?.layers.findIndex((l) => l.type === type) ?? -1;
+    return this.layers[i];
+  }
+
+  // The configured header layer, or the first one.
+  private headerLayer(c: CompassConfig): CompassLayer | undefined {
+    if (c.header === "none") return undefined;
+    return c.header ? this.layer(c.header) : this.layers[0];
+  }
+
+  private stats(hass: HomeAssistant, c: CompassConfig): LayerStat[] {
+    if (c.footer === "none") return [];
+    if (!c.footer)
+      return this.layers.flatMap((l) => l.defaultStats(hass).flatMap((k) => l.stat(hass, k) ?? []));
+    return c.footer.flatMap((item) => {
+      if (typeof item !== "string") return [entityStat(hass, item)];
+      const key = item.slice(item.indexOf(".") + 1);
+      return this.layer(statLayer(item))?.stat(hass, key) ?? [];
+    });
+  }
+
   protected render() {
     const hass = this._hass;
     const c = this.config;
-    const first = this.layers[0];
-    if (!hass || !c || !first) return nothing;
+    if (!hass || !c || this.layers.length === 0) return nothing;
     const style = this.layers
       .map((l) => l.style ?? "")
       .filter(Boolean)
       .join("; ");
+    const top = this.headerLayer(c);
     return html`<ha-card class=${c.image ? "on-image" : ""} style=${style}>
-      ${this.renderHeader(hass, c, first)}
+      ${top ? this.renderHeader(hass, c, top) : nothing}
       <div class="content">
         <div class="chart">
-          ${this.renderCompass(hass, c, first)}
+          ${this.renderCompass(hass, c, top ?? this.layers[0]!)}
           ${this.layers.map((l) => l.below?.(hass) ?? nothing)}
         </div>
-        ${this.renderStats(this.layers.flatMap((l) => l.stats(hass)))}
+        ${this.renderStats(this.stats(hass, c))}
       </div>
     </ha-card>`;
   }
 
-  private renderHeader(hass: HomeAssistant, c: CompassConfig, first: CompassLayer) {
-    const h = first.header(hass);
+  private renderHeader(hass: HomeAssistant, c: CompassConfig, top: CompassLayer) {
+    const h = top.header(hass);
     return html`<div class="header">
       <button class="now" @click=${() => moreInfo(this, h.entity)}>
-        ${c.title ? html`<span class="title">${c.title}</span>` : nothing}
+        <span class="name">${c.name ?? top.name}</span>
         <span class="value">${h.value}</span>
         <span class="secondary">${h.secondary.join(" · ")}</span>
       </button>
-      ${h.controls ?? nothing}
+      ${this.layers.map((l) => l.controls?.(hass) ?? nothing)}
     </div>`;
   }
 
-  private renderCompass(hass: HomeAssistant, c: CompassConfig, first: CompassLayer) {
+  private renderCompass(hass: HomeAssistant, c: CompassConfig, target: CompassLayer) {
     const onImage = !!c.image;
     return html`<button
       class="compass-button"
       aria-label=${this.layers.map((l) => l.summary(hass)).join(". ")}
-      @click=${() => moreInfo(this, first.target)}
+      @click=${() => moreInfo(this, target.target)}
     >
       <div class="compass">
         <svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">
@@ -152,7 +208,7 @@ export class CompassCard extends LitElement {
                   : s.value
               }
             </dd>
-            ${s.when ? html`<dd class="when">${s.when}</dd>` : nothing}
+            ${s.detail ? html`<dd class="detail">${s.detail}</dd>` : nothing}
           </div>`,
       )}
     </dl>`;
@@ -200,7 +256,7 @@ export class CompassCard extends LitElement {
         flex-direction: column;
         min-width: 0;
       }
-      .title {
+      .name {
         font-size: 16px;
         line-height: 24px;
         font-weight: var(--vitrine-weight-medium);
@@ -243,17 +299,15 @@ export class CompassCard extends LitElement {
       }
       dl {
         margin: 0;
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
         gap: 12px 16px;
         padding-top: 12px;
         border-top: 1px solid var(--vitrine-divider);
         align-items: start;
       }
-      /* Values don't wrap, so a long one moves to the next row instead of running over the edge. */
       dl div {
-        flex: 1 0 auto;
-        min-width: 5.5em;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         gap: 2px;
@@ -271,11 +325,13 @@ export class CompassCard extends LitElement {
         font-weight: var(--vitrine-weight-medium);
         color: var(--vitrine-text);
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       dd .unit {
         font-size: 12px;
       }
-      dd.when {
+      dd.detail {
         font-size: 12px;
         font-weight: 400;
         color: var(--vitrine-text-secondary);
@@ -287,8 +343,7 @@ export class CompassCard extends LitElement {
           column-gap: 32px;
         }
         dl {
-          flex-direction: column;
-          flex-wrap: nowrap;
+          grid-template-columns: auto;
           padding: 0 0 0 16px;
           border-top: none;
           border-left: 1px solid var(--vitrine-divider);

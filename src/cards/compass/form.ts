@@ -8,8 +8,23 @@ const sensor = (deviceClass: string) => ({
   entity: { filter: { domain: "sensor", device_class: deviceClass } },
 });
 
-export const pictureSchema = (): Field[] => [
-  field("title", { text: {} }, "editor.title"),
+// The card's own options. The header can be any of `types`, the layer types on the card.
+export const cardSchema = (types: readonly LayerType[]): Field[] => [
+  field("name", { text: {} }, "editor.name"),
+  field(
+    "header",
+    {
+      select: {
+        mode: "dropdown",
+        options: [
+          ...types.map((value) => ({ value, label: t(`layer.${value}`) })),
+          { value: "none", label: t("editor.header_none") },
+        ],
+      },
+    },
+    "editor.header",
+    "editor.header_helper",
+  ),
   field("image", { image: {} }, "editor.image", "editor.image_helper"),
   field(
     "image_rotation",
@@ -64,3 +79,9 @@ const sun = (): Field[] => [
 ];
 
 export const layerSchema = (type: LayerType): Field[] => (type === "wind" ? wind() : sun());
+
+// HA labels these generic names itself.
+export const entityItemSchema = (): Field[] => [
+  { name: "entity", selector: { entity: {} } },
+  { name: "name", selector: { text: {} } },
+];
