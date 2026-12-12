@@ -74,7 +74,7 @@ export const compass = (opts: {
   `;
 };
 
-// North, east, south and west, over the SVG so they keep a readable size on small cards.
+// North, east, south and west, as HTML over the SVG. Their text has a minimum size, which SVG text lacks.
 // `covered` are bearings hidden by something on the ring, like the sun. The letter there fades out.
 export const compassLabels = (labels: readonly string[], covered: readonly number[] = []) =>
   [0, 90, 180, 270].map((deg, i) => {
