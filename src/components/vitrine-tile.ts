@@ -41,7 +41,7 @@ export class VitrineTile extends LitElement {
     css`
       :host {
         display: block;
-        font-size: 14px;
+        font-size: var(--ha-font-size-m);
         --tile-color: var(--vitrine-text);
       }
       .tile {
@@ -97,10 +97,10 @@ export class VitrineTile extends LitElement {
         border-radius: 1em;
         font-size: 0.64em;
         line-height: 1.6;
-        font-weight: var(--vitrine-weight-medium);
-        color: var(--text-primary-color, #fff);
+        font-weight: var(--ha-font-weight-medium);
+        color: var(--text-primary-color);
         background: var(--tile-color);
-        box-shadow: 0 0 0 0.2em var(--ha-card-background, var(--card-background-color, transparent));
+        box-shadow: 0 0 0 0.2em var(--vitrine-card-background);
         white-space: nowrap;
       }
       .icon ha-icon,
@@ -118,7 +118,7 @@ export class VitrineTile extends LitElement {
       }
       .name {
         line-height: 1.43em;
-        font-weight: var(--vitrine-weight-medium);
+        font-weight: var(--ha-font-weight-medium);
         color: var(--vitrine-text);
       }
       .state {

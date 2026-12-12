@@ -103,7 +103,7 @@ export const roseStyles = css`
     text-anchor: middle;
     dominant-baseline: central;
     paint-order: stroke;
-    stroke: var(--card-background-color, white);
+    stroke: var(--vitrine-card-background);
     stroke-width: 3px;
     stroke-linejoin: round;
   }

@@ -15,16 +15,16 @@ export const warningStyles = css`
     gap: 8px;
     padding: 8px;
     border-radius: 4px;
-    font-size: 14px;
+    font-size: var(--ha-font-size-m);
     line-height: 20px;
     text-align: start;
     color: var(--vitrine-text);
-    background: color-mix(in srgb, var(--warning-color, #ffa600) 12%, transparent);
+    background: color-mix(in srgb, var(--warning-color) 12%, transparent);
   }
   .warning ha-icon {
     flex: none;
     display: flex;
-    color: var(--warning-color, #ffa600);
+    color: var(--warning-color);
     --mdc-icon-size: 20px;
   }
 `;

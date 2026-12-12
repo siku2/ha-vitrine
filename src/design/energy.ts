@@ -10,12 +10,9 @@ export type EnergyColors = Partial<Record<EnergyRole, string>>;
 // Each role reads the user's `--vitrine-*-color` first, then HA's energy colors.
 export const energyStyles = css`
   :host {
-    --vitrine-energy-solar: var(--vitrine-solar-color, var(--energy-solar-color, #ff9800));
-    --vitrine-energy-grid: var(--vitrine-grid-color, var(--energy-grid-consumption-color, #488fc2));
-    --vitrine-energy-battery: var(
-      --vitrine-battery-color,
-      var(--energy-battery-out-color, #4db6ac)
-    );
+    --vitrine-energy-solar: var(--vitrine-solar-color, var(--energy-solar-color));
+    --vitrine-energy-grid: var(--vitrine-grid-color, var(--energy-grid-consumption-color));
+    --vitrine-energy-battery: var(--vitrine-battery-color, var(--energy-battery-out-color));
     --vitrine-energy-consumer: var(--vitrine-consumer-color, var(--primary-text-color));
   }
 `;

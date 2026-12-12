@@ -101,7 +101,7 @@ export const trendStyles = css`
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 14px;
+    font-size: var(--ha-font-size-m);
     line-height: 20px;
     color: var(--vitrine-text-secondary);
   }

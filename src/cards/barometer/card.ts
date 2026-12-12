@@ -5,6 +5,7 @@ import { loadTrend, pastValue, trend, trendStyles } from "~/components/trend";
 import { warning, warningStyles } from "~/components/warning";
 import { levelStyles, sortSteps } from "~/design/level";
 import { PRESSURE_TENDENCY, type PressureUnit } from "~/design/pressure";
+import { headerStyles } from "~/design/header";
 import { tokens } from "~/design/tokens";
 import { type Converter, PRESSURE } from "~/design/units";
 import { moreInfo } from "~/ha/actions";
@@ -138,6 +139,7 @@ export class BarometerCard extends LitElement {
 
   static styles = [
     tokens,
+    headerStyles,
     levelStyles,
     gaugeStyles,
     trendStyles,
@@ -172,13 +174,6 @@ export class BarometerCard extends LitElement {
       .name {
         align-self: stretch;
         text-align: start;
-        font-size: 16px;
-        line-height: 24px;
-        font-weight: var(--vitrine-weight-medium);
-        color: var(--vitrine-text-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       .warning {
         align-self: stretch;
@@ -191,13 +186,6 @@ export class BarometerCard extends LitElement {
       }
       .value {
         margin-top: -4px;
-        font-size: 28px;
-        line-height: 36px;
-        color: var(--vitrine-text);
-      }
-      .value .unit {
-        font-size: 18px;
-        color: var(--vitrine-text-secondary);
       }
     `,
   ];

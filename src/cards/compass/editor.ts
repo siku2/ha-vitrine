@@ -366,8 +366,8 @@ export class CompassEditor extends LitElement {
     }
     h3 {
       margin: 0 0 8px;
-      font-size: 16px;
-      font-weight: 500;
+      font-size: var(--ha-font-size-l);
+      font-weight: var(--ha-font-weight-medium);
     }
     .list {
       display: flex;
@@ -376,7 +376,7 @@ export class CompassEditor extends LitElement {
     }
     .item {
       border: 1px solid var(--divider-color);
-      border-radius: var(--ha-card-border-radius, 12px);
+      border-radius: var(--ha-card-border-radius, var(--ha-border-radius-lg));
     }
     .row {
       display: flex;
@@ -403,7 +403,7 @@ export class CompassEditor extends LitElement {
     }
     .secondary,
     .helper {
-      font-size: 12px;
+      font-size: var(--ha-font-size-s);
       color: var(--secondary-text-color);
     }
     .helper {
@@ -455,7 +455,7 @@ export class CompassEditor extends LitElement {
       height: 36px;
       border-radius: 18px;
       color: var(--primary-color);
-      font-weight: 500;
+      font-weight: var(--ha-font-weight-medium);
     }
   `;
 }

@@ -249,7 +249,7 @@ export const windLayerStyles = css`
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 12px;
+    font-size: var(--ha-font-size-s);
     color: var(--vitrine-text-secondary);
   }
   .legend li {
@@ -263,7 +263,7 @@ export const windLayerStyles = css`
     border-radius: 2px;
   }
   .note {
-    font-size: 12px;
+    font-size: var(--ha-font-size-s);
     color: var(--vitrine-text-secondary);
   }
 `;

@@ -36,7 +36,7 @@ export class VitrinePeriodPicker extends LitElement {
         border: none;
         cursor: pointer;
         padding: 2px 12px;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s);
         line-height: 20px;
         color: var(--vitrine-text-secondary);
       }
@@ -46,7 +46,7 @@ export class VitrinePeriodPicker extends LitElement {
       button[aria-pressed="true"] {
         color: var(--primary-color);
         background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-        font-weight: var(--vitrine-weight-medium);
+        font-weight: var(--ha-font-weight-medium);
       }
       button:focus-visible {
         outline: 2px solid var(--vitrine-focus);

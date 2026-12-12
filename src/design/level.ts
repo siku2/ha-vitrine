@@ -15,9 +15,9 @@ export interface Step {
 // Each level reads the user's `--vitrine-level-*-color` first, then HA's status colors.
 export const levelStyles = css`
   :host {
-    --vitrine-level-ok: var(--vitrine-level-ok-color, var(--success-color, #4caf50));
-    --vitrine-level-warn: var(--vitrine-level-warn-color, var(--warning-color, #ffa600));
-    --vitrine-level-bad: var(--vitrine-level-bad-color, var(--error-color, #db4437));
+    --vitrine-level-ok: var(--vitrine-level-ok-color, var(--success-color));
+    --vitrine-level-warn: var(--vitrine-level-warn-color, var(--warning-color));
+    --vitrine-level-bad: var(--vitrine-level-bad-color, var(--error-color));
   }
 `;
 

@@ -3,6 +3,7 @@ import type { ReactiveControllerHost } from "lit";
 import { SIZE, compass, compassStyles } from "~/components/compass";
 import { sunStyles } from "~/components/compass-sun";
 import { missingValue, quantity } from "~/components/quantity";
+import { headerStyles } from "~/design/header";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import { entityName } from "~/ha/entity";
@@ -216,6 +217,7 @@ export class CompassCard extends LitElement {
 
   static styles = [
     tokens,
+    headerStyles,
     compassStyles,
     roseStyles,
     sunStyles,
@@ -223,8 +225,8 @@ export class CompassCard extends LitElement {
     css`
       :host {
         display: block;
-        --vitrine-wind-color: var(--blue-color, #2196f3);
-        --vitrine-wind-band-base: var(--card-background-color, white);
+        --vitrine-wind-color: var(--blue-color);
+        --vitrine-wind-band-base: var(--vitrine-card-background);
       }
       ha-card {
         padding: var(--vitrine-spacing);
@@ -255,28 +257,6 @@ export class CompassCard extends LitElement {
         display: flex;
         flex-direction: column;
         min-width: 0;
-      }
-      .name {
-        font-size: 16px;
-        line-height: 24px;
-        font-weight: var(--vitrine-weight-medium);
-        color: var(--vitrine-text-secondary);
-      }
-      .value {
-        font-size: 28px;
-        line-height: 36px;
-        font-weight: 400;
-        color: var(--vitrine-text);
-        white-space: nowrap;
-      }
-      .unit {
-        font-size: 18px;
-        color: var(--vitrine-text-secondary);
-        font-weight: 400;
-      }
-      .secondary {
-        font-size: 14px;
-        color: var(--vitrine-text-secondary);
       }
       .content {
         display: grid;
@@ -313,7 +293,7 @@ export class CompassCard extends LitElement {
         gap: 2px;
       }
       dt {
-        font-size: 12px;
+        font-size: var(--ha-font-size-s);
         color: var(--vitrine-text-secondary);
         white-space: nowrap;
         overflow: hidden;
@@ -321,19 +301,19 @@ export class CompassCard extends LitElement {
       }
       dd {
         margin: 0;
-        font-size: 16px;
-        font-weight: var(--vitrine-weight-medium);
+        font-size: var(--ha-font-size-l);
+        font-weight: var(--ha-font-weight-medium);
         color: var(--vitrine-text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       dd .unit {
-        font-size: 12px;
+        font-size: var(--ha-font-size-s);
       }
       dd.detail {
-        font-size: 12px;
-        font-weight: 400;
+        font-size: var(--ha-font-size-s);
+        font-weight: var(--ha-font-weight-normal);
         color: var(--vitrine-text-secondary);
       }
       @container (min-width: 480px) {

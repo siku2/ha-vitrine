@@ -7,6 +7,7 @@ import { loadTrend, pastValue, trend, trendStyles } from "~/components/trend";
 import { type CssColor, cssVar } from "~/design/color";
 import { toEpochMs } from "~/design/epoch";
 import { levelStyles, stepAt, stepColor } from "~/design/level";
+import { headerStyles } from "~/design/header";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
@@ -233,12 +234,13 @@ export class SpotlightCard extends LitElement {
 
   static styles = [
     tokens,
+    headerStyles,
     levelStyles,
     trendStyles,
     css`
       :host {
         display: block;
-        --vitrine-spot-icon: var(--state-icon-color, #44739e);
+        --vitrine-spot-icon: var(--state-icon-color);
       }
       ha-card {
         height: 100%;
@@ -264,27 +266,11 @@ export class SpotlightCard extends LitElement {
         flex: 1;
         min-width: 0;
       }
-      .name {
-        font-size: 16px;
-        line-height: 24px;
-        font-weight: var(--vitrine-weight-medium);
-        color: var(--vitrine-text-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
       .value {
         display: flex;
         align-items: baseline;
         flex-wrap: wrap;
         column-gap: 4px;
-        font-size: 28px;
-        line-height: 36px;
-        color: var(--vitrine-text);
-      }
-      .value .unit {
-        font-size: 18px;
-        color: var(--vitrine-text-secondary);
       }
       .icon {
         flex: none;
@@ -328,7 +314,7 @@ export class SpotlightCard extends LitElement {
         flex-wrap: wrap;
         justify-content: center;
         column-gap: 0.25em;
-        font-size: 14px;
+        font-size: var(--ha-font-size-m);
         line-height: 18px;
         text-align: center;
         color: var(--vitrine-text);

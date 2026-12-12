@@ -218,7 +218,7 @@ export class VitrineSparkline extends LitElement {
       :host {
         display: block;
         position: relative;
-        --vitrine-spark-color: var(--accent-color, #ff9800);
+        --vitrine-spark-color: var(--accent-color);
       }
       svg {
         position: absolute;

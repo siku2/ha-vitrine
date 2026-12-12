@@ -694,7 +694,7 @@ export class PowerFlowCard extends LitElement {
         left: calc(50% + var(--u) * 8);
         transform: translateY(-50%);
         font-size: max(10px, calc(var(--u) * 13));
-        font-weight: var(--vitrine-weight-medium);
+        font-weight: var(--ha-font-weight-medium);
         color: var(--vitrine-text-secondary);
         white-space: nowrap;
       }
@@ -724,7 +724,7 @@ export class PowerFlowCard extends LitElement {
       .center .value {
         font-size: calc(var(--u) * 26);
         line-height: 1.2;
-        font-weight: var(--vitrine-weight-medium);
+        font-weight: var(--ha-font-weight-medium);
         color: var(--vitrine-text);
       }
       .center .unit {
@@ -737,7 +737,7 @@ export class PowerFlowCard extends LitElement {
       }
       .arc-total {
         font-size: 13px;
-        font-weight: var(--vitrine-weight-medium);
+        font-weight: var(--ha-font-weight-medium);
         fill: var(--vitrine-text-secondary);
         text-anchor: middle;
         dominant-baseline: central;

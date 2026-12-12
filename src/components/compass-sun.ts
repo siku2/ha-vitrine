@@ -47,7 +47,7 @@ export const sunIcon = (opts: { now: SunPosition; weather?: HassEntityState }) =
 
 export const sunStyles = css`
   .compass {
-    --vitrine-sun-color: var(--amber-color, #ffc107);
+    --vitrine-sun-color: var(--amber-color);
   }
   .sun-path {
     fill: none;
@@ -66,7 +66,7 @@ export const sunStyles = css`
     width: 9cqw;
     height: 9cqw;
     border-radius: 50%;
-    background: var(--card-background-color, white);
+    background: var(--vitrine-card-background);
     color: var(--vitrine-sun-color);
     --mdc-icon-size: 7cqw;
   }
