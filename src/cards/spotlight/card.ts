@@ -9,6 +9,7 @@ import { toEpochMs } from "~/design/epoch";
 import { levelStyles, stepAt, stepColor } from "~/design/level";
 import { headerStyles } from "~/design/header";
 import { interactiveStyles } from "~/design/interactive";
+import { visuallyHiddenStyles } from "~/design/a11y";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
@@ -196,7 +197,7 @@ export class SpotlightCard extends LitElement {
                   .stateObj=${hass.states[r.entity]}
                   .icon=${r.icon}
                 ></ha-state-icon>
-                <span class="sr-only">${name}</span>
+                <span class="visually-hidden">${name}</span>
                 <div class="state">${this.renderState(hass, formatEntity(hass, r.entity))}</div>
               </button>
             `;
@@ -220,6 +221,7 @@ export class SpotlightCard extends LitElement {
 
   static styles = [
     tokens,
+    visuallyHiddenStyles,
     interactiveStyles,
     headerStyles,
     levelStyles,
@@ -297,14 +299,6 @@ export class SpotlightCard extends LitElement {
       }
       .state .unit {
         color: var(--vitrine-text-secondary);
-      }
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
       }
     `,
   ];

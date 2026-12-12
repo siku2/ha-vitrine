@@ -298,7 +298,7 @@ export class CompassCard extends LitElement {
       dd {
         margin: 0;
         font-size: var(--ha-font-size-l);
-        font-weight: var(--ha-font-weight-medium);
+        font-weight: var(--ha-font-weight-normal);
         color: var(--vitrine-text);
         white-space: nowrap;
         overflow: hidden;

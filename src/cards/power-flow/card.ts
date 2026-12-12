@@ -22,6 +22,7 @@ import { applyEnergyColors, energyColor, energyStyles } from "~/design/energy";
 import { localize } from "~/i18n";
 import { FrameLoop, approach, easeFactor } from "~/design/motion";
 import { PERCENT, POWER } from "~/design/units";
+import { visuallyHiddenStyles } from "~/design/a11y";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
@@ -647,6 +648,7 @@ export class PowerFlowCard extends LitElement {
 
   static styles = [
     tokens,
+    visuallyHiddenStyles,
     energyStyles,
     ringStyles,
     flowLineStyles,
@@ -680,14 +682,6 @@ export class PowerFlowCard extends LitElement {
       }
       .probe {
         display: none;
-      }
-      .visually-hidden {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
       }
       .total {
         position: absolute;
