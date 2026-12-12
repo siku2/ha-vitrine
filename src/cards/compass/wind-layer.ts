@@ -5,7 +5,7 @@ import type { PeriodChangeEvent } from "~/components/period-picker";
 import { missingValue, quantity, quantityText } from "~/components/quantity";
 import { userColor } from "~/design/color";
 import { type Period, periodDuration, sortPeriods } from "~/design/period";
-import { PERCENT } from "~/design/scale";
+import { PERCENT } from "~/design/units";
 import { COMPASS_POINTS, beaufort, compassPoint, toMetersPerSecond } from "~/design/wind";
 import { entityName, readNumber } from "~/ha/entity";
 import { type Quantity, formatEntity, formatQuantity } from "~/ha/format";

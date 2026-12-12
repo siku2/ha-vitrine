@@ -21,12 +21,12 @@ import { type CssColor, cssVar, mix, shade, userColor } from "~/design/color";
 import { applyEnergyColors, energyColor, energyStyles } from "~/design/energy";
 import { localize } from "~/i18n";
 import { FrameLoop, approach, easeFactor } from "~/design/motion";
-import { PERCENT, POWER } from "~/design/scale";
+import { PERCENT, POWER } from "~/design/units";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
 import { type EnergyPrefs, fetchEnergyPrefs } from "~/ha/energy";
-import { entityName, readNumber, readPower } from "~/ha/entity";
+import { entityName, readNumber, readQuantity } from "~/ha/entity";
 import { formatQuantity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type LabelKey, type PowerFlowConfig, parseConfig } from "./config";
@@ -267,7 +267,7 @@ export class PowerFlowCard extends LitElement {
     const solar = energyColor("solar");
     const consumerColor = energyColor("consumer");
     const read = (entity: string | undefined) => {
-      const power = readPower(hass, entity);
+      const power = readQuantity(hass, entity, POWER, "W");
       return { power: power ?? 0, available: power !== null };
     };
 
@@ -322,7 +322,10 @@ export class PowerFlowCard extends LitElement {
         ? Math.max(0, production + (grid?.power ?? 0) - (battery?.power ?? 0))
         : null;
 
-    const devices = src.devices.map((d) => ({ ...d, power: readPower(hass, d.entity) ?? 0 }));
+    const devices = src.devices.map((d) => ({
+      ...d,
+      power: readQuantity(hass, d.entity, POWER, "W") ?? 0,
+    }));
     const consumers = selectConsumers(devices, this.shown, this.threshold, c.max_consumers ?? 3);
 
     const bottom: Spec[] = consumers.map((d) => ({

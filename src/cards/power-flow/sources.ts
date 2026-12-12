@@ -1,5 +1,6 @@
+import { POWER } from "~/design/units";
 import { type EnergyPrefs, sourcesOf } from "~/ha/energy";
-import { readNumber, readPower } from "~/ha/entity";
+import { readNumber, readQuantity } from "~/ha/entity";
 import type { HomeAssistant } from "~/ha/hass";
 import type { PowerFlowConfig, ProducerConfig } from "./config";
 
@@ -91,7 +92,7 @@ export const sourceEntities = (s: Sources): string[] => [
 export const readMeter = (hass: HomeAssistant, m: Meter): number | null => {
   let sum = 0;
   for (const t of m.terms) {
-    const power = readPower(hass, t.entity);
+    const power = readQuantity(hass, t.entity, POWER, "W");
     if (power === null) return null;
     sum += t.sign * power;
   }
