@@ -45,3 +45,21 @@ test("can hide the header and the footer", () => {
   const c = parseConfig({ type, header: "none", footer: "none", layers: [sun] });
   expect([c.header, c.footer]).toEqual(["none", "none"]);
 });
+
+test("takes a direction layer for any entity with a bearing", () => {
+  const direction = { type: "direction", entity: "sensor.pan", track: "24h" };
+  const c = parseConfig({ type, header: "direction", layers: [direction] });
+  expect(c.layers[0]).toEqual(direction);
+});
+
+test("needs a header for a name", () => {
+  expect(() => parseConfig({ type, name: "Garden", header: "none", layers: [sun] })).toThrow(
+    "name needs a header",
+  );
+});
+
+test("rejects a typo in a layer option", () => {
+  expect(() => parseConfig({ type, layers: [{ ...wind, gusts: "sensor.g" }] })).toThrow(
+    "layers[0].gusts is not a known option",
+  );
+});
