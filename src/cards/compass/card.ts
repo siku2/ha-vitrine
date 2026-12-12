@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
-import { SIZE, compass, compassStyles } from "~/components/compass";
+import { SIZE, compass, compassLabels, compassStyles } from "~/components/compass";
 import { compassMarkStyles } from "~/components/compass-marks";
 import { missingValue, quantity } from "~/components/quantity";
 import { headerStyles } from "~/design/header";
@@ -69,8 +69,13 @@ export class CompassCard extends LitElement {
     this.requestUpdate();
   }
 
+  // In rows of about 50 px for the masonry view: the header, the compass with its legend and the footer.
   getCardSize(): number {
-    return 5;
+    const c = this.config;
+    if (!c) return 7;
+    const header = c.header === "none" ? 0 : 2;
+    const stats = this._hass ? this.stats(this._hass, c).length : 0;
+    return header + 7 + Math.ceil(stats / 3) * 1.5;
   }
 
   getGridOptions() {
@@ -173,11 +178,13 @@ export class CompassCard extends LitElement {
           ${compass({
             image: c.image,
             imageRotation: c.image_rotation ?? 0,
-            labels: (["n", "e", "s", "w"] as const).map((d) => t(`compass.${d}`)),
-            covered: this.layers.flatMap((l) => l.covers?.(hass) ?? []),
             layers: this.layers.map((l) => l.draw(hass, onImage)),
           })}
         </svg>
+        ${compassLabels(
+          (["n", "e", "s", "w"] as const).map((d) => t(`compass.${d}`)),
+          this.layers.flatMap((l) => l.covers?.(hass) ?? []),
+        )}
         ${this.layers.map((l) => l.overlay?.(hass) ?? nothing)}
       </div>
     </button>`;
@@ -217,6 +224,8 @@ export class CompassCard extends LitElement {
         display: block;
       }
       ha-card {
+        box-sizing: border-box;
+        height: 100%;
         padding: var(--vitrine-spacing);
         container-type: inline-size;
       }
@@ -260,7 +269,7 @@ export class CompassCard extends LitElement {
       dl {
         margin: 0;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(8em, calc(50% - 8px)), 1fr));
         gap: 12px 16px;
         padding-top: 12px;
         border-top: 1px solid var(--vitrine-divider);

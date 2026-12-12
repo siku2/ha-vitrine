@@ -100,4 +100,10 @@ export const roseStyles = css`
     stroke-width: 3px;
     stroke-linejoin: round;
   }
+  /* Too small to read on a small compass. */
+  @container (max-width: 300px) {
+    .share {
+      display: none;
+    }
+  }
 `;

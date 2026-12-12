@@ -1,4 +1,4 @@
-import { css, nothing, svg } from "lit";
+import { css, html, nothing, svg } from "lit";
 
 // The SVG is SIZE wide and high, with north up and the ring around its center.
 export const SIZE = 200;
@@ -37,18 +37,14 @@ export const placeAt = (deg: number, r: number) => {
   return `left: ${(Number(x) / SIZE) * 100}%; top: ${(Number(y) / SIZE) * 100}%`;
 };
 
-// The disc with an optional picture, the ring and its ticks. `layers` go on top, below the labels.
+// The disc with an optional picture, the ring and its ticks. `layers` go on top.
 export const compass = (opts: {
   image?: string;
   // Degrees the image is turned clockwise from north up.
   imageRotation: number;
-  // North, east, south and west.
-  labels: readonly string[];
-  // Bearings on the ring hidden by something on top, like the sun.
-  covered?: readonly number[];
   layers: unknown;
 }) => {
-  const { image, imageRotation, labels, covered = [], layers } = opts;
+  const { image, imageRotation, layers } = opts;
   const ticks = Array.from({ length: TICKS }, (_, i) => {
     const deg = (i * 360) / TICKS;
     const long = deg % 90 === 0 ? 6 : deg % 45 === 0 ? 4 : 2.5;
@@ -75,15 +71,21 @@ export const compass = (opts: {
     <circle class="ring" cx=${CENTER} cy=${CENTER} r=${RING}></circle>
     ${ticks}
     ${layers ?? nothing}
-    ${[0, 90, 180, 270].map((deg, i) => {
-      const [x, y] = xy(deg, LABELS);
-      const opacity = labelOpacity(deg, covered);
-      return opacity === 0
-        ? nothing
-        : svg`<text class="label" x=${x} y=${y} opacity=${opacity === 1 ? nothing : opacity.toFixed(2)}>${labels[i]}</text>`;
-    })}
   `;
 };
+
+// North, east, south and west, over the SVG so they keep a readable size on small cards.
+// `covered` are bearings hidden by something on the ring, like the sun. The letter there fades out.
+export const compassLabels = (labels: readonly string[], covered: readonly number[] = []) =>
+  [0, 90, 180, 270].map((deg, i) => {
+    const opacity = labelOpacity(deg, covered);
+    if (opacity === 0) return nothing;
+    return html`<span
+      class="label"
+      style="${placeAt(deg, LABELS)}${opacity === 1 ? "" : `; opacity: ${opacity.toFixed(2)}`}"
+      >${labels[i]}</span
+    >`;
+  });
 
 export const compassStyles = css`
   .compass {
@@ -112,10 +114,12 @@ export const compassStyles = css`
     stroke-width: 1;
   }
   .label {
-    font-size: 9px;
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: max(var(--ha-font-size-s), 4.5cqw);
+    line-height: 1;
     font-weight: var(--ha-font-weight-medium);
-    fill: var(--vitrine-text-secondary);
-    text-anchor: middle;
-    dominant-baseline: central;
+    color: var(--vitrine-text-secondary);
+    pointer-events: none;
   }
 `;
