@@ -16,6 +16,12 @@ export interface SelectorParams<C = Record<string, unknown>> {
 export const labelText = (p: SelectorParams<unknown>): string =>
   p.required ? `${p.label}*` : p.label;
 
+// A field value as text. Objects have no useful text, so they show as empty.
+export const plain = (value: unknown): string =>
+  typeof value === "string" || typeof value === "number" || typeof value === "boolean"
+    ? String(value)
+    : "";
+
 export const helper = (text?: string) => (text ? html`<div class="helper">${text}</div>` : nothing);
 
 // HA clears optional fields to `undefined` instead of an empty value.

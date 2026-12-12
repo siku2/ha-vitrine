@@ -1,16 +1,17 @@
 import { describe, expect, test } from "vitest";
 import {
   cardConfig,
+  color,
   list,
   mapping,
   number,
   oneOf,
   optional,
   period,
-  positive,
   set,
   string,
-} from "./schema";
+  variant,
+} from "./index";
 
 describe("primitives", () => {
   test("pass values of the right type", () => {
@@ -20,7 +21,9 @@ describe("primitives", () => {
 
   test("name the option in the error", () => {
     expect(() => string().check(1, "name")).toThrow("name must be text");
-    expect(() => positive().check(0, "max")).toThrow("max must be greater than 0");
+    expect(() => number({ min: 1 }).check(0, "max")).toThrow("max must be at least 1");
+    expect(() => number({ max: 359 }).check(360, "r")).toThrow("r must be at most 359");
+    expect(() => number({ integer: true }).check(2.5, "n")).toThrow("n must be a whole number");
     expect(() => oneOf(["a", "b"]).check("c", "mode")).toThrow("mode must be a or b");
   });
 });
@@ -56,11 +59,10 @@ describe("mapping", () => {
     expect(() => mapping(shape).check({}, "")).toThrow("entity is required");
   });
 
-  test("drops unknown keys, or rejects them with exact", () => {
-    expect(mapping(shape).check({ entity: "e", other: 1 }, "")).toEqual({ entity: "e" });
-    expect(() =>
-      mapping(shape, { exact: true }).check({ entity: "e", other: 1 }, "colors"),
-    ).toThrow("colors.other is not a known option");
+  test("rejects unknown keys", () => {
+    expect(() => mapping(shape).check({ entity: "e", other: 1 }, "colors")).toThrow(
+      "colors.other is not a known option",
+    );
   });
 });
 
@@ -68,7 +70,7 @@ describe("cardConfig", () => {
   const parse = cardConfig({
     entity: string(),
     periods: optional(set(string())),
-    max: optional(positive()),
+    max: optional(number({ min: 1 })),
   });
 
   test("removes the empty values that the form leaves behind", () => {
@@ -78,6 +80,19 @@ describe("cardConfig", () => {
       type: "custom:card",
       entity: "e",
     });
+  });
+
+  test("drops the options HA adds to every card, and rejects other unknown ones", () => {
+    const config = {
+      type: "custom:card",
+      entity: "e",
+      grid_options: { columns: 6 },
+      visibility: [],
+    };
+    expect(parse(config)).toEqual({ type: "custom:card", entity: "e" });
+    expect(() => parse({ type: "custom:card", entity: "e", entiy: "x" })).toThrow(
+      "entiy is not a known option",
+    );
   });
 
   test("rejects a config that isn't a mapping", () => {
@@ -97,4 +112,28 @@ test("period accepts hours and days", () => {
   expect(() => period().check("1w", "periods[0]")).toThrow(
     "periods[0] must be a period like 6h or 7d",
   );
+});
+
+describe("variant", () => {
+  const layer = variant({ sun: { weather: optional(string()) }, wind: { speed: string() } });
+
+  test("checks the item by its type", () => {
+    expect(layer.check({ type: "wind", speed: "sensor.s" }, "layers[0]")).toEqual({
+      type: "wind",
+      speed: "sensor.s",
+    });
+    expect(() => layer.check({ type: "wind" }, "layers[0]")).toThrow("layers[0].speed is required");
+  });
+
+  test("names the types it knows", () => {
+    expect(() => layer.check({ type: "moon" }, "layers[1]")).toThrow(
+      "layers[1].type must be sun or wind",
+    );
+  });
+});
+
+test("color turns theme names into their variable and keeps CSS colors", () => {
+  expect(color().check("deep-orange", "color")).toBe("var(--deep-orange-color)");
+  expect(color().check("#ff8800", "color")).toBe("#ff8800");
+  expect(() => color().check(3, "color")).toThrow("color must be text");
 });

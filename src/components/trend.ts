@@ -3,7 +3,7 @@ import { quantityText } from "~/components/quantity";
 import { toEpochMs } from "~/design/epoch";
 import { type Period, formatPeriod, periodDuration } from "~/design/period";
 import type { Tendency, TendencyScale } from "~/design/tendency";
-import { formatEntity, formatQuantity } from "~/ha/format";
+import { formatEntity, formatValue } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { type Sample, fetchSamples, valueAt } from "~/ha/history";
 import { localize as t, pageLanguage } from "~/i18n";
@@ -78,11 +78,7 @@ export const trend = (
   const rounded = Number(change.toFixed(decimals));
   const size =
     reader && unit
-      ? formatQuantity(hass, Math.abs(change), {
-          units: [{ unit, factor: 1 }],
-          decimals,
-          digits: 9,
-        })
+      ? formatValue(hass, Math.abs(change), unit, decimals)
       : formatEntity(hass, entity, Math.abs(rounded));
   if (!size) return nothing;
   const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
@@ -105,7 +101,7 @@ export const trendStyles = css`
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 14px;
+    font-size: var(--ha-font-size-m);
     line-height: 20px;
     color: var(--vitrine-text-secondary);
   }
@@ -116,6 +112,6 @@ export const trendStyles = css`
   }
   .trend .unsupported,
   .trend.alarming ha-icon {
-    color: var(--vitrine-level-warn);
+    color: var(--vitrine-level-fair);
   }
 `;

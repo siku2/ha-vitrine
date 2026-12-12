@@ -1,5 +1,5 @@
 import type { EnergyPrefs } from "~/ha/energy";
-import type { HassEntity, HomeAssistant, ValuePart } from "~/ha/hass";
+import type { HassEntityState, HomeAssistant, ValuePart } from "~/ha/hass";
 import type { Sample } from "~/ha/history";
 import type { HaStringKey } from "~/ha/strings";
 
@@ -12,7 +12,7 @@ const HA_STRINGS: Record<string, Record<HaStringKey, string>> = {
 // A simple stand-in for HA's state formatting. Only English leaves out the space before "%".
 const formatParts = (
   language: string,
-  stateObj: HassEntity,
+  stateObj: HassEntityState,
   state = stateObj.state,
 ): ValuePart[] => {
   const digits = state.split(".")[1]?.length ?? 0;
@@ -28,6 +28,12 @@ const formatParts = (
   return [value, ...gap, { type: "unit", value: unit }];
 };
 
+// Auckland, to match the time zone.
+export const PLACE = { latitude: -36.85, longitude: 174.76 };
+
+// Attributes that HA shows in degrees.
+const DEGREES = new Set(["azimuth", "elevation"]);
+
 // The length of each statistics period.
 const PERIOD_MS: Record<string, number> = { "5minute": 300_000, hour: 3_600_000 };
 
@@ -41,6 +47,7 @@ export interface FakeEntity {
   icon?: string;
   device?: string;
   category?: "diagnostic" | "config";
+  attributes?: Record<string, unknown>;
   // Recorded values, oldest first. Served as both statistics and history.
   samples?: readonly Sample[];
 }
@@ -54,7 +61,7 @@ export interface FakeHassOptions {
   energy?: EnergyPrefs;
 }
 
-const state = (e: FakeEntity): HassEntity => ({
+const state = (e: FakeEntity): HassEntityState => ({
   entity_id: e.id,
   state: e.state,
   attributes: {
@@ -63,6 +70,7 @@ const state = (e: FakeEntity): HassEntity => ({
     ...(e.deviceClass && { device_class: e.deviceClass }),
     ...(e.stateClass && { state_class: e.stateClass }),
     ...(e.icon && { icon: e.icon }),
+    ...e.attributes,
   },
   last_changed: "",
   last_updated: "",
@@ -79,8 +87,8 @@ export const fakeHass = ({
   const byId = new Map(entities.map((e) => [e.id, e]));
   // Like HA's history, `withStart` adds the last value before `start` at `start`.
   const samples = (ids: unknown, start: unknown, end: unknown, withStart = false) => {
-    const from = Temporal.Instant.from(String(start)).epochMilliseconds;
-    const to = end ? Temporal.Instant.from(String(end)).epochMilliseconds : Infinity;
+    const from = Temporal.Instant.from(start as string).epochMilliseconds;
+    const to = end ? Temporal.Instant.from(end as string).epochMilliseconds : Infinity;
     return (ids as string[]).map((id) => {
       const all = byId.get(id)?.samples ?? [];
       const before = withStart ? all.filter(([t]) => t < from).at(-1) : undefined;
@@ -119,10 +127,26 @@ export const fakeHass = ({
   };
   return {
     locale: { language, time_zone: "local", time_format: "language" },
-    config: { time_zone: "Pacific/Auckland" },
+    config: { time_zone: "Pacific/Auckland", latitude: PLACE.latitude, longitude: PLACE.longitude },
     formatEntityStateToParts: (stateObj, state) => formatParts(language, stateObj, state),
-    formatEntityName: (stateObj, name) =>
-      name ?? stateObj.attributes.friendly_name ?? stateObj.entity_id,
+    formatEntityAttributeValue: (stateObj, attribute, value) => {
+      const v = value ?? stateObj.attributes[attribute];
+      if (typeof v !== "number") return String(v);
+      const text = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(v);
+      return DEGREES.has(attribute) ? `${text}°` : text;
+    },
+    formatEntityState: (stateObj, state) =>
+      formatParts(language, stateObj, state)
+        .map((p) => p.value)
+        .join(""),
+    formatEntityName: (stateObj, name) => {
+      if (typeof name === "string") return name;
+      if (name?.type === "device") {
+        const device = byId.get(stateObj.entity_id)?.device;
+        return device ? (devices[device] ?? "") : "";
+      }
+      return stateObj.attributes.friendly_name ?? stateObj.entity_id;
+    },
     localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
     states: Object.fromEntries(entities.map((e) => [e.id, state(e)])),
     entities: Object.fromEntries(

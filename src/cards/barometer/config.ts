@@ -1,11 +1,5 @@
-import { LEVELS } from "~/design/level";
-import { cardConfig, expect, list, mapping, number, oneOf, optional, string } from "~/ha/schema";
-
-// A step without a level or color keeps the default color.
-const thresholds = list(
-  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }),
-  { pending: "value" },
-);
+import { thresholdsSchema } from "~/components/thresholds";
+import { cardConfig, expect, number, optional, string } from "~/schema";
 
 // `min` and `max` are the ends of the gauge, in the sensor's unit.
 const parse = cardConfig({
@@ -13,7 +7,7 @@ const parse = cardConfig({
   name: optional(string()),
   min: optional(number()),
   max: optional(number()),
-  thresholds: optional(thresholds),
+  thresholds: optional(thresholdsSchema()),
 });
 
 export type BarometerConfig = ReturnType<typeof parse>;

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import type { Step } from "~/design/level";
+import type { Level } from "~/design/level";
 import type { HomeAssistant } from "~/ha/hass";
 import "~/index";
 import { cardEditor } from "~/testing/editor/editor";
@@ -7,12 +7,15 @@ import { PRESSURE_ID, WEATHER, type Weather, barometerHass } from "./fixtures";
 
 type Card = HTMLElement & { hass?: HomeAssistant; setConfig(c: unknown): void };
 
-const THRESHOLDS: Record<string, Step[]> = {
+// As written in the config, before the colors are parsed.
+type ConfigStep = { from: number; level?: Level; color?: string };
+
+const THRESHOLDS: Record<string, ConfigStep[]> = {
   none: [],
   colors: [
-    { value: 950, color: "blue" },
-    { value: 1000, color: "green" },
-    { value: 1020, color: "amber" },
+    { from: 950, color: "blue" },
+    { from: 1000, color: "green" },
+    { from: 1020, color: "amber" },
   ],
 };
 

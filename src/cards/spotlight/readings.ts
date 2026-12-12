@@ -94,7 +94,7 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
     ? { entity, name: c.name, icon: c.icon, steps: stepsFor(hass, entity, c.thresholds) }
     : undefined;
 
-  const reference = c.graph?.reference;
+  const reference = c.reference;
   const configured: ReadingConfig[] =
     c.entities ??
     (c.device
@@ -108,19 +108,23 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
   }));
 
   const graph =
-    !c.hide_graph && spotlight
+    c.graph !== "none" && spotlight
       ? {
           entity: spotlight.entity,
-          hours: c.graph?.hours_to_show ?? DEFAULT_HOURS,
+          hours: c.hours_to_show ?? DEFAULT_HOURS,
           reference,
-          fill: c.graph?.fill ?? "glow",
+          fill: c.graph ?? "glow",
           steps: spotlight.steps,
         }
       : undefined;
 
-  const device = c.device ? hass.devices[c.device] : undefined;
-  const name =
-    c.name ?? device?.name_by_user ?? device?.name ?? entityName(hass, entity) ?? entity ?? "";
+  // HA names the device from one of its entities.
+  const owner = [entity, ...readings.map((r) => r.entity)].find(
+    (id) => c.device && id && hass.entities[id]?.device_id === c.device,
+  );
+  const ownerState = owner ? hass.states[owner] : undefined;
+  const deviceName = ownerState ? hass.formatEntityName(ownerState, { type: "device" }) : "";
+  const name = c.name ?? (deviceName || entityName(hass, entity) || entity || "");
   return { name, spotlight, readings, graph };
 };
 

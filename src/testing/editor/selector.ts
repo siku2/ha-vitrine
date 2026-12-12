@@ -3,7 +3,7 @@ import type { HomeAssistant } from "~/ha/hass";
 import { booleanSelector, booleanStyles } from "./boolean";
 import { colorLabel, colorSelector } from "./color";
 import { deviceLabel, deviceSelector, entityLabel, entitySelector } from "./entity";
-import { type SelectorParams, fieldStyles } from "./field";
+import { type SelectorParams, fieldStyles, plain } from "./field";
 import { numberSelector, numberStyles } from "./number";
 import { optionLabel, selectSelector, selectStyles } from "./select";
 import { iconSelector, imageSelector, textSelector } from "./text";
@@ -64,6 +64,13 @@ export class MockHaSelector extends LitElement {
         return booleanSelector(p);
       case "select":
         return selectSelector(p);
+      // The attributes of the entity in the `filter_entity` context.
+      case "attribute": {
+        const id = p.context?.filter_entity;
+        const st = typeof id === "string" ? this.hass.states[id] : undefined;
+        const options = Object.keys(st?.attributes ?? {});
+        return selectSelector({ ...p, config: { mode: "dropdown", options } as never });
+      }
       case "ui_color":
         return colorSelector(p);
       case "object":
@@ -89,11 +96,11 @@ export const valueLabel = (
 ): string => {
   if (value === undefined || value === null || !selector) return "";
   const [type, config] = Object.entries(selector)[0] ?? [];
-  if (type === "entity") return entityLabel(hass, String(value));
-  if (type === "device") return deviceLabel(hass, String(value));
+  if (type === "entity") return entityLabel(hass, plain(value));
+  if (type === "device") return deviceLabel(hass, plain(value));
   if (type === "select") return optionLabel(config as never, value);
   if (type === "ui_color") return colorLabel(value);
-  return typeof value === "object" ? "" : String(value);
+  return plain(value);
 };
 
 customElements.define("mock-ha-selector", MockHaSelector);

@@ -1,6 +1,5 @@
-import { LEVELS } from "~/design/level";
+import { thresholdsSelector } from "~/components/thresholds";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
-import { localize as t } from "~/i18n";
 import { parseConfig } from "./config";
 
 const schema = (): Field[] => [
@@ -14,29 +13,7 @@ const schema = (): Field[] => [
   field("max", { number: { mode: "box", step: "any" } }, "editor.max"),
   field(
     "thresholds",
-    {
-      object: {
-        multiple: true,
-        label_field: "value",
-        fields: {
-          value: {
-            label: t("editor.from"),
-            required: true,
-            selector: { number: { mode: "box", step: "any" } },
-          },
-          level: {
-            label: t("editor.level"),
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: LEVELS.map((l) => ({ value: l, label: t(`editor.level_${l}`) })),
-              },
-            },
-          },
-          color: { label: t("editor.color"), selector: { ui_color: {} } },
-        },
-      },
-    },
+    thresholdsSelector(),
     "editor.thresholds",
     "editor.pressure_thresholds_helper",
   ),

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { epochMs } from "~/design/epoch";
 import { fakeHass } from "~/testing/hass";
-import { loadWindHistory, windPeak, windSpans } from "./history";
+import { loadWindHistory, windPeak, windSpans } from "./wind-history";
 
 const MIN = 60_000;
 const now = Temporal.Now.instant().epochMilliseconds;

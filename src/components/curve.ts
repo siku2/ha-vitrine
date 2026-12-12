@@ -12,7 +12,7 @@ const SAMPLES = 32;
 // Cubic Bezier curve that can be walked at a constant speed.
 export class Curve implements FlowPath {
   readonly length: number;
-  private readonly points: Point[];
+  private readonly points: [Point, Point, Point, Point];
   private readonly lengths: number[];
 
   constructor(p0: Point, p1: Point, p2: Point, p3: Point) {
@@ -33,12 +33,12 @@ export class Curve implements FlowPath {
   }
 
   get path(): string {
-    return `M${this.points[0]} ${this.segment}`;
+    return `M${this.points[0].join(",")} ${this.segment}`;
   }
 
   get segment(): string {
     const [, p1, p2, p3] = this.points;
-    return `C${p1} ${p2} ${p3}`;
+    return `C${[p1, p2, p3].map((p) => p.join(",")).join(" ")}`;
   }
 
   // Point at distance `d` along the curve.

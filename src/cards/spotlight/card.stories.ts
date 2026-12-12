@@ -2,26 +2,28 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { SPARK_FILLS, type SparkFill } from "~/components/sparkline";
 import "~/index";
 import { cardEditor } from "~/testing/editor/editor";
-import type { Step } from "~/design/level";
+import type { Level } from "~/design/level";
 import type { Period } from "~/design/period";
-import type { SpotlightConfig } from "./config";
 import { DEVICES, ENTITY_IDS, airHass } from "./fixtures";
 
-type Card = HTMLElement & { hass?: unknown; setConfig(config: SpotlightConfig): void };
+type Card = HTMLElement & { hass?: unknown; setConfig(config: unknown): void };
 
 const NONE = "";
 const entityOptions = [NONE, ...ENTITY_IDS];
 
-const THRESHOLDS: Record<string, Step[] | undefined> = {
+// As written in the config, before the colors are parsed.
+type ConfigStep = { from: number; level?: Level; color?: string };
+
+const THRESHOLDS: Record<string, ConfigStep[] | undefined> = {
   default: undefined,
   custom: [
-    { value: 0, level: "ok" },
-    { value: 200, level: "warn" },
-    { value: 250, level: "bad" },
+    { from: 0, level: "good" },
+    { from: 200, level: "fair" },
+    { from: 250, level: "poor" },
   ],
   colors: [
-    { value: 0, color: "#009688" },
-    { value: 150, color: "#ff5722" },
+    { from: 0, color: "#009688" },
+    { from: 150, color: "#ff5722" },
   ],
   none: [],
 };
@@ -33,10 +35,9 @@ const args = {
   readings: [] as string[],
   thresholds: "default",
   trend: "" as "" | Period,
-  hide_graph: false,
+  graph: "glow" as SparkFill | "none",
   hours_to_show: 24,
   reference: NONE,
-  fill: "glow" as SparkFill,
   unavailable: NONE,
 };
 
@@ -73,14 +74,13 @@ export default {
       options: ["", "1h", "3h", "24h"],
       description: "Change of the main sensor in this period. Empty hides it.",
     },
-    hide_graph: { control: "boolean" },
     hours_to_show: { control: { type: "range", min: 1, max: 168 } },
     reference: {
       control: "select",
       options: entityOptions,
       description: "Dashed line at this sensor's value",
     },
-    fill: { control: "inline-radio", options: SPARK_FILLS, description: "`graph.fill`" },
+    graph: { control: "inline-radio", options: [...SPARK_FILLS, "none"] },
     unavailable: {
       control: "select",
       options: entityOptions,
@@ -89,11 +89,6 @@ export default {
   },
   render: (args, { globals }) => {
     const thresholds = THRESHOLDS[args.thresholds];
-    const graph = {
-      ...(args.reference ? { reference: args.reference } : {}),
-      hours_to_show: args.hours_to_show,
-      fill: args.fill,
-    };
     const card = document.createElement("vitrine-spotlight-card") as Card;
     card.setConfig({
       type: "custom:vitrine-spotlight-card",
@@ -105,8 +100,9 @@ export default {
         : {}),
       ...(thresholds ? { thresholds } : {}),
       ...(args.trend ? { trend: args.trend } : {}),
-      ...(args.hide_graph ? { hide_graph: true } : {}),
-      graph,
+      graph: args.graph,
+      hours_to_show: args.hours_to_show,
+      ...(args.reference ? { reference: args.reference } : {}),
     });
     card.hass = airHass({
       language: String(globals.language ?? "en"),
@@ -150,7 +146,7 @@ export const Editor: Story = {
           { entity: "sensor.living_room_temperature" },
           { entity: "sensor.living_room_humidity" },
         ],
-        graph: { hours_to_show: 24 },
+        hours_to_show: 24,
       },
     });
     card.hass = hass;

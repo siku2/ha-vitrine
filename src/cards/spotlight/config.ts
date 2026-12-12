@@ -1,27 +1,19 @@
 import { SPARK_FILLS } from "~/components/sparkline";
-import { LEVELS } from "~/design/level";
+import { thresholdsSchema } from "~/components/thresholds";
 import {
   type Infer,
-  boolean,
   cardConfig,
   expect,
   list,
   mapping,
-  number,
   oneOf,
   optional,
   period,
-  positive,
+  number,
   string,
-} from "~/ha/schema";
+} from "~/schema";
 
-// A step without a level or color uses the graph's default color.
-const thresholds = list(
-  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }),
-  {
-    pending: "value",
-  },
-);
+const thresholds = thresholdsSchema();
 
 const reading = mapping({
   entity: string(),
@@ -42,15 +34,11 @@ const parse = cardConfig({
   entities: optional(list(reading, { pending: "entity" })),
   // How much the main sensor changed in this period.
   trend: optional(period()),
-  hide_graph: optional(boolean()),
-  graph: optional(
-    mapping({
-      hours_to_show: optional(positive()),
-      // Drawn as a dashed line at its current value.
-      reference: optional(string()),
-      fill: optional(oneOf(SPARK_FILLS)),
-    }),
-  ),
+  // The graph's fill, or `none` for no graph. Default: glow.
+  graph: optional(oneOf([...SPARK_FILLS, "none"])),
+  hours_to_show: optional(number({ min: 1 })),
+  // Drawn as a dashed line at its current value.
+  reference: optional(string()),
 });
 
 export type SpotlightConfig = ReturnType<typeof parse>;

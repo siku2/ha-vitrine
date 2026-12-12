@@ -14,9 +14,9 @@ export interface Field {
 // What a card's static `getConfigForm` returns. HA renders the editor from it.
 export interface ConfigForm {
   schema: Field[];
-  assertConfig(config: unknown): void;
-  computeLabel(field: Field): string | undefined;
-  computeHelper(field: Field): string | undefined;
+  assertConfig: (config: unknown) => void;
+  computeLabel: (field: Field) => string | undefined;
+  computeHelper: (field: Field) => string | undefined;
 }
 
 export type EditorKey = Extract<StringKey, `editor.${string}`>;
@@ -42,10 +42,14 @@ const text = (keys: WeakMap<Field, EditorKey>, f: Field): string | undefined => 
   return key && localize(key);
 };
 
-// Fields without a label get HA's own translation for generic names like `entity`.
+// For `ha-form`. Fields without a label get HA's own translation for generic names like `entity`.
+export const formText = {
+  computeLabel: (f: Field) => text(LABELS, f),
+  computeHelper: (f: Field) => text(HELPERS, f),
+};
+
 export const configForm = (schema: Field[], parse: (config: unknown) => unknown): ConfigForm => ({
   schema,
   assertConfig: parse,
-  computeLabel: (f) => text(LABELS, f),
-  computeHelper: (f) => text(HELPERS, f),
+  ...formText,
 });

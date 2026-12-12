@@ -29,6 +29,25 @@ export class UnitClass<U extends string> {
   }
 }
 
+// The units a value is shown in, from small to large. A value uses the smallest unit that needs at most
+// `digits` digits before the decimal point. The first unit shows `decimals` decimals, larger ones `digits` digits.
+export interface Scale<U extends string> {
+  readonly units: readonly [U, ...U[]];
+  readonly decimals: number;
+  readonly digits: number;
+}
+
+// A class whose values pick their unit by size, like 1.2 kW instead of 1200 W.
+export class ScaledUnitClass<U extends string> extends UnitClass<U> {
+  constructor(
+    name: string,
+    factors: Readonly<Record<U, number>>,
+    readonly scale: Scale<NoInfer<U>>,
+  ) {
+    super(name, factors);
+  }
+}
+
 export type UnitOf<C> = C extends UnitClass<infer U> ? U : never;
 
 // The factors are from `homeassistant/util/unit_conversion.py`.
@@ -63,17 +82,41 @@ export const SPEED = new UnitClass("speed", {
   mph: 2.2369362920544025,
 });
 
-export const POWER = new UnitClass("power", {
-  W: 1,
-  mW: 1000,
-  kW: 0.001,
-  MW: 1e-6,
-  GW: 1e-9,
-  TW: 1e-12,
-  "BTU/h": 3.4121416351330756,
+export const POWER = new ScaledUnitClass(
+  "power",
+  {
+    W: 1,
+    mW: 1000,
+    kW: 0.001,
+    MW: 1e-6,
+    GW: 1e-9,
+    TW: 1e-12,
+    "BTU/h": 3.4121416351330756,
+  },
+  { units: ["W", "kW", "MW"], decimals: 0, digits: 3 },
+);
+
+// Only for showing shares. HA's statistics have no class for it.
+export const PERCENT = new ScaledUnitClass(
+  "unitless",
+  { "%": 1 },
+  { units: ["%"], decimals: 0, digits: 3 },
+);
+
+export const ENERGY = new UnitClass("energy", {
+  kWh: 1,
+  mWh: 1e6,
+  Wh: 1000,
+  MWh: 0.001,
+  GWh: 1e-6,
+  TWh: 1e-9,
+  J: 3_600_000,
+  kJ: 3600,
+  MJ: 3.6,
+  GJ: 0.0036,
 });
 
-const CLASSES = [PRESSURE, SPEED, POWER];
+const CLASSES = [PRESSURE, SPEED, POWER, ENERGY];
 
 // The class that knows `unit`, or null.
 export const unitClassOf = (unit: string | undefined) => CLASSES.find((c) => c.has(unit)) ?? null;

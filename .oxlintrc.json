@@ -2,6 +2,9 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
   "ignorePatterns": ["dist", "result", "scratch"],
+  "options": {
+    "typeAware": true
+  },
   "rules": {
     "import/no-relative-parent-imports": "error",
     "no-restricted-globals": [
@@ -10,7 +13,8 @@
         "name": "Date",
         "message": "Use Temporal instead."
       }
-    ]
+    ],
+    "typescript/no-deprecated": "error"
   },
   "overrides": [
     {
@@ -21,8 +25,8 @@
           {
             "patterns": [
               {
-                "regex": "^~/(design|ha|components|cards)(/|$)",
-                "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+                "regex": "^~/(design|schema|ha|components|cards)(/|$)",
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
               },
               {
                 "regex": "^~/testing(/|$)|(^|/)fixtures$",
@@ -41,8 +45,28 @@
           {
             "patterns": [
               {
+                "regex": "^~/(schema|ha|components|cards)(/|$)",
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
+              },
+              {
+                "regex": "^~/testing(/|$)|(^|/)fixtures$",
+                "message": "Only stories, tests, fixtures and src/testing may import development code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/schema/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
                 "regex": "^~/(ha|components|cards)(/|$)",
-                "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
               },
               {
                 "regex": "^~/testing(/|$)|(^|/)fixtures$",
@@ -62,7 +86,7 @@
             "patterns": [
               {
                 "regex": "^~/(components|cards)(/|$)",
-                "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
               },
               {
                 "regex": "^~/testing(/|$)|(^|/)fixtures$",
@@ -82,7 +106,7 @@
             "patterns": [
               {
                 "regex": "^~/(cards)(/|$)",
-                "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
               },
               {
                 "regex": "^~/testing(/|$)|(^|/)fixtures$",

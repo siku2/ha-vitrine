@@ -1,3 +1,4 @@
+import { type CssColor, isThemeColor, themeColor } from "~/design/color";
 import { type Period, isPeriod } from "~/design/period";
 import { type StringArgs, type StringKey, localize } from "~/i18n";
 
@@ -37,14 +38,28 @@ const primitive = <T>(type: "string" | "number" | "boolean"): Schema<T> => ({
 
 export const string = (): Schema<string> => primitive("string");
 
-export const number = (): Schema<number> => primitive("number");
+// A number, optionally within `min` and `max` and without decimals.
+export const number = ({
+  min,
+  max,
+  integer = false,
+}: { min?: number; max?: number; integer?: boolean } = {}): Schema<number> => ({
+  check: (value, option) => {
+    const n = primitive<number>("number").check(value, option);
+    if (integer && !Number.isInteger(n)) fail("config.integer", { option });
+    if (min !== undefined && n < min) fail("config.min", { option, min });
+    if (max !== undefined && n > max) fail("config.max", { option, max });
+    return n;
+  },
+});
 
 export const boolean = (): Schema<boolean> => primitive("boolean");
 
-export const positive = (): Schema<number> => ({
+// A theme color name from HA's color picker, or any CSS color like in HA's own cards.
+export const color = (): Schema<CssColor> => ({
   check: (value, option) => {
-    const n = number().check(value, option);
-    return n > 0 ? n : fail("config.positive", { option });
+    const text = string().check(value, option);
+    return isThemeColor(text) ? themeColor(text) : (text as CssColor);
   },
 });
 
@@ -89,7 +104,7 @@ export const set = <T>(item: Schema<T>): Schema<ReadonlySet<T>> => ({
   },
 });
 
-type Shape = Record<string, Schema<unknown>>;
+export type Shape = Record<string, Schema<unknown>>;
 
 type OptionalKeys<S extends Shape> = {
   [K in keyof S]: S[K] extends { optional: true } ? K : never;
@@ -103,17 +118,12 @@ type InferShape<S extends Shape> = {
 
 const child = (option: string, key: string): string => (option ? `${option}.${key}` : key);
 
-// Keys outside `shape` are dropped, or an error with `exact`.
-export const mapping = <S extends Shape>(
-  shape: S,
-  { exact = false } = {},
-): Schema<InferShape<S>> => ({
+// Keys outside `shape` are an error. A typo in an option name would otherwise do nothing.
+export const mapping = <S extends Shape>(shape: S): Schema<InferShape<S>> => ({
   check: (value, option) => {
     if (!isMapping(value)) return fail("config.mapping", { option });
-    if (exact) {
-      const unknown = Object.keys(value).find((k) => !Object.hasOwn(shape, k));
-      if (unknown !== undefined) fail("config.unknown", { option: child(option, unknown) });
-    }
+    const unknown = Object.keys(value).find((k) => !Object.hasOwn(shape, k));
+    if (unknown !== undefined) fail("config.unknown", { option: child(option, unknown) });
     const out: Mapping = {};
     for (const [key, schema] of Object.entries(shape)) {
       if (value[key] === undefined && !schema.optional)
@@ -125,12 +135,26 @@ export const mapping = <S extends Shape>(
   },
 });
 
+type Variant<S extends Record<string, Shape>> = {
+  [K in keyof S]: { type: K } & InferShape<S[K]> extends infer T ? { [P in keyof T]: T[P] } : never;
+}[keyof S];
+
+// A mapping whose `type` picks the options it takes, like the items of a list of different kinds.
+export const variant = <S extends Record<string, Shape>>(shapes: S): Schema<Variant<S>> => ({
+  check: (value, option) => {
+    if (!isMapping(value)) return fail("config.mapping", { option });
+    const type = oneOf(Object.keys(shapes)).check(value.type, child(option, "type"));
+    const { type: _, ...rest } = value;
+    return { type, ...mapping(shapes[type]!).check(rest, option) } as unknown as Variant<S>;
+  },
+});
+
 // A mapping with optional entries for exactly these keys.
 export const record = <const K extends readonly string[], T>(
   keys: K,
   value: Schema<T>,
 ): Schema<Partial<Record<K[number], T>>> =>
-  mapping(Object.fromEntries(keys.map((k) => [k, optional(value)])), { exact: true }) as Schema<
+  mapping(Object.fromEntries(keys.map((k) => [k, optional(value)]))) as Schema<
     Partial<Record<K[number], T>>
   >;
 
@@ -154,11 +178,23 @@ const prune = (value: unknown): unknown => {
   return out;
 };
 
-// A card's `setConfig` parser. Other keys that HA adds, like `grid_options`, are dropped.
+// The options HA adds to every card, from `LovelaceCardConfig` in HA's frontend.
+const HA_KEYS = new Set([
+  "index",
+  "view_index",
+  "view_layout",
+  "layout_options",
+  "grid_options",
+  "visibility",
+  "disabled",
+]);
+
+// A card's `setConfig` parser. The options HA adds to every card are dropped.
 export const cardConfig = <S extends Shape>(shape: S) => {
   const schema = mapping({ type: string(), ...shape });
   return (config: unknown): Infer<typeof schema> => {
-    if (!isMapping(config)) fail("config.invalid");
-    return schema.check(prune(config), "");
+    if (!isMapping(config)) return fail("config.invalid");
+    const own = Object.fromEntries(Object.entries(config).filter(([k]) => !HA_KEYS.has(k)));
+    return schema.check(prune(own), "");
   };
 };

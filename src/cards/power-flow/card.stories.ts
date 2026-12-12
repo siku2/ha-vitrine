@@ -13,7 +13,7 @@ const args = {
   lines: "curved" as "curved" | "busbar",
   producers: 4,
   max_consumers: 3,
-  threshold: 10,
+  min_power: 10,
   gridAvailable: true,
   second: 20,
   live: true,
@@ -37,7 +37,7 @@ export default {
       description: "Number of solar arrays",
     },
     max_consumers: { control: { type: "range", min: 1, max: 6 } },
-    threshold: {
+    min_power: {
       control: { type: "number", min: 0 },
       description: "Minimum power in W for an active flow",
     },
@@ -62,13 +62,13 @@ export default {
       })),
       grid: args.gridAvailable ? "sensor.grid" : "sensor.missing",
       battery: "sensor.battery",
-      battery_soc: "sensor.battery_soc",
+      battery_level: "sensor.battery_soc",
     };
     card.setConfig({
       type: "custom:vitrine-power-flow-card",
       ...(args.energyDashboard ? {} : sensors),
       max_consumers: args.max_consumers,
-      threshold: args.threshold,
+      min_power: args.min_power,
       lines: args.lines,
     });
     const sim = new Simulation(args.producers);
@@ -110,9 +110,9 @@ export const Editor: Story = {
         })),
         grid: "sensor.grid",
         battery: "sensor.battery",
-        battery_soc: "sensor.battery_soc",
+        battery_level: "sensor.battery_soc",
         max_consumers: 3,
-        threshold: 10,
+        min_power: 10,
       },
     });
     card.hass = hass;

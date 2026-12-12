@@ -1,5 +1,5 @@
 import { html } from "lit";
-import { type SelectorParams, cleared, filled } from "./field";
+import { type SelectorParams, cleared, filled, plain } from "./field";
 
 const input = (p: SelectorParams<unknown>) => (e: Event) =>
   p.change(cleared(p, (e.target as HTMLInputElement).value));
@@ -7,11 +7,7 @@ const input = (p: SelectorParams<unknown>) => (e: Event) =>
 export const textSelector = (p: SelectorParams<{ type?: string } | null>) =>
   filled(
     p,
-    html`<input
-      type=${p.config?.type ?? "text"}
-      .value=${String(p.value ?? "")}
-      @input=${input(p)}
-    />`,
+    html`<input type=${p.config?.type ?? "text"} .value=${plain(p.value)} @input=${input(p)} />`,
   );
 
 // The placeholder is the icon of the entity in the `icon_entity` context, like HA's icon picker.

@@ -7,6 +7,9 @@ import { loadTrend, pastValue, trend, trendStyles } from "~/components/trend";
 import { type CssColor, cssVar } from "~/design/color";
 import { toEpochMs } from "~/design/epoch";
 import { levelStyles, stepAt, stepColor } from "~/design/level";
+import { headerStyles } from "~/design/header";
+import { interactiveStyles } from "~/design/interactive";
+import { visuallyHiddenStyles } from "~/design/a11y";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import type { ConfigForm } from "~/ha/form";
@@ -26,12 +29,6 @@ const DISABLED = cssVar("--vitrine-disabled");
 
 // About two points per hour, which keeps the line smooth for slow sensors like radon.
 const bucketCount = (hours: number): number => Math.min(96, Math.max(24, Math.round(hours * 2)));
-
-const activate = (ev: KeyboardEvent): void => {
-  if (ev.key !== "Enter" && ev.key !== " ") return;
-  ev.preventDefault();
-  (ev.currentTarget as HTMLElement).click();
-};
 
 export class SpotlightCard extends LitElement {
   private config?: SpotlightConfig;
@@ -135,13 +132,7 @@ export class SpotlightCard extends LitElement {
     const spot = r.spotlight;
     if (!spot) return html`<div class="header"><div class="name">${r.name}</div></div>`;
     return html`
-      <div
-        class="header interactive"
-        role="button"
-        tabindex="0"
-        @click=${() => moreInfo(this, spot.entity)}
-        @keydown=${activate}
-      >
+      <button class="header interactive" @click=${() => moreInfo(this, spot.entity)}>
         <div class="info">
           <div class="name">${r.name}</div>
           <div class="value">${this.renderState(hass, formatEntity(hass, spot.entity))}</div>
@@ -150,11 +141,10 @@ export class SpotlightCard extends LitElement {
         <ha-state-icon
           class="icon"
           style="color: ${this.color(hass, spot)}"
-          .hass=${hass}
           .stateObj=${hass.states[spot.entity]}
           .icon=${spot.icon}
         ></ha-state-icon>
-      </div>
+      </button>
     `;
   }
 
@@ -197,23 +187,19 @@ export class SpotlightCard extends LitElement {
           (r) => {
             const name = this.name(hass, r);
             return html`
-              <div
+              <button
                 class="reading interactive"
-                role="button"
-                tabindex="0"
                 title=${name}
                 @click=${() => moreInfo(this, r.entity)}
-                @keydown=${activate}
               >
                 <ha-state-icon
                   style="color: ${this.color(hass, r)}"
-                  .hass=${hass}
                   .stateObj=${hass.states[r.entity]}
                   .icon=${r.icon}
                 ></ha-state-icon>
-                <span class="sr-only">${name}</span>
+                <span class="visually-hidden">${name}</span>
                 <div class="state">${this.renderState(hass, formatEntity(hass, r.entity))}</div>
-              </div>
+              </button>
             `;
           },
         )}
@@ -235,12 +221,15 @@ export class SpotlightCard extends LitElement {
 
   static styles = [
     tokens,
+    visuallyHiddenStyles,
+    interactiveStyles,
+    headerStyles,
     levelStyles,
     trendStyles,
     css`
       :host {
         display: block;
-        --vitrine-spot-icon: var(--state-icon-color, #44739e);
+        --vitrine-spot-icon: var(--state-icon-color);
       }
       ha-card {
         height: 100%;
@@ -248,14 +237,9 @@ export class SpotlightCard extends LitElement {
         flex-direction: column;
         overflow: hidden;
       }
-      .interactive {
-        cursor: pointer;
-        outline: none;
-      }
-      .interactive:focus-visible {
-        box-shadow: inset 0 0 0 2px var(--vitrine-focus);
-      }
       .header {
+        box-sizing: border-box;
+        width: 100%;
         display: flex;
         align-items: flex-start;
         gap: 8px;
@@ -266,27 +250,11 @@ export class SpotlightCard extends LitElement {
         flex: 1;
         min-width: 0;
       }
-      .name {
-        font-size: 16px;
-        line-height: 24px;
-        font-weight: var(--vitrine-weight-medium);
-        color: var(--vitrine-text-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
       .value {
         display: flex;
         align-items: baseline;
         flex-wrap: wrap;
         column-gap: 4px;
-        font-size: 28px;
-        line-height: 36px;
-        color: var(--vitrine-text);
-      }
-      .value .unit {
-        font-size: 18px;
-        color: var(--vitrine-text-secondary);
       }
       .icon {
         flex: none;
@@ -312,15 +280,6 @@ export class SpotlightCard extends LitElement {
         gap: 4px;
         min-width: 0;
         padding: 6px 2px;
-        border-radius: var(--vitrine-radius);
-        transition: background-color var(--vitrine-fade);
-      }
-      .reading:hover {
-        background: color-mix(
-          in srgb,
-          var(--vitrine-text) calc(var(--vitrine-hover-opacity) * 100%),
-          transparent
-        );
       }
       .reading ha-state-icon {
         --mdc-icon-size: 24px;
@@ -330,7 +289,7 @@ export class SpotlightCard extends LitElement {
         flex-wrap: wrap;
         justify-content: center;
         column-gap: 0.25em;
-        font-size: 14px;
+        font-size: var(--ha-font-size-m);
         line-height: 18px;
         text-align: center;
         color: var(--vitrine-text);
@@ -340,14 +299,6 @@ export class SpotlightCard extends LitElement {
       }
       .state .unit {
         color: var(--vitrine-text-secondary);
-      }
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
       }
     `,
   ];

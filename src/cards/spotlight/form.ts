@@ -1,6 +1,6 @@
 import { SPARK_FILLS } from "~/components/sparkline";
 import { localize as t, pageLanguage } from "~/i18n";
-import { LEVELS } from "~/design/level";
+import { thresholdsSelector } from "~/components/thresholds";
 import { COMMON_PERIODS, formatPeriod } from "~/design/period";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { parseConfig } from "./config";
@@ -8,29 +8,7 @@ import { parseConfig } from "./config";
 const SENSOR = { entity: { filter: { domain: "sensor" } } };
 
 const schema = (): Field[] => {
-  const thresholds = {
-    object: {
-      multiple: true,
-      label_field: "value",
-      fields: {
-        value: {
-          label: t("editor.from"),
-          required: true,
-          selector: { number: { mode: "box", step: "any" } },
-        },
-        level: {
-          label: t("editor.level"),
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: LEVELS.map((l) => ({ value: l, label: t(`editor.level_${l}`) })),
-            },
-          },
-        },
-        color: { label: t("editor.color"), selector: { ui_color: {} } },
-      },
-    },
-  };
+  const thresholds = thresholdsSelector();
   return [
     field(
       "device",
@@ -78,29 +56,32 @@ const schema = (): Field[] => {
       "editor.trend",
       "editor.trend_helper",
     ),
-    field("hide_graph", { boolean: {} }, "editor.hide_graph"),
     {
-      name: "graph",
+      name: "",
       type: "expandable",
+      flatten: true,
       title: t("editor.graph"),
       schema: [
+        field(
+          "graph",
+          {
+            select: {
+              mode: "dropdown",
+              options: [...SPARK_FILLS, "none" as const].map((f) => ({
+                value: f,
+                label: t(`editor.fill_${f}`),
+              })),
+            },
+          },
+          "editor.fill",
+          "editor.fill_helper",
+        ),
         field(
           "hours_to_show",
           { number: { min: 1, max: 720, mode: "box" } },
           "editor.hours_to_show",
         ),
         field("reference", SENSOR, "editor.reference", "editor.reference_helper"),
-        field(
-          "fill",
-          {
-            select: {
-              mode: "dropdown",
-              options: SPARK_FILLS.map((f) => ({ value: f, label: t(`editor.fill_${f}`) })),
-            },
-          },
-          "editor.fill",
-          "editor.fill_helper",
-        ),
       ],
     },
   ];
