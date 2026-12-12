@@ -151,6 +151,21 @@ const sun = (at: Temporal.Instant): FakeEntity => {
   };
 };
 
+// An invented camera that pans across the driveway, between south-east and south-west.
+const camera = (at: Temporal.Instant): FakeEntity => {
+  const pan = (t: number) => Math.round(180 + 45 * Math.sin(t / (0.8 * HOUR)));
+  const to = Math.floor(at.epochMilliseconds / STEP) * STEP;
+  const history: Sample[] = [];
+  for (let t = to - 24 * HOUR; t <= to; t += 5 * STEP) history.push([epochMs(t), pan(t)]);
+  return {
+    id: "sensor.driveway_camera_pan",
+    state: String(pan(to)),
+    name: "Driveway camera Pan",
+    unit: "°",
+    samples: history,
+  };
+};
+
 // Today at `hour` in the fake time zone.
 export const todayAt = (hour: number): Temporal.Instant =>
   Temporal.Now.zonedDateTimeISO("Pacific/Auckland")
@@ -169,6 +184,7 @@ export const compassHass = (opts: {
     entities: [
       ...windEntities(opts.wind),
       sun(opts.at),
+      camera(opts.at),
       {
         id: "sensor.garden_pressure",
         state: "1013.2",
@@ -199,6 +215,7 @@ export const compassConfig = (more: {
   color?: string;
   header?: string;
   footer?: unknown;
+  direction?: boolean;
 }) => ({
   type: "custom:vitrine-compass-card",
   ...(more.image === false ? {} : { image: HOUSE_IMAGE }),
@@ -215,6 +232,9 @@ export const compassConfig = (more: {
             ...(more.color ? { color: more.color } : {}),
           },
         ]),
+    ...(more.direction
+      ? [{ type: "direction", entity: "sensor.driveway_camera_pan", track: "24h" }]
+      : []),
     { type: "sun", ...(more.weather ? { weather: "weather.home" } : {}) },
   ],
 });

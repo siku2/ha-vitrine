@@ -1,7 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
-import type { ReactiveControllerHost } from "lit";
 import { SIZE, compass, compassStyles } from "~/components/compass";
-import { sunStyles } from "~/components/compass-sun";
+import { compassMarkStyles } from "~/components/compass-marks";
 import { missingValue, quantity } from "~/components/quantity";
 import { headerStyles } from "~/design/header";
 import { interactiveStyles } from "~/design/interactive";
@@ -11,23 +10,22 @@ import { entityName } from "~/ha/entity";
 import { formatEntity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
-import { roseStyles } from "./wind-rose";
-import {
-  type CompassConfig,
-  type EntityItem,
-  type LayerConfig,
-  type LayerType,
-  parseConfig,
-  statLayer,
-} from "./config";
+import { type CompassConfig, type EntityItem, parseConfig } from "./config";
 import "./editor";
-import type { CompassLayer, LayerStat } from "./layer";
+import {
+  type CompassLayer,
+  KINDS,
+  type LayerType,
+  type LayerStat,
+  statKey,
+  statLayer,
+} from "./layers";
 import { stubConfig } from "./stub";
-import { SunLayer } from "./sun-layer";
-import { WindLayer, windLayerStyles } from "./wind-layer";
 
-const createLayer = (host: ReactiveControllerHost & HTMLElement, c: LayerConfig): CompassLayer =>
-  c.type === "wind" ? new WindLayer(host, c) : new SunLayer(c);
+interface Placed {
+  type: LayerType;
+  layer: CompassLayer;
+}
 
 // Any entity in the footer, with HA's formatting.
 const entityStat = (hass: HomeAssistant, item: EntityItem): LayerStat => {
@@ -41,17 +39,9 @@ const entityStat = (hass: HomeAssistant, item: EntityItem): LayerStat => {
   };
 };
 
-// Keeps a layer of the same type at the same place, so its loaded data and selection survive.
-const reuse = (layer: CompassLayer | undefined, c: LayerConfig): boolean => {
-  if (layer instanceof WindLayer && c.type === "wind") layer.setConfig(c);
-  else if (layer instanceof SunLayer && c.type === "sun") layer.setConfig(c);
-  else return false;
-  return true;
-};
-
 export class CompassCard extends LitElement {
   private config?: CompassConfig;
-  private layers: CompassLayer[] = [];
+  private placed: Placed[] = [];
   private _hass?: HomeAssistant;
 
   static getConfigElement(): HTMLElement {
@@ -64,13 +54,17 @@ export class CompassCard extends LitElement {
 
   setConfig(config: unknown): void {
     this.config = parseConfig(config);
-    const old = this.layers;
-    this.layers = this.config.layers.map((c, i) => {
-      const layer = old[i];
-      if (reuse(layer, c)) return layer!;
-      return createLayer(this, c);
+    const old = this.placed;
+    // A layer of the same type keeps its loaded data and selection.
+    this.placed = this.config.layers.map((c) => {
+      const kept = old.find((p) => p.type === c.type);
+      if (kept) {
+        kept.layer.setConfig(c);
+        return kept;
+      }
+      return { type: c.type, layer: KINDS[c.type].create(this, c) };
     });
-    for (const layer of old) if (!this.layers.includes(layer)) layer.dispose?.();
+    for (const p of old) if (!this.placed.includes(p)) p.layer.dispose?.();
     if (this._hass) for (const layer of this.layers) layer.sync?.(this._hass);
     this.requestUpdate();
   }
@@ -110,9 +104,12 @@ export class CompassCard extends LitElement {
     return this._hass;
   }
 
+  private get layers(): CompassLayer[] {
+    return this.placed.map((p) => p.layer);
+  }
+
   private layer(type: LayerType): CompassLayer | undefined {
-    const i = this.config?.layers.findIndex((l) => l.type === type) ?? -1;
-    return this.layers[i];
+    return this.placed.find((p) => p.type === type)?.layer;
   }
 
   // The configured header layer, or the first one.
@@ -127,8 +124,7 @@ export class CompassCard extends LitElement {
       return this.layers.flatMap((l) => l.defaultStats(hass).flatMap((k) => l.stat(hass, k) ?? []));
     return c.footer.flatMap((item) => {
       if (typeof item !== "string") return [entityStat(hass, item)];
-      const key = item.slice(item.indexOf(".") + 1);
-      return this.layer(statLayer(item))?.stat(hass, key) ?? [];
+      return this.layer(statLayer(item))?.stat(hass, statKey(item)) ?? [];
     });
   }
 
@@ -157,7 +153,7 @@ export class CompassCard extends LitElement {
     const h = top.header(hass);
     return html`<div class="header">
       <button class="now interactive" @click=${() => moreInfo(this, h.entity)}>
-        <span class="name">${c.name ?? top.name}</span>
+        <span class="name">${c.name ?? top.name(hass)}</span>
         <span class="value">${h.value}</span>
         <span class="secondary">${h.secondary.join(" · ")}</span>
       </button>
@@ -214,14 +210,11 @@ export class CompassCard extends LitElement {
     interactiveStyles,
     headerStyles,
     compassStyles,
-    roseStyles,
-    sunStyles,
-    windLayerStyles,
+    compassMarkStyles,
+    ...Object.values(KINDS).map((k) => k.styles),
     css`
       :host {
         display: block;
-        --vitrine-wind-color: var(--blue-color);
-        --vitrine-wind-band-base: var(--vitrine-card-background);
       }
       ha-card {
         padding: var(--vitrine-spacing);

@@ -1,5 +1,4 @@
 import type { HassEntityState, HomeAssistant } from "~/ha/hass";
-import type { WindLayerConfig } from "./config";
 
 const byClass = (hass: HomeAssistant, deviceClass: string): HassEntityState[] =>
   Object.values(hass.states).filter(
@@ -13,7 +12,7 @@ const GUST = /gust|böe|boe/i;
 // The wind sensors for a new wind layer. Prefers speed and gust sensors from the device of the direction sensor.
 export const windStub = (
   hass: HomeAssistant,
-): Pick<WindLayerConfig, "direction" | "speed" | "gust"> => {
+): { direction: string; speed: string; gust?: string } => {
   const direction = byClass(hass, "wind_direction")[0];
   const device = direction && hass.entities[direction.entity_id]?.device_id;
   const speeds = byClass(hass, "wind_speed");

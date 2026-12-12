@@ -20,10 +20,11 @@ const args = {
   weather: "none" as Weather | "none",
   wind: "breezy" as Wind | "none",
   image: true,
+  direction: false,
   periods: "1h,24h",
   color: "",
   greyscale: 50,
-  header: "first" as "first" | "wind" | "sun" | "none",
+  header: "first" as "first" | "wind" | "sun" | "direction" | "none",
   footer: "default" as keyof typeof FOOTERS,
 };
 
@@ -51,13 +52,14 @@ export default {
     weather: { control: "select", options: ["none", ...WEATHER] },
     wind: { control: "inline-radio", options: ["none", ...WIND] },
     image: { description: "Show the house below the compass" },
+    direction: { description: "Add a direction layer with an invented camera" },
     periods: { control: "inline-radio", options: ["1h,24h", "24h", "1h,24h,7d", "3h,12h,3d"] },
     color: {
       control: "inline-radio",
       options: ["", "white", "black", "amber", "deep-orange", "cyan"],
       description: "Petal color. Empty uses blue.",
     },
-    header: { control: "inline-radio", options: ["first", "wind", "sun", "none"] },
+    header: { control: "inline-radio", options: ["first", "wind", "sun", "direction", "none"] },
     footer: { control: "inline-radio", options: Object.keys(FOOTERS) },
     greyscale: {
       control: { type: "range", min: 0, max: 100, step: 5 },
@@ -71,6 +73,7 @@ export default {
         wind: args.wind !== "none",
         weather: args.weather !== "none",
         image: args.image,
+        direction: args.direction,
         periods: args.periods.split(",") as Period[],
         ...(args.color ? { color: args.color } : {}),
         ...(args.header === "first" ? {} : { header: args.header }),
@@ -99,6 +102,8 @@ export const Night: Story = { args: { hour: 23 } };
 export const PickedFooter: Story = { args: { header: "sun", footer: "picked" } };
 
 export const CompassOnly: Story = { args: { header: "none", footer: "none" } };
+
+export const Direction: Story = { args: { wind: "none", direction: true, header: "direction" } };
 
 export const Editor: Story = {
   parameters: { fullWidth: true, controls: { disable: true } },

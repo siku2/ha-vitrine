@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import type { ConfigForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { alert, alertStyles } from "./alert";
+import "./controls";
 import "./form";
 import "./object";
 import { stringify } from "yaml";

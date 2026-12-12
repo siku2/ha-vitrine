@@ -64,6 +64,13 @@ export class MockHaSelector extends LitElement {
         return booleanSelector(p);
       case "select":
         return selectSelector(p);
+      // The attributes of the entity in the `filter_entity` context.
+      case "attribute": {
+        const id = p.context?.filter_entity;
+        const st = typeof id === "string" ? this.hass.states[id] : undefined;
+        const options = Object.keys(st?.attributes ?? {});
+        return selectSelector({ ...p, config: { mode: "dropdown", options } as never });
+      }
       case "ui_color":
         return colorSelector(p);
       case "object":

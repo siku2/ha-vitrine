@@ -1,21 +1,54 @@
-import { type ReactiveControllerHost, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { arcMarker } from "~/components/compass-marks";
 import { Loader } from "~/components/loader";
 import "~/components/period-picker";
 import type { PeriodChangeEvent } from "~/components/period-picker";
 import { missingValue, quantity, quantityText } from "~/components/quantity";
-import { type Period, periodDuration, sortPeriods } from "~/design/period";
+import {
+  COMMON_PERIODS,
+  type Period,
+  formatPeriod,
+  periodDuration,
+  sortPeriods,
+} from "~/design/period";
 import { PERCENT } from "~/design/units";
-import { COMPASS_POINTS, beaufort, compassPoint, toMetersPerSecond } from "~/design/wind";
+import {
+  BEAUFORT_FORCES,
+  COMPASS_POINTS,
+  beaufort,
+  compassPoint,
+  toMetersPerSecond,
+} from "~/design/wind";
 import { entityName, readNumber } from "~/ha/entity";
 import { type Quantity, formatEntity, formatQuantity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
-import { localize as t } from "~/i18n";
-import { type WindHistory, loadWindHistory, windPeak, windSpans } from "./wind-history";
-import { bandColor, rose } from "./wind-rose";
-import { DEFAULT_BANDS, type Rose, bandMinimums, buildRose, prevailing } from "./wind";
-import type { WindLayerConfig, WindStat } from "./config";
-import type { CompassLayer, LayerHeader, LayerStat } from "./layer";
+import { type Field, field } from "~/ha/form";
 import { formatWhen } from "~/ha/time";
+import { localize as t, pageLanguage } from "~/i18n";
+import { type Infer, color, mapping, oneOf, optional, period, set, string } from "~/schema";
+import { type WindHistory, loadWindHistory, windPeak, windSpans } from "./wind-history";
+import { bandColor, rose, roseStyles } from "./wind-rose";
+import { DEFAULT_BANDS, type Rose, bandMinimums, buildRose, prevailing } from "./wind";
+import type { CompassLayer, LayerHeader, LayerHost, LayerKind, LayerStat } from "./layer";
+import { windStub } from "./wind-stub";
+
+const SHAPE = {
+  direction: string(),
+  speed: string(),
+  gust: optional(string()),
+  periods: optional(set(period())),
+  // The Beaufort forces where the speed bands start. Below the first one is calm.
+  bands: optional(set(oneOf(BEAUFORT_FORCES.slice(1)))),
+  color: optional(color()),
+};
+
+const schema = mapping(SHAPE);
+
+export type WindConfig = { type: "wind" } & Infer<typeof schema>;
+
+const STATS = ["speed", "direction", "gust", "peak", "calm"] as const;
+
+type WindStat = (typeof STATS)[number];
 
 const REFRESH = Temporal.Duration.from({ minutes: 5 });
 const DEFAULT_PERIODS: readonly Period[] = ["1h", "24h"];
@@ -33,14 +66,16 @@ export class WindLayer implements CompassLayer {
   private derived?: { history: WindHistory; minimums: string } & Derived;
 
   constructor(
-    private readonly host: ReactiveControllerHost & HTMLElement,
-    private config: WindLayerConfig,
+    private readonly host: LayerHost,
+    private config: WindConfig,
   ) {
     this.history = new Loader<WindHistory>(host, REFRESH);
     this.period = this.periods().at(-1)!;
   }
 
-  readonly name = t("layer.wind");
+  name(): string {
+    return t("layer.wind");
+  }
 
   get entities() {
     const c = this.config;
@@ -56,7 +91,7 @@ export class WindLayer implements CompassLayer {
   }
 
   // Keeps the selected period while it is still configured, like when the editor applies a change.
-  setConfig(config: WindLayerConfig): void {
+  setConfig(config: WindConfig): void {
     this.config = config;
     const periods = this.periods();
     if (!periods.includes(this.period)) this.period = periods.at(-1)!;
@@ -154,12 +189,11 @@ export class WindLayer implements CompassLayer {
 
   draw(hass: HomeAssistant, onImage: boolean) {
     const direction = readNumber(hass, this.config.direction);
-    return rose({
+    return html`${rose({
       data: this.derive(hass)?.rose ?? undefined,
-      current: direction ?? undefined,
       onImage,
       formatShare: (share) => this.share(hass, share),
-    });
+    })}${direction === null ? nothing : arcMarker(direction)}`;
   }
 
   // The speed range of each band, in the sensor's unit, or why there is no rose.
@@ -186,8 +220,8 @@ export class WindLayer implements CompassLayer {
     </ul>`;
   }
 
-  defaultStats(): WindStat[] {
-    return [...(this.config.gust ? (["gust"] as const) : []), "peak", "calm"];
+  defaultStats() {
+    return WIND.defaults(this.config);
   }
 
   stat(hass: HomeAssistant, key: WindStat): LayerStat | undefined {
@@ -239,7 +273,7 @@ export class WindLayer implements CompassLayer {
   }
 }
 
-export const windLayerStyles = css`
+const legendStyles = css`
   .legend {
     display: flex;
     flex-wrap: wrap;
@@ -266,3 +300,64 @@ export const windLayerStyles = css`
     color: var(--vitrine-text-secondary);
   }
 `;
+
+const sensor = (deviceClass: string) => ({
+  entity: { filter: { domain: "sensor", device_class: deviceClass } },
+});
+
+const form = (): Field[] => [
+  field("direction", sensor("wind_direction"), "editor.direction"),
+  field("speed", sensor("wind_speed"), "editor.speed"),
+  field("gust", sensor("wind_speed"), "editor.gust"),
+  field(
+    "periods",
+    {
+      select: {
+        multiple: true,
+        mode: "list",
+        options: COMMON_PERIODS.map((p) => ({ value: p, label: formatPeriod(p, pageLanguage()) })),
+      },
+    },
+    "editor.periods",
+    "editor.periods_helper",
+  ),
+  field(
+    "bands",
+    {
+      select: {
+        multiple: true,
+        mode: "dropdown",
+        options: BEAUFORT_FORCES.slice(1).map((f) => ({
+          value: f,
+          label: `${f} · ${t(`beaufort.${f}`)}`,
+        })),
+      },
+    },
+    "editor.bands",
+    "editor.bands_helper",
+  ),
+  field("color", { ui_color: {} }, "editor.color"),
+];
+
+export const WIND: LayerKind<"wind", typeof SHAPE, WindStat> = {
+  type: "wind",
+  icon: "mdi:weather-windy",
+  shape: SHAPE,
+  stats: STATS,
+  styles: css`
+    :host {
+      --vitrine-wind-color: var(--blue-color);
+      --vitrine-wind-band-base: var(--vitrine-card-background);
+    }
+    ${roseStyles}
+    ${legendStyles}
+  `,
+  label: () => t("layer.wind"),
+  statLabel: (key) => t(`wind.${key}`),
+  defaults: (c) => [...(c.gust ? (["gust"] as const) : []), "peak", "calm"],
+  form,
+  draft: (hass) => windStub(hass),
+  describe: (hass, c) =>
+    typeof c.direction === "string" ? (entityName(hass, c.direction) ?? c.direction) : "",
+  create: (host, config) => new WindLayer(host, config as WindConfig),
+};

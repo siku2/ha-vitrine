@@ -1,9 +1,8 @@
 import type { HomeAssistant } from "~/ha/hass";
-import { windStub } from "./wind-stub";
-import type { CompassConfig } from "./config";
+import { windStub } from "./layers/wind-stub";
 
 // Shows the wind in the card picker preview if there is a wind sensor. The sun is always there.
-export const stubConfig = (hass: HomeAssistant): Omit<CompassConfig, "type"> => {
+export const stubConfig = (hass: HomeAssistant) => {
   const { direction, speed, gust } = windStub(hass);
   const wind = hass.states[direction] && hass.states[speed];
   return {

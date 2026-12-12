@@ -104,7 +104,7 @@ export const set = <T>(item: Schema<T>): Schema<ReadonlySet<T>> => ({
   },
 });
 
-type Shape = Record<string, Schema<unknown>>;
+export type Shape = Record<string, Schema<unknown>>;
 
 type OptionalKeys<S extends Shape> = {
   [K in keyof S]: S[K] extends { optional: true } ? K : never;

@@ -3,23 +3,12 @@ import { entityName } from "~/ha/entity";
 import { formText } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
-import {
-  type FooterItem,
-  LAYER_STATS,
-  LAYER_TYPES,
-  type LayerType,
-  type StatRef,
-  checkEditable,
-  defaultFooter,
-  statLayer,
-} from "./config";
-import { cardSchema, entityItemSchema, layerSchema } from "./form";
-import { windStub } from "./wind-stub";
+import { type FooterItem, checkEditable } from "./config";
+import { cardSchema, entityItemSchema } from "./form";
+import { KINDS, LAYER_TYPES, type LayerType, type StatRef, statLabel, statLayer } from "./layers";
 
 type Data = Record<string, unknown>;
 type Layer = Data & { type: LayerType };
-
-const ICONS: Record<LayerType, string> = { wind: "mdi:weather-windy", sun: "mdi:weather-sunny" };
 
 // HA drops options that a field cleared.
 const defined = (data: Data): Data =>
@@ -59,7 +48,12 @@ interface List {
   remove(i: number): void;
 }
 
+interface DropdownSelect {
+  detail: { item: { value: string } };
+}
+
 // HA's form can't edit a list of different layers. Each layer gets its own form.
+// The controls are HA's own. HA's card editor loads them before it asks for this one.
 export class CompassEditor extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -70,7 +64,6 @@ export class CompassEditor extends LitElement {
   declare config?: Data;
   // The open row, like "layers:1".
   declare open?: string;
-  private dragging?: { key: string; from: number };
 
   // Throws for configs the editor can't show. HA then shows the code editor.
   setConfig(config: unknown): void {
@@ -84,7 +77,11 @@ export class CompassEditor extends LitElement {
 
   private get footer(): FooterItem[] | "none" {
     const footer = this.config?.footer as FooterItem[] | "none" | undefined;
-    return footer ?? defaultFooter(this.layers);
+    if (footer) return footer;
+    return this.layers.flatMap((l) => {
+      const kind = KINDS[l.type] as { defaults(c: Data): readonly string[] };
+      return kind.defaults(l).map((key) => `${l.type}.${key}` as StatRef);
+    });
   }
 
   private get items(): FooterItem[] {
@@ -127,16 +124,20 @@ export class CompassEditor extends LitElement {
     this.emit({ ...this.config, footer: items.length > 0 ? items : "none" });
   }
 
-  private addLayer(type: LayerType) {
-    const layer: Layer = type === "wind" && this.hass ? { type, ...windStub(this.hass) } : { type };
+  private addLayer = (e: DropdownSelect) => {
+    const type = e.detail.item.value as LayerType;
+    const layer: Layer = { type, ...(this.hass ? KINDS[type].draft(this.hass) : {}) };
     this.setOpen("layers", this.layers.length);
     this.setLayers([...this.layers, layer]);
-  }
+  };
 
-  private addItem(item: FooterItem) {
-    if (typeof item !== "string") this.setOpen("footer", this.items.length);
-    this.setItems([...this.items, item]);
-  }
+  private addItem = (e: DropdownSelect) => {
+    const value = e.detail.item.value;
+    if (value === "entity") {
+      this.setOpen("footer", this.items.length);
+      this.setItems([...this.items, { entity: "" }]);
+    } else this.setItems([...this.items, value as StatRef]);
+  };
 
   private form(schema: unknown, data: Data, change: (value: Data) => void) {
     return html`<ha-form
@@ -152,6 +153,18 @@ export class CompassEditor extends LitElement {
     ></ha-form>`;
   }
 
+  // The card's own options show the values in effect, but only write the ones the user changed.
+  private cardForm() {
+    const c = this.config ?? {};
+    const shown: Data = { header: this.layers[0]?.type, image_rotation: 0 };
+    return this.form(cardSchema(this.layers.map((l) => l.type)), { ...shown, ...c }, (value) => {
+      const next: Data = { ...c, ...value };
+      for (const [key, v] of Object.entries(shown))
+        if (c[key] === undefined && next[key] === v) delete next[key];
+      this.emit(defined(next));
+    });
+  }
+
   private entityText(id: unknown, name?: string): string {
     if (typeof id !== "string" || !id || !this.hass) return "";
     return entityName(this.hass, id, name) ?? id;
@@ -161,16 +174,19 @@ export class CompassEditor extends LitElement {
     const layers = this.layers;
     return {
       key: "layers",
-      rows: layers.map((layer, i) => ({
-        icon: html`<ha-icon icon=${ICONS[layer.type]}></ha-icon>`,
-        label: t(`layer.${layer.type}`),
-        secondary: this.entityText(layer.type === "wind" ? layer.direction : layer.weather),
-        form: () =>
-          this.form(layerSchema(layer.type), layer, (value) =>
-            this.setLayers(layers.map((l, j) => (j === i ? { ...value, type: layer.type } : l))),
-          ),
-        removable: layers.length > 1,
-      })),
+      rows: layers.map((layer, i) => {
+        const kind = KINDS[layer.type];
+        return {
+          icon: html`<ha-icon icon=${kind.icon}></ha-icon>`,
+          label: kind.label(),
+          secondary: this.hass ? kind.describe(this.hass, layer) : "",
+          form: () =>
+            this.form(kind.form(), layer, (value) =>
+              this.setLayers(layers.map((l, j) => (j === i ? { ...value, type: layer.type } : l))),
+            ),
+          removable: layers.length > 1,
+        };
+      }),
       move: (from, to) => this.setLayers(moved(layers, from, to)),
       remove: (i) => this.setLayers(layers.filter((_, j) => j !== i)),
     };
@@ -184,20 +200,20 @@ export class CompassEditor extends LitElement {
         if (typeof item === "string") {
           const type = statLayer(item);
           return {
-            icon: html`<ha-icon icon=${ICONS[type]}></ha-icon>`,
-            label: t(item),
-            secondary: t(`layer.${type}`),
+            icon: html`<ha-icon icon=${KINDS[type].icon}></ha-icon>`,
+            label: statLabel(item),
+            secondary: KINDS[type].label(),
             removable: true,
           };
         }
-        const st = item.entity ? this.hass?.states[item.entity] : undefined;
         // While the user picks the entity, the item has none.
         const entity = item.entity ?? "";
+        const st = entity ? this.hass?.states[entity] : undefined;
         return {
           icon: st
             ? html`<ha-state-icon .stateObj=${st}></ha-state-icon>`
             : html`<ha-icon icon="mdi:shape-outline"></ha-icon>`,
-          label: this.entityText(entity, item.name) || t("editor.add_entity"),
+          label: this.entityText(entity, item.name) || t("editor.footer_entity"),
           secondary: entity,
           form: () =>
             this.form(entityItemSchema(), item, (value) =>
@@ -212,16 +228,12 @@ export class CompassEditor extends LitElement {
   }
 
   private move(list: List, from: number, to: number) {
+    if (from === to) return;
     this.setOpen(list.key, follow(this.openIndex(list.key), from, to));
     list.move(from, to);
   }
 
-  private drop(list: List, to: number) {
-    const d = this.dragging;
-    this.dragging = undefined;
-    if (d?.key === list.key && d.from !== to) this.move(list, d.from, to);
-  }
-
+  // HA's sortable list only drags. The handle also moves its row with the arrow keys.
   private keyMove(list: List, i: number, e: KeyboardEvent) {
     const to = i + (e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
     if (to === i || to < 0 || to >= list.rows.length) return;
@@ -236,44 +248,24 @@ export class CompassEditor extends LitElement {
   }
 
   private iconButton(label: string, icon: string, click: () => void, disabled = false) {
-    return html`<button
-      class="icon-button"
-      aria-label=${label}
-      title=${label}
-      ?disabled=${disabled}
-      @click=${click}
-    >
+    return html`<ha-icon-button .label=${label} ?disabled=${disabled} @click=${click}>
       <ha-icon icon=${icon}></ha-icon>
-    </button>`;
+    </ha-icon-button>`;
   }
 
   private renderRow(list: List, row: Row, i: number, open: boolean) {
     return html`<div class="item">
-      <div
-        class="row"
-        draggable="true"
-        @dragstart=${(e: DragEvent) => {
-          this.dragging = { key: list.key, from: i };
-          e.dataTransfer?.setData("text/plain", String(i));
-        }}
-        @dragover=${(e: DragEvent) => {
-          if (this.dragging?.key === list.key) e.preventDefault();
-        }}
-        @drop=${(e: DragEvent) => {
-          e.preventDefault();
-          this.drop(list, i);
-        }}
-        @dragend=${() => (this.dragging = undefined)}
-      >
-        <button
-          class="icon-button handle"
+      <div class="row">
+        <div
+          class="handle"
+          role="button"
+          tabindex="0"
           aria-label=${t("editor.drag")}
           title=${t("editor.drag")}
-          ?disabled=${list.rows.length < 2}
           @keydown=${(e: KeyboardEvent) => this.keyMove(list, i, e)}
         >
-          <ha-icon icon="mdi:drag"></ha-icon>
-        </button>
+          <ha-icon icon="mdi:drag-horizontal-variant"></ha-icon>
+        </div>
         <span class="type">${row.icon}</span>
         <div class="text">
           <span>${row.label}</span>
@@ -281,15 +273,9 @@ export class CompassEditor extends LitElement {
         </div>
         ${
           row.form
-            ? html`<button
-                class="icon-button"
-                aria-label=${t("editor.edit")}
-                title=${t("editor.edit")}
-                aria-expanded=${open}
-                @click=${() => this.setOpen(list.key, open ? undefined : i)}
-              >
-                <ha-icon icon=${open ? "mdi:chevron-up" : "mdi:pencil"}></ha-icon>
-              </button>`
+            ? this.iconButton(t("editor.edit"), open ? "mdi:chevron-up" : "mdi:pencil", () =>
+                this.setOpen(list.key, open ? undefined : i),
+              )
             : nothing
         }
         ${this.iconButton(
@@ -308,15 +294,29 @@ export class CompassEditor extends LitElement {
 
   private renderList(list: List) {
     const open = this.openIndex(list.key);
-    return html`<div class="list" data-list=${list.key}>
-      ${list.rows.map((row, i) => this.renderRow(list, row, i, open === i))}
-    </div>`;
+    return html`<ha-sortable
+      handle-selector=".handle"
+      @item-moved=${(e: CustomEvent<{ oldIndex: number; newIndex: number }>) =>
+        this.move(list, e.detail.oldIndex, e.detail.newIndex)}
+    >
+      <div class="list" data-list=${list.key}>
+        ${list.rows.map((row, i) => this.renderRow(list, row, i, open === i))}
+      </div>
+    </ha-sortable>`;
   }
 
-  private addButton(label: string, click: () => void) {
-    return html`<button class="text-button" @click=${click}>
-      <ha-icon icon="mdi:plus"></ha-icon>${label}
-    </button>`;
+  private addMenu(
+    label: string,
+    options: { value: string; label: string }[],
+    select: (e: DropdownSelect) => void,
+  ) {
+    if (options.length === 0) return nothing;
+    return html`<ha-dropdown @wa-select=${select}>
+      <ha-button slot="trigger" appearance="filled" size="s">
+        <ha-icon icon="mdi:plus" slot="start"></ha-icon>${label}
+      </ha-button>
+      ${options.map((o) => html`<ha-dropdown-item .value=${o.value}>${o.label}</ha-dropdown-item>`)}
+    </ha-dropdown>`;
   }
 
   protected render() {
@@ -324,22 +324,23 @@ export class CompassEditor extends LitElement {
     const types = this.layers.map((l) => l.type);
     const items = this.items;
     const free = types.flatMap((type) =>
-      LAYER_STATS[type]
+      KINDS[type].stats
         .map((key) => `${type}.${key}` as StatRef)
         .filter((ref) => !items.includes(ref)),
     );
     return html`
-      ${this.form(cardSchema(types), this.config, (value) =>
-        this.emit(defined({ ...this.config, ...value })),
-      )}
+      ${this.cardForm()}
       <section>
         <h3>${t("editor.layers")}</h3>
         ${this.renderList(this.layerList())}
-        <div class="add">
-          ${LAYER_TYPES.filter((type) => !types.includes(type)).map((type) =>
-            this.addButton(t(`editor.add_${type}`), () => this.addLayer(type)),
-          )}
-        </div>
+        ${this.addMenu(
+          t("editor.add_layer"),
+          LAYER_TYPES.filter((type) => !types.includes(type)).map((type) => ({
+            value: type,
+            label: KINDS[type].label(),
+          })),
+          this.addLayer,
+        )}
         <p class="helper">${t("editor.layers_helper")}</p>
       </section>
       <section>
@@ -349,10 +350,17 @@ export class CompassEditor extends LitElement {
             ? html`<p class="helper">${t("editor.footer_hidden")}</p>`
             : this.renderList(this.footerList())
         }
-        <div class="add">
-          ${free.map((ref) => this.addButton(t(ref), () => this.addItem(ref)))}
-          ${this.addButton(t("editor.add_entity"), () => this.addItem({ entity: "" }))}
-        </div>
+        ${this.addMenu(
+          t("editor.add_footer"),
+          [
+            ...free.map((ref) => ({
+              value: ref,
+              label: `${statLabel(ref)} (${KINDS[statLayer(ref)].label()})`,
+            })),
+            { value: "entity", label: t("editor.footer_entity") },
+          ],
+          this.addItem,
+        )}
         <p class="helper">${t("editor.footer_helper")}</p>
       </section>
     `;
@@ -362,32 +370,45 @@ export class CompassEditor extends LitElement {
     :host {
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: var(--ha-space-6);
     }
     h3 {
-      margin: 0 0 8px;
+      margin: 0 0 var(--ha-space-2);
       font-size: var(--ha-font-size-l);
       font-weight: var(--ha-font-weight-medium);
     }
     .list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--ha-space-2);
     }
     .item {
-      border: 1px solid var(--divider-color);
-      border-radius: var(--ha-card-border-radius, var(--ha-border-radius-lg));
+      border: 1px solid var(--outline-color);
+      border-radius: var(--ha-border-radius-lg);
     }
     .row {
       display: flex;
       align-items: center;
-      gap: 4px;
-      min-height: 56px;
-      padding: 0 4px;
+      min-height: var(--ha-space-12);
+      padding-inline: var(--ha-space-1);
+    }
+    .handle {
+      display: inline-flex;
+      padding: var(--ha-space-2);
+      cursor: grab;
+      color: var(--secondary-text-color);
+      border-radius: var(--ha-border-radius-sm);
+      outline: none;
+    }
+    .handle:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--primary-color);
+    }
+    .handle > * {
+      pointer-events: none;
     }
     .type {
       display: inline-flex;
-      margin: 0 12px 0 4px;
+      margin-inline-end: var(--ha-space-3);
       color: var(--secondary-text-color);
     }
     .text {
@@ -395,6 +416,7 @@ export class CompassEditor extends LitElement {
       flex-direction: column;
       flex: 1;
       min-width: 0;
+      font-size: var(--ha-font-size-l);
     }
     .text span {
       overflow: hidden;
@@ -407,55 +429,18 @@ export class CompassEditor extends LitElement {
       color: var(--secondary-text-color);
     }
     .helper {
-      margin: 4px 16px 0;
+      margin: var(--ha-space-1) var(--ha-space-4) 0;
     }
     .form {
-      padding: 8px 16px 16px;
-      border-top: 1px solid var(--divider-color);
+      padding: var(--ha-space-2) var(--ha-space-4) var(--ha-space-4);
+      border-top: 1px solid var(--outline-color);
     }
-    button {
-      all: unset;
-      cursor: pointer;
-      color: var(--primary-text-color);
-    }
-    button:focus-visible {
-      outline: 2px solid var(--primary-color);
-    }
-    button[disabled] {
-      cursor: default;
-      opacity: 0.38;
-    }
-    .icon-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
+    ha-icon-button {
       color: var(--secondary-text-color);
     }
-    .handle:not([disabled]) {
-      cursor: grab;
-    }
-    .icon-button:not([disabled]):hover,
-    .text-button:hover {
-      background: color-mix(in srgb, var(--primary-color) 8%, transparent);
-    }
-    .add {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 8px;
-      margin-top: 8px;
-    }
-    .text-button {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0 16px 0 12px;
-      height: 36px;
-      border-radius: 18px;
-      color: var(--primary-color);
-      font-weight: var(--ha-font-weight-medium);
+    ha-dropdown {
+      display: inline-block;
+      margin-top: var(--ha-space-2);
     }
   `;
 }

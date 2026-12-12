@@ -1,4 +1,7 @@
+import type { CSSResult, ReactiveControllerHost } from "lit";
+import type { Field } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
+import type { Shape } from "~/schema";
 
 export interface LayerHeader {
   // Opens with a click on the value.
@@ -16,18 +19,20 @@ export interface LayerStat {
   detail?: string;
 }
 
-// One kind of data on the compass. The card picks which layer fills the header and which values go in the footer.
-export interface CompassLayer {
-  // Shown above the header value when the card has no name.
-  readonly name: string;
+// One layer on the compass. The card picks which layer fills the header and which values go in the footer.
+export interface CompassLayer<C = unknown> {
   // The card updates when one of these changes.
   readonly entities: readonly string[];
   // Opens with a click on the compass.
   readonly target: string;
   // CSS custom properties for the card, like a configured color.
   readonly style?: string;
+  // Takes a changed config of the same type, keeping loaded data.
+  setConfig(config: C): void;
+  // Above the header value when the card has no name.
+  name(hass: HomeAssistant): string;
   header(hass: HomeAssistant): LayerHeader;
-  // In the header's corner, like a period picker. Shown whichever layer fills the header.
+  // In the header's corner, like a period picker.
   controls?(hass: HomeAssistant): unknown;
   // SVG on top of the compass disc.
   draw(hass: HomeAssistant, onImage: boolean): unknown;
@@ -47,4 +52,27 @@ export interface CompassLayer {
   sync?(hass: HomeAssistant): void;
   // Stops loading when the layer is replaced.
   dispose?(): void;
+}
+
+export type LayerHost = ReactiveControllerHost & HTMLElement;
+
+// Everything the card and the editor need to know about one type of layer.
+export interface LayerKind<T extends string, S extends Shape, K extends string> {
+  readonly type: T;
+  readonly icon: string;
+  // The options, besides `type`.
+  readonly shape: S;
+  // The values it can add to the footer, as `<type>.<key>`.
+  readonly stats: readonly K[];
+  readonly styles: CSSResult;
+  label(): string;
+  statLabel(key: K): string;
+  // The footer values when the card doesn't list any. The layer may sort them at runtime.
+  defaults(config: Record<string, unknown>): readonly K[];
+  form(): Field[];
+  // The options of a new layer in the editor, like sensors that fit.
+  draft(hass: HomeAssistant): Record<string, unknown>;
+  // What the editor shows under the layer's name, like its sensor.
+  describe(hass: HomeAssistant, config: Record<string, unknown>): string;
+  create(host: LayerHost, config: unknown): CompassLayer;
 }

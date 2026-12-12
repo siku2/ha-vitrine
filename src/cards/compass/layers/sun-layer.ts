@@ -1,15 +1,38 @@
-import { sunIcon, sunPath } from "~/components/compass-sun";
+import { css, html } from "lit";
+import { badge, track } from "~/components/compass-marks";
 import { missingValue } from "~/components/quantity";
-import { type SunPosition, sunPath as computePath } from "~/design/sun";
+import { HORIZON, type SunPosition, sunPath } from "~/design/sun";
 import { compassPoint } from "~/design/wind";
 import { entityName } from "~/ha/entity";
 import type { HomeAssistant } from "~/ha/hass";
-import { localize as t } from "~/i18n";
-import type { SunLayerConfig, SunStat } from "./config";
-import type { CompassLayer, LayerHeader, LayerStat } from "./layer";
+import { type Field, field } from "~/ha/form";
 import { formatWhen } from "~/ha/time";
+import { localize as t } from "~/i18n";
+import { type Infer, mapping, optional, string } from "~/schema";
+import type { CompassLayer, LayerHeader, LayerKind, LayerStat } from "./layer";
 
-const SUN = "sun.sun";
+const SHAPE = {
+  // Default: sun.sun
+  entity: optional(string()),
+  // Its condition icon stands for the sun while the sun is up.
+  weather: optional(string()),
+};
+
+const schema = mapping(SHAPE);
+
+export type SunConfig = { type: "sun" } & Infer<typeof schema>;
+
+const STATS = ["elevation", "azimuth", "sunrise", "sunset"] as const;
+
+type SunStat = (typeof STATS)[number];
+
+// Full strength from this elevation up. Lower, the sun fades toward the horizon.
+const BRIGHT = 10;
+
+// Conditions where the sun shows. The others draw the icon in the cloud color.
+const SUNNY = new Set(["sunny", "partlycloudy", "windy", "windy-variant"]);
+
+const SUN_ENTITY = "sun.sun";
 
 const instant = (value: unknown): Temporal.Instant | undefined => {
   if (typeof value !== "string") return undefined;
@@ -25,16 +48,18 @@ export class SunLayer implements CompassLayer {
   // The path only changes over the day, so it is computed again every few minutes.
   private path?: { at: number; key: string; points: SunPosition[] };
 
-  readonly name = t("layer.sun");
+  constructor(private config: SunConfig) {}
 
-  constructor(private config: SunLayerConfig) {}
+  name(): string {
+    return t("layer.sun");
+  }
 
-  setConfig(config: SunLayerConfig): void {
+  setConfig(config: SunConfig): void {
     this.config = config;
   }
 
   private get entity() {
-    return this.config.entity ?? SUN;
+    return this.config.entity ?? SUN_ENTITY;
   }
 
   get entities() {
@@ -59,7 +84,7 @@ export class SunLayer implements CompassLayer {
     const now = Temporal.Now.instant().epochMilliseconds;
     const p = this.path;
     if (p?.key === key && now - p.at < 5 * 60_000) return p.points;
-    const points = computePath(Temporal.Now.instant(), { latitude, longitude });
+    const points = sunPath(Temporal.Now.instant(), { latitude, longitude });
     this.path = { at: now, key, points };
     return points;
   }
@@ -103,23 +128,46 @@ export class SunLayer implements CompassLayer {
   }
 
   draw(hass: HomeAssistant) {
-    return sunPath(this.points(hass));
+    const points = this.points(hass).map((p) => ({
+      bearing: p.azimuth,
+      shown: p.elevation >= HORIZON,
+    }));
+    return track(points, "sun-path");
   }
 
+  // The sun while it is up, fading toward the horizon. With a weather entity, its icon stands for the sun.
+  // At night, a moon marks where the sun is below the horizon.
   overlay(hass: HomeAssistant) {
     const now = this.now(hass);
     if (!now) return undefined;
+    if (now.elevation < HORIZON)
+      return badge(now.azimuth, html`<ha-icon icon="mdi:weather-night"></ha-icon>`, {
+        tone: "night",
+        small: true,
+      });
     const weather = this.config.weather ? hass.states[this.config.weather] : undefined;
-    return sunIcon({ now, ...(weather ? { weather } : {}) });
+    const strength = 0.55 + 0.45 * Math.min(1, Math.max(0, now.elevation) / BRIGHT);
+    return badge(
+      now.azimuth,
+      weather
+        ? html`<ha-state-icon .stateObj=${weather}></ha-state-icon>`
+        : html`<ha-icon icon="mdi:weather-sunny"></ha-icon>`,
+      { tone: weather && !SUNNY.has(weather.state) ? "sun clouded" : "sun", opacity: strength },
+    );
   }
 
   covers(hass: HomeAssistant) {
     return this.now(hass)?.azimuth;
   }
 
+  // The sooner of sunrise and sunset first.
   defaultStats(hass: HomeAssistant): SunStat[] {
-    const times = this.times(hass).map((x) => x.key);
-    return times.length > 0 ? times : ["sunrise", "sunset"];
+    const order: readonly SunStat[] = this.times(hass).map((x) => x.key);
+    const rank = (k: SunStat) => {
+      const i = order.indexOf(k);
+      return i < 0 ? order.length : i;
+    };
+    return [...SUN.defaults(this.config)].sort((a, b) => rank(a) - rank(b));
   }
 
   stat(hass: HomeAssistant, key: SunStat): LayerStat {
@@ -148,3 +196,46 @@ export class SunLayer implements CompassLayer {
     return t("sun.summary", { direction: t(`compass.${compassPoint(now.azimuth)}`), elevation });
   }
 }
+
+const form = (): Field[] => [
+  field("entity", { entity: { filter: { domain: "sun" } } }, "editor.sun", "editor.sun_helper"),
+  field(
+    "weather",
+    { entity: { filter: { domain: "weather" } } },
+    "editor.weather",
+    "editor.weather_helper",
+  ),
+];
+
+export const SUN: LayerKind<"sun", typeof SHAPE, SunStat> = {
+  type: "sun",
+  icon: "mdi:weather-sunny",
+  shape: SHAPE,
+  stats: STATS,
+  styles: css`
+    :host {
+      --vitrine-sun-color: var(--amber-color);
+      --vitrine-night-color: var(--blue-grey-color);
+    }
+    .sun-path {
+      stroke: var(--vitrine-sun-color);
+    }
+    .badge.sun {
+      --vitrine-badge-color: var(--vitrine-sun-color);
+    }
+    .badge.clouded {
+      --vitrine-badge-color: var(--vitrine-text-secondary);
+    }
+    .badge.night {
+      --vitrine-badge-color: var(--vitrine-night-color);
+    }
+  `,
+  label: () => t("layer.sun"),
+  statLabel: (key) => t(`sun.${key}`),
+  defaults: () => ["sunrise", "sunset"],
+  form,
+  draft: () => ({}),
+  describe: (hass, c) =>
+    typeof c.weather === "string" ? (entityName(hass, c.weather) ?? c.weather) : "",
+  create: (_host, config) => new SunLayer(config as SunConfig),
+};
