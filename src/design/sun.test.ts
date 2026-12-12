@@ -40,3 +40,8 @@ test("covers the day around the closest solar noon", () => {
   const top = path.indexOf(path.reduce((a, b) => (b.elevation > a.elevation ? b : a)));
   expect(Math.abs(top - 144)).toBeLessThanOrEqual(1);
 });
+
+test("follows the equation of time: in early November, solar noon is about 16 minutes early", () => {
+  const south = sunPosition(at("2024-11-03T11:44:00Z"), GREENWICH);
+  expect(Math.abs(south.azimuth - 180)).toBeLessThan(0.3);
+});
