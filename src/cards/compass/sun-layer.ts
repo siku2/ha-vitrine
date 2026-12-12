@@ -110,7 +110,7 @@ export class SunLayer implements CompassLayer {
     const now = this.now(hass);
     if (!now) return undefined;
     const weather = this.config.weather ? hass.states[this.config.weather] : undefined;
-    return sunIcon({ hass, now, ...(weather ? { weather } : {}) });
+    return sunIcon({ now, ...(weather ? { weather } : {}) });
   }
 
   covers(hass: HomeAssistant) {

@@ -195,7 +195,7 @@ export class CompassEditor extends LitElement {
         const entity = item.entity ?? "";
         return {
           icon: st
-            ? html`<ha-state-icon .hass=${this.hass} .stateObj=${st}></ha-state-icon>`
+            ? html`<ha-state-icon .stateObj=${st}></ha-state-icon>`
             : html`<ha-icon icon="mdi:shape-outline"></ha-icon>`,
           label: this.entityText(entity, item.name) || t("editor.add_entity"),
           secondary: entity,

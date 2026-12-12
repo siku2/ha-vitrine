@@ -627,7 +627,6 @@ export class PowerFlowCard extends LitElement {
                     n.cur.opacity
                   }; --tile-color: ${n.available ? n.color : DISABLED}"
                   .icon=${n.icon}
-                  .hass=${hass}
                   .stateObj=${n.kind === "consumer" && n.entity ? hass.states[n.entity] : undefined}
                   .badge=${n.kind === "battery" && soc !== null ? quantityText(formatQuantity(hass, soc, PERCENT)) : undefined}
                   .interactive=${interactive}
