@@ -1,5 +1,5 @@
 import type { EnergyPrefs } from "~/ha/energy";
-import type { HassEntity, HomeAssistant, ValuePart } from "~/ha/hass";
+import type { HassEntityState, HomeAssistant, ValuePart } from "~/ha/hass";
 import type { Sample } from "~/ha/history";
 import type { HaStringKey } from "~/ha/strings";
 
@@ -12,7 +12,7 @@ const HA_STRINGS: Record<string, Record<HaStringKey, string>> = {
 // A simple stand-in for HA's state formatting. Only English leaves out the space before "%".
 const formatParts = (
   language: string,
-  stateObj: HassEntity,
+  stateObj: HassEntityState,
   state = stateObj.state,
 ): ValuePart[] => {
   const digits = state.split(".")[1]?.length ?? 0;
@@ -61,7 +61,7 @@ export interface FakeHassOptions {
   energy?: EnergyPrefs;
 }
 
-const state = (e: FakeEntity): HassEntity => ({
+const state = (e: FakeEntity): HassEntityState => ({
   entity_id: e.id,
   state: e.state,
   attributes: {
@@ -87,8 +87,8 @@ export const fakeHass = ({
   const byId = new Map(entities.map((e) => [e.id, e]));
   // Like HA's history, `withStart` adds the last value before `start` at `start`.
   const samples = (ids: unknown, start: unknown, end: unknown, withStart = false) => {
-    const from = Temporal.Instant.from(String(start)).epochMilliseconds;
-    const to = end ? Temporal.Instant.from(String(end)).epochMilliseconds : Infinity;
+    const from = Temporal.Instant.from(start as string).epochMilliseconds;
+    const to = end ? Temporal.Instant.from(end as string).epochMilliseconds : Infinity;
     return (ids as string[]).map((id) => {
       const all = byId.get(id)?.samples ?? [];
       const before = withStart ? all.filter(([t]) => t < from).at(-1) : undefined;

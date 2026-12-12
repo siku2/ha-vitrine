@@ -68,13 +68,13 @@ export class MockCardEditor extends LitElement {
     }
   }
 
-  private changed(e: CustomEvent) {
+  private changed = (e: CustomEvent) => {
     // HA drops top-level keys that a field cleared.
     const config = Object.fromEntries(
       Object.entries(e.detail.value as Config).filter(([, v]) => v !== undefined),
     );
     this.apply(config);
-  }
+  };
 
   private renderCode() {
     const lines = stringify(this.config).trimEnd().split("\n");

@@ -1,5 +1,5 @@
 import { css, html, svg } from "lit";
-import type { HassEntity, HomeAssistant } from "~/ha/hass";
+import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import { HORIZON, type SunPosition } from "~/design/sun";
 import { RING, placeAt, point } from "./compass";
 
@@ -27,7 +27,11 @@ export const sunPath = (path: readonly SunPosition[]) => {
 };
 
 // The sun on the ring. With a weather entity, it shows the weather's icon while the sun is up.
-export const sunIcon = (opts: { hass: HomeAssistant; now: SunPosition; weather?: HassEntity }) => {
+export const sunIcon = (opts: {
+  hass: HomeAssistant;
+  now: SunPosition;
+  weather?: HassEntityState;
+}) => {
   const { hass, now, weather } = opts;
   const up = now.elevation >= HORIZON;
   const strength = up ? 0.55 + 0.45 * Math.min(1, Math.max(0, now.elevation) / BRIGHT) : 1;

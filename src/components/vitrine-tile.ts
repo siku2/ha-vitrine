@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { tokens } from "~/design/tokens";
-import type { HassEntity, HomeAssistant } from "~/ha/hass";
+import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 
 // Icon on a tinted circle with name and state below, styled after the HA tile card.
 // Sizes are in em, so setting font-size on the host scales the whole tile.
@@ -23,7 +23,7 @@ export class VitrineTile extends LitElement {
 
   declare icon?: string;
   declare hass?: HomeAssistant;
-  declare stateObj?: HassEntity;
+  declare stateObj?: HassEntityState;
   declare badge?: string;
   declare interactive: boolean;
 
@@ -180,11 +180,11 @@ export class VitrineTile extends LitElement {
     ></ha-icon>`;
   }
 
-  private onKeyDown(event: KeyboardEvent): void {
+  private onKeyDown = (event: KeyboardEvent): void => {
     if (!this.interactive || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
     this.click();
-  }
+  };
 }
 
 if (!customElements.get("vitrine-tile")) customElements.define("vitrine-tile", VitrineTile);

@@ -1,5 +1,5 @@
 import type { Scale } from "~/design/scale";
-import type { HassEntity, HomeAssistant, ValuePart } from "./hass";
+import type { HassEntityState, HomeAssistant, ValuePart } from "./hass";
 
 declare const brand: unique symbol;
 
@@ -10,11 +10,11 @@ export type Quantity = readonly ValuePart[] & { readonly [brand]: true };
 const VALUE_ENTITY = "vitrine.value";
 
 // HA formats the number and places the unit, following the user's language and number format.
-const parts = (hass: HomeAssistant, stateObj: HassEntity, state?: string): Quantity =>
+const parts = (hass: HomeAssistant, stateObj: HassEntityState, state?: string): Quantity =>
   hass.formatEntityStateToParts(stateObj, state) as unknown as Quantity;
 
 // HA keeps trailing zeros in `state`, so `state` also sets the precision.
-const valueEntity = (state: string, unit: string): HassEntity => ({
+const valueEntity = (state: string, unit: string): HassEntityState => ({
   entity_id: VALUE_ENTITY,
   state,
   attributes: { unit_of_measurement: unit },

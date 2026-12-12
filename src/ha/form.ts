@@ -14,9 +14,9 @@ export interface Field {
 // What a card's static `getConfigForm` returns. HA renders the editor from it.
 export interface ConfigForm {
   schema: Field[];
-  assertConfig(config: unknown): void;
-  computeLabel(field: Field): string | undefined;
-  computeHelper(field: Field): string | undefined;
+  assertConfig: (config: unknown) => void;
+  computeLabel: (field: Field) => string | undefined;
+  computeHelper: (field: Field) => string | undefined;
 }
 
 export type EditorKey = Extract<StringKey, `editor.${string}`>;

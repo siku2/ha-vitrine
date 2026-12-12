@@ -2,6 +2,9 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
   "ignorePatterns": ["dist", "result", "scratch"],
+  "options": {
+    "typeAware": true
+  },
   "rules": {
     "import/no-relative-parent-imports": "error",
     "no-restricted-globals": [
@@ -10,7 +13,8 @@
         "name": "Date",
         "message": "Use Temporal instead."
       }
-    ]
+    ],
+    "typescript/no-deprecated": "error"
   },
   "overrides": [
     {

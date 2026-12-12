@@ -1,9 +1,9 @@
-import type { HassEntity, HomeAssistant } from "~/ha/hass";
+import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import type { WindLayerConfig } from "./config";
 
-const byClass = (hass: HomeAssistant, deviceClass: string): HassEntity[] =>
+const byClass = (hass: HomeAssistant, deviceClass: string): HassEntityState[] =>
   Object.values(hass.states).filter(
-    (e): e is HassEntity =>
+    (e): e is HassEntityState =>
       !!e && e.entity_id.startsWith("sensor.") && e.attributes.device_class === deviceClass,
   );
 
