@@ -245,18 +245,20 @@ export class CompassCard extends LitElement {
       }
       dl {
         margin: 0;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(5.5em, 1fr));
+        display: flex;
+        flex-wrap: wrap;
         gap: 12px 16px;
         padding-top: 12px;
         border-top: 1px solid var(--vitrine-divider);
         align-items: start;
       }
+      /* Values don't wrap, so a long one moves to the next row instead of running over the edge. */
       dl div {
+        flex: 1 0 auto;
+        min-width: 5.5em;
         display: flex;
         flex-direction: column;
         gap: 2px;
-        min-width: 0;
       }
       dt {
         font-size: 12px;
@@ -285,7 +287,8 @@ export class CompassCard extends LitElement {
           grid-template-columns: minmax(0, 1fr) auto;
         }
         dl {
-          grid-template-columns: auto;
+          flex-direction: column;
+          flex-wrap: nowrap;
           padding: 0 0 0 16px;
           border-top: none;
           border-left: 1px solid var(--vitrine-divider);
