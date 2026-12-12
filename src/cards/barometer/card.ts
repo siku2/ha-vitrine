@@ -6,6 +6,7 @@ import { warning, warningStyles } from "~/components/warning";
 import { levelStyles, sortSteps } from "~/design/level";
 import { PRESSURE_TENDENCY, type PressureUnit } from "~/design/pressure";
 import { headerStyles } from "~/design/header";
+import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import { type Converter, PRESSURE } from "~/design/units";
 import { moreInfo } from "~/ha/actions";
@@ -122,7 +123,7 @@ export class BarometerCard extends LitElement {
     const past = recent ? pastValue(recent, PRESSURE_TENDENCY.period) : null;
     const value = formatEntity(hass, c.entity);
     return html`<ha-card>
-      <button @click=${() => moreInfo(this, c.entity)}>
+      <button class="face interactive" @click=${() => moreInfo(this, c.entity)}>
         <div class="name">${entityName(hass, c.entity, c.name) ?? c.entity}</div>
         ${this.renderGauge(hass, c, past)}
         <div class="value">${value ? quantity(value) : missingValue(hass)}</div>
@@ -139,6 +140,7 @@ export class BarometerCard extends LitElement {
 
   static styles = [
     tokens,
+    interactiveStyles,
     headerStyles,
     levelStyles,
     gaugeStyles,
@@ -152,7 +154,7 @@ export class BarometerCard extends LitElement {
         height: 100%;
         overflow: hidden;
       }
-      button {
+      .face {
         box-sizing: border-box;
         width: 100%;
         height: 100%;
@@ -160,16 +162,6 @@ export class BarometerCard extends LitElement {
         flex-direction: column;
         align-items: center;
         padding: var(--vitrine-spacing);
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: none;
-        border-radius: var(--vitrine-radius);
-        cursor: pointer;
-        outline: none;
-      }
-      button:focus-visible {
-        box-shadow: inset 0 0 0 2px var(--vitrine-focus);
       }
       .name {
         align-self: stretch;

@@ -4,6 +4,7 @@ import { SIZE, compass, compassStyles } from "~/components/compass";
 import { sunStyles } from "~/components/compass-sun";
 import { missingValue, quantity } from "~/components/quantity";
 import { headerStyles } from "~/design/header";
+import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
 import { entityName } from "~/ha/entity";
@@ -164,7 +165,7 @@ export class CompassCard extends LitElement {
   private renderHeader(hass: HomeAssistant, c: CompassConfig, top: CompassLayer) {
     const h = top.header(hass);
     return html`<div class="header">
-      <button class="now" @click=${() => moreInfo(this, h.entity)}>
+      <button class="now interactive" @click=${() => moreInfo(this, h.entity)}>
         <span class="name">${c.name ?? top.name}</span>
         <span class="value">${h.value}</span>
         <span class="secondary">${h.secondary.join(" · ")}</span>
@@ -176,7 +177,7 @@ export class CompassCard extends LitElement {
   private renderCompass(hass: HomeAssistant, c: CompassConfig, target: CompassLayer) {
     const onImage = !!c.image;
     return html`<button
-      class="compass-button"
+      class="compass-button interactive"
       aria-label=${this.layers.map((l) => l.summary(hass)).join(". ")}
       @click=${() => moreInfo(this, target.target)}
     >
@@ -205,7 +206,9 @@ export class CompassCard extends LitElement {
             <dd>
               ${
                 s.entity
-                  ? html`<button @click=${() => moreInfo(this, s.entity!)}>${s.value}</button>`
+                  ? html`<button class="interactive" @click=${() => moreInfo(this, s.entity!)}>
+                      ${s.value}
+                    </button>`
                   : s.value
               }
             </dd>
@@ -217,6 +220,7 @@ export class CompassCard extends LitElement {
 
   static styles = [
     tokens,
+    interactiveStyles,
     headerStyles,
     compassStyles,
     roseStyles,
@@ -232,19 +236,11 @@ export class CompassCard extends LitElement {
         padding: var(--vitrine-spacing);
         container-type: inline-size;
       }
-      button {
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: none;
-        padding: 0;
-        text-align: inherit;
-        cursor: pointer;
+      .compass-button {
+        border-radius: 50%;
       }
-      button:focus-visible {
-        outline: 2px solid var(--vitrine-focus);
-        outline-offset: 2px;
-        border-radius: 4px;
+      .compass-button:hover {
+        background: none;
       }
       .header {
         display: flex;
