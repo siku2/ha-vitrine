@@ -17,10 +17,9 @@ declare global {
 // The `<slug>` of every `card.<slug>.name` string. Each card type must have one.
 type CardSlug = { [K in StringKey]: K extends `card.${infer S}.name` ? S : never }[StringKey];
 
-// Every card comes with a config form for HA's visual editor.
-interface CardClass extends CustomElementConstructor {
-  getConfigForm(): ConfigForm;
-}
+// Every card comes with a config form or an editor element for HA's visual editor.
+type CardClass = CustomElementConstructor &
+  ({ getConfigForm(): ConfigForm } | { getConfigElement(): Promise<HTMLElement> });
 
 const PREFIX = "vitrine-";
 const SUFFIX = "-card";

@@ -1,5 +1,5 @@
 import type { HomeAssistant } from "~/ha/hass";
-import { stubConfig as windStub } from "./wind-stub";
+import { windStub } from "./wind-stub";
 import type { CompassConfig } from "./config";
 
 // Shows the wind in the card picker preview if there is a wind sensor. The sun is always there.

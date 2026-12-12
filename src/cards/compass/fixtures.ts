@@ -90,9 +90,6 @@ export const windEntities = (wind: Wind): FakeEntity[] => {
   ];
 };
 
-export const windHass = (wind: Wind, language: string): HomeAssistant =>
-  fakeHass({ language, entities: windEntities(wind) });
-
 // An invented house seen from above, for stories without a real picture.
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <rect width="100" height="100" fill="#7a9a5c"/>
@@ -120,14 +117,6 @@ const local = Object.values(
 )[0];
 
 export const HOUSE_IMAGE = local ?? PLACEHOLDER_HOUSE;
-
-// The config as a user writes it, before parsing.
-export const windConfig = (more: { image?: string; periods?: Period[]; color?: string } = {}) => ({
-  type: "custom:vitrine-wind-card",
-  ...IDS,
-  image: HOUSE_IMAGE,
-  ...more,
-});
 
 export const WEATHER = ["sunny", "partlycloudy", "cloudy", "rainy", "snowy", "fog"] as const;
 export type Weather = (typeof WEATHER)[number];
@@ -188,11 +177,26 @@ export const compassHass = (opts: {
 };
 
 // The config as a user writes it, before parsing.
-export const compassConfig = (more: { wind?: boolean; weather?: boolean; image?: boolean }) => ({
+export const compassConfig = (more: {
+  wind?: boolean;
+  weather?: boolean;
+  image?: boolean;
+  periods?: Period[];
+  color?: string;
+}) => ({
   type: "custom:vitrine-compass-card",
   ...(more.image === false ? {} : { image: HOUSE_IMAGE }),
   layers: [
-    ...(more.wind === false ? [] : [{ type: "wind", ...IDS }]),
+    ...(more.wind === false
+      ? []
+      : [
+          {
+            type: "wind",
+            ...IDS,
+            ...(more.periods ? { periods: more.periods } : {}),
+            ...(more.color ? { color: more.color } : {}),
+          },
+        ]),
     { type: "sun", ...(more.weather ? { weather: "weather.home" } : {}) },
   ],
 });

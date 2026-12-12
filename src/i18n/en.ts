@@ -11,9 +11,6 @@ export const en = {
   "card.spotlight.name": "Vitrine Spotlight",
   "card.spotlight.description":
     "One sensor with its graph and related readings, colored by thresholds.",
-  "card.wind.name": "Vitrine Wind",
-  "card.wind.description":
-    "Wind rose of the recent wind, with the current speed, direction and gusts.",
   "card.compass.name": "Vitrine Compass",
   "card.compass.description": "Directions around your home, like the wind and the sun.",
   "card.barometer.name": "Vitrine Barometer",
@@ -90,10 +87,24 @@ export const en = {
   "editor.gust": "Gust speed",
   "editor.image": "Picture",
   "editor.image_helper":
-    "An aerial picture with the house in the center. It is shown under the rose.",
+    "An aerial picture with the house in the center. It is shown under the compass.",
   "editor.image_rotation": "Picture rotation",
   "editor.image_rotation_helper":
     "Turns the picture clockwise by this many degrees, so that north points up.",
+  "editor.layers": "Layers",
+  "editor.layers_helper": "The first layer fills the header. Each layer adds its values below.",
+  "editor.layer_wind": "Wind",
+  "editor.layer_sun": "Sun",
+  "editor.add_wind": "Add wind",
+  "editor.add_sun": "Add sun",
+  "editor.move_up": "Move up",
+  "editor.move_down": "Move down",
+  "editor.edit": "Edit",
+  "editor.remove": "Remove",
+  "editor.sun": "Sun entity",
+  "editor.sun_helper": "Default: sun.sun",
+  "editor.weather": "Weather",
+  "editor.weather_helper": "Its icon shows the weather in place of the sun while the sun is up.",
   "editor.periods": "Periods",
   "editor.periods_helper":
     "Default: 1 h and 24 h. In YAML, any number of hours or days works, like 2h or 14d.",
@@ -122,7 +133,6 @@ export const en = {
   "config.one_of": ({ option, options }: Option & { options: readonly string[] }, { or }: Lists) =>
     `${option} must be ${or(options)}`,
   "config.one_wind": "Only one wind layer fits on the compass",
-  "config.layers_code": "Edit the layers in the code editor",
   "config.min_max": "min must be less than max",
   "config.required_any": ({ options }: { options: readonly string[] }, { or }: Lists) =>
     `${or(options)} is required`,

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fakeHass } from "~/testing/hass";
-import { stubConfig } from "./wind-stub";
+import { windStub } from "./wind-stub";
 
 test("prefers the speed and gust sensors of the direction sensor's device", () => {
   const hass = fakeHass({
@@ -13,7 +13,7 @@ test("prefers the speed and gust sensors of the direction sensor's device", () =
     ],
     devices: { roof: "Roof" },
   });
-  expect(stubConfig(hass)).toEqual({
+  expect(windStub(hass)).toEqual({
     direction: "sensor.roof_direction",
     speed: "sensor.roof_speed",
     gust: "sensor.roof_gust",
@@ -21,7 +21,7 @@ test("prefers the speed and gust sensors of the direction sensor's device", () =
 });
 
 test("falls back to placeholder entities", () => {
-  expect(stubConfig(fakeHass({ language: "en" }))).toEqual({
+  expect(windStub(fakeHass({ language: "en" }))).toEqual({
     direction: "sensor.wind_direction",
     speed: "sensor.wind_speed",
   });
@@ -36,5 +36,5 @@ test("finds a gust sensor by its German name", () => {
       { id: "sensor.wind_speed", state: "4", deviceClass: "wind_speed" },
     ],
   });
-  expect(stubConfig(hass)).toMatchObject({ speed: "sensor.wind_speed", gust: "sensor.wind_boe" });
+  expect(windStub(hass)).toMatchObject({ speed: "sensor.wind_speed", gust: "sensor.wind_boe" });
 });

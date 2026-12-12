@@ -10,23 +10,37 @@ type Config = Record<string, unknown>;
 
 export type EditableCard = HTMLElement & { setConfig(config: unknown): void };
 
+// A card's own editor element, from its static `getConfigElement`.
+type EditorElement = EditableCard & { hass?: HomeAssistant };
+
+type CardClass = {
+  getConfigForm?(): ConfigForm;
+  getConfigElement?(): Promise<HTMLElement>;
+};
+
 // A stand-in for HA's card editor dialog: the config form next to a live preview of the card.
 export class MockCardEditor extends LitElement {
   static properties = {
     hass: { attribute: false },
     form: { attribute: false },
+    element: { attribute: false },
     card: { attribute: false },
     width: { type: Number },
     config: { state: true },
     error: { state: true },
+    cardError: { state: true },
     code: { state: true },
   };
   declare hass: HomeAssistant;
-  declare form: ConfigForm;
+  declare form?: ConfigForm;
+  declare element?: EditorElement;
   declare card: EditableCard;
   declare width: number;
   declare config: Config;
+  // The editor can't show the config. HA switches to YAML.
   declare error?: string;
+  // Only the preview shows this one.
+  declare cardError?: string;
   declare code: boolean;
 
   constructor() {
@@ -34,16 +48,23 @@ export class MockCardEditor extends LitElement {
     this.code = false;
   }
 
-  // Like HA: the form checks the config first. If that throws, the editor shows the message and switches to YAML.
+  // Like HA: the editor checks the config first. If that throws, the editor shows the message and switches to YAML.
   apply(config: Config) {
     this.config = config;
+    const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
     try {
-      this.form.assertConfig(config);
-      this.card.setConfig(config);
+      this.form?.assertConfig(config);
+      this.element?.setConfig(config);
       this.error = undefined;
     } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e);
+      this.error = message(e);
       this.code = true;
+    }
+    try {
+      this.card.setConfig(config);
+      this.cardError = undefined;
+    } catch (e) {
+      this.cardError = message(e);
     }
   }
 
@@ -80,23 +101,27 @@ ${lines.map((l) => html`<span>${l}</span>`)}</pre>`;
             ${
               this.code
                 ? this.renderCode()
-                : html`<mock-ha-form
-                    .hass=${this.hass}
-                    .data=${this.config}
-                    .schema=${this.form.schema}
-                    .computeLabel=${this.form.computeLabel}
-                    .computeHelper=${this.form.computeHelper}
-                    @value-changed=${this.changed}
-                  ></mock-ha-form>`
+                : this.element
+                  ? this.element
+                  : html`<mock-ha-form
+                      .hass=${this.hass}
+                      .data=${this.config}
+                      .schema=${this.form?.schema}
+                      .computeLabel=${this.form?.computeLabel}
+                      .computeHelper=${this.form?.computeHelper}
+                      @value-changed=${this.changed}
+                    ></mock-ha-form>`
             }
             ${error}
           </div>
           <div class="preview">
             <div style="width: ${this.width}px">
-              <div ?hidden=${!!this.error}>${this.card}</div>
+              <div ?hidden=${!!this.cardError}>${this.card}</div>
               ${
-                this.error
-                  ? html`<ha-card>${alert("error", "Configuration error", this.error)}</ha-card>`
+                this.cardError
+                  ? html`<ha-card
+                      >${alert("error", "Configuration error", this.cardError)}</ha-card
+                    >`
                   : nothing
               }
             </div>
@@ -232,10 +257,21 @@ interface Options {
 // Applies the config right away, so the caller can give the card its `hass` after `setConfig`, like HA does.
 export const cardEditor = ({ card, config, hass, width }: Options): MockCardEditor => {
   const editor = document.createElement("mock-card-editor") as MockCardEditor;
-  editor.form = (card.constructor as unknown as { getConfigForm(): ConfigForm }).getConfigForm();
+  const cls = card.constructor as unknown as CardClass;
+  editor.form = cls.getConfigForm?.();
   editor.card = card;
   editor.hass = hass;
   editor.width = width;
   editor.apply(config);
+  // A custom editor element arrives later. HA sets its config again with every change.
+  void cls.getConfigElement?.().then((el) => {
+    const element = el as EditorElement;
+    element.hass = hass;
+    element.addEventListener("config-changed", (e) =>
+      editor.apply((e as CustomEvent<{ config: Config }>).detail.config),
+    );
+    editor.element = element;
+    editor.apply(editor.config);
+  });
   return editor;
 };

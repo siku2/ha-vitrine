@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
 import { parseConfig } from "./config";
-import { parseConfig as parseWindConfig } from "./wind-config";
 
 const wind = { type: "wind", direction: "sensor.d", speed: "sensor.s" };
 
@@ -19,19 +18,4 @@ test("allows only one wind layer", () => {
   expect(() =>
     parseConfig({ type: "custom:vitrine-compass-card", layers: [wind, { type: "sun" }, wind] }),
   ).toThrow("Only one wind layer fits on the compass");
-});
-
-test("keeps the wind card's config as it was", () => {
-  const c = parseWindConfig({
-    type: "custom:vitrine-wind-card",
-    direction: "sensor.d",
-    speed: "sensor.s",
-    image: "/x.png",
-  });
-  expect(c).toEqual({
-    type: "custom:vitrine-wind-card",
-    direction: "sensor.d",
-    speed: "sensor.s",
-    image: "/x.png",
-  });
 });

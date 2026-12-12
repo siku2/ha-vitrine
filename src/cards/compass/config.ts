@@ -3,6 +3,7 @@ import {
   cardConfig,
   expect,
   list,
+  mapping,
   number,
   oneOf,
   optional,
@@ -12,7 +13,7 @@ import {
   variant,
 } from "~/ha/schema";
 
-export const WIND_LAYER = {
+const WIND_LAYER = {
   direction: string(),
   speed: string(),
   gust: optional(string()),
@@ -29,7 +30,7 @@ const SUN_LAYER = {
   weather: optional(string()),
 };
 
-export const PICTURE = {
+const PICTURE = {
   title: optional(string()),
   image: optional(string()),
   // Degrees the image is turned clockwise from north up.
@@ -51,4 +52,14 @@ export const parseConfig = (config: unknown): CompassConfig => {
   // The rose fills the disc, so a second one would cover the first.
   expect(c.layers.filter((l) => l.type === "wind").length <= 1, "config.one_wind");
   return c;
+};
+
+export const LAYER_TYPES = ["wind", "sun"] as const;
+export type LayerType = (typeof LAYER_TYPES)[number];
+
+const editable = mapping({ layers: optional(list(mapping({ type: oneOf(LAYER_TYPES) }))) });
+
+// The editor needs a list of known layer types. The card checks the rest.
+export const checkEditable = (config: unknown): void => {
+  editable.check(config, "");
 };

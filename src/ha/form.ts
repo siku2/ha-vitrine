@@ -42,10 +42,36 @@ const text = (keys: WeakMap<Field, EditorKey>, f: Field): string | undefined => 
   return key && localize(key);
 };
 
-// Fields without a label get HA's own translation for generic names like `entity`.
+// For `ha-form`. Fields without a label get HA's own translation for generic names like `entity`.
+export const formText = {
+  computeLabel: (f: Field) => text(LABELS, f),
+  computeHelper: (f: Field) => text(HELPERS, f),
+};
+
 export const configForm = (schema: Field[], parse: (config: unknown) => unknown): ConfigForm => ({
   schema,
   assertConfig: parse,
-  computeLabel: (f) => text(LABELS, f),
-  computeHelper: (f) => text(HELPERS, f),
+  ...formText,
 });
+
+interface CardHelpers {
+  createCardElement(config: { type: string; entity?: string }): HTMLElement;
+}
+
+declare global {
+  interface Window {
+    loadCardHelpers?(): Promise<CardHelpers>;
+  }
+}
+
+type EditorClass = CustomElementConstructor & { getConfigElement?(): Promise<unknown> };
+
+// Custom editors that use `ha-form` need it loaded. The tile card's editor brings it in.
+export const loadHaForm = async (): Promise<void> => {
+  if (customElements.get("ha-form")) return;
+  const helpers = await window.loadCardHelpers?.();
+  if (!helpers) return;
+  helpers.createCardElement({ type: "tile", entity: "sun.sun" });
+  const tile = (await customElements.whenDefined("hui-tile-card")) as EditorClass;
+  await tile.getConfigElement?.();
+};

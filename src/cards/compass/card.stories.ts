@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import type { HomeAssistant } from "~/ha/hass";
+import type { Period } from "~/design/period";
 import "~/index";
+import { cardEditor } from "~/testing/editor/editor";
 import {
   WEATHER,
   WIND,
@@ -18,6 +20,9 @@ const args = {
   weather: "none" as Weather | "none",
   wind: "breezy" as Wind | "none",
   image: true,
+  periods: "1h,24h",
+  color: "",
+  greyscale: 50,
 };
 
 type Story = StoryObj<typeof args>;
@@ -33,6 +38,16 @@ export default {
     weather: { control: "select", options: ["none", ...WEATHER] },
     wind: { control: "inline-radio", options: ["none", ...WIND] },
     image: { description: "Show the house below the compass" },
+    periods: { control: "inline-radio", options: ["1h,24h", "24h", "1h,24h,7d", "3h,12h,3d"] },
+    color: {
+      control: "inline-radio",
+      options: ["", "white", "black", "amber", "deep-orange", "cyan"],
+      description: "Petal color. Empty uses blue.",
+    },
+    greyscale: {
+      control: { type: "range", min: 0, max: 100, step: 5 },
+      description: "How much of the photo's color is removed, in percent",
+    },
   },
   render: (args, { globals }) => {
     const card = document.createElement("vitrine-compass-card") as Card;
@@ -41,8 +56,11 @@ export default {
         wind: args.wind !== "none",
         weather: args.weather !== "none",
         image: args.image,
+        periods: args.periods.split(",") as Period[],
+        ...(args.color ? { color: args.color } : {}),
       }),
     );
+    card.style.setProperty("--vitrine-compass-image-filter", `grayscale(${args.greyscale}%)`);
     card.hass = compassHass({
       language: String(globals.language ?? "en"),
       wind: args.wind === "none" ? "calm" : args.wind,
@@ -60,3 +78,23 @@ export const Cloudy: Story = { args: { weather: "cloudy" } };
 export const SunOnly: Story = { args: { wind: "none", hour: 10 } };
 
 export const Night: Story = { args: { hour: 23 } };
+
+export const Editor: Story = {
+  parameters: { fullWidth: true, controls: { disable: true } },
+  render: (_args, { globals }) => {
+    const card = document.createElement("vitrine-compass-card") as Card;
+    const hass = compassHass({
+      language: String(globals.language ?? "en"),
+      wind: "breezy",
+      at: todayAt(16),
+    });
+    const editor = cardEditor({
+      card,
+      hass,
+      width: Number(globals.width),
+      config: compassConfig({ image: false }),
+    });
+    card.hass = hass;
+    return editor;
+  },
+};

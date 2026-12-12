@@ -4,12 +4,12 @@ import { SIZE, compass, compassStyles } from "~/components/compass";
 import { sunStyles } from "~/components/compass-sun";
 import { tokens } from "~/design/tokens";
 import { moreInfo } from "~/ha/actions";
-import type { ConfigForm } from "~/ha/form";
+import { loadHaForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
 import { roseStyles } from "./wind-rose";
 import { type CompassConfig, type LayerConfig, parseConfig } from "./config";
-import { compassForm } from "./form";
+import "./editor";
 import type { CompassLayer, LayerStat } from "./layer";
 import { stubConfig } from "./stub";
 import { SunLayer } from "./sun-layer";
@@ -27,27 +27,23 @@ const reuse = (layer: CompassLayer | undefined, c: LayerConfig): boolean => {
 };
 
 export class CompassCard extends LitElement {
-  protected config?: CompassConfig;
+  private config?: CompassConfig;
   private layers: CompassLayer[] = [];
   private _hass?: HomeAssistant;
 
-  static getConfigForm(): ConfigForm {
-    return compassForm();
+  static async getConfigElement(): Promise<HTMLElement> {
+    await loadHaForm();
+    return document.createElement("vitrine-compass-editor");
   }
 
-  // Subclasses return their own config shape.
-  static getStubConfig(hass: HomeAssistant): object {
+  static getStubConfig(hass: HomeAssistant) {
     return stubConfig(hass);
   }
 
   setConfig(config: unknown): void {
-    this.apply(parseConfig(config));
-  }
-
-  protected apply(config: CompassConfig): void {
-    this.config = config;
+    this.config = parseConfig(config);
     const old = this.layers;
-    this.layers = config.layers.map((c, i) => {
+    this.layers = this.config.layers.map((c, i) => {
       const layer = old[i];
       if (reuse(layer, c)) return layer!;
       return createLayer(this, c);
