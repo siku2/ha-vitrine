@@ -77,7 +77,7 @@ class MockHaButton extends LitElement {
   }
 }
 
-// Opens its items under the trigger. Picking one fires `wa-select` with the item, like HA's.
+// Opens its items under the trigger. Picking one sends `wa-select` with the item, like HA's.
 class MockHaDropdown extends LitElement {
   static properties = { open: { state: true } };
   declare open: boolean;
@@ -141,7 +141,7 @@ class MockHaDropdownItem extends LitElement {
   }
 }
 
-// Drags the children of its first child by the element matching `handle-selector`. Fires `item-moved` like HA's.
+// Drags the children of its first child by the element matching `handle-selector`. Sends `item-moved` like HA's.
 class MockHaSortable extends HTMLElement {
   private from?: number;
 

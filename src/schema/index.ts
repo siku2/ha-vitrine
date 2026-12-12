@@ -118,7 +118,7 @@ type InferShape<S extends Shape> = {
 
 const child = (option: string, key: string): string => (option ? `${option}.${key}` : key);
 
-// Keys outside `shape` are an error, so a typo doesn't go unnoticed.
+// Keys outside `shape` are an error. A typo in an option name would otherwise do nothing.
 export const mapping = <S extends Shape>(shape: S): Schema<InferShape<S>> => ({
   check: (value, option) => {
     if (!isMapping(value)) return fail("config.mapping", { option });
