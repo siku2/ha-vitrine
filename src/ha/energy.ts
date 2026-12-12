@@ -10,8 +10,9 @@ interface PowerSource<T extends string> {
 
 interface BatterySource extends PowerSource<"battery"> {
   stat_soc?: string;
-  // Usable capacity in kWh.
+  // Usable capacity in kWh, or a sensor with it.
   capacity?: number;
+  entity_capacity?: string;
 }
 
 export type EnergySource =

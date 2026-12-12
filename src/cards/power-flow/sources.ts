@@ -1,4 +1,4 @@
-import { POWER } from "~/design/units";
+import { ENERGY, POWER } from "~/design/units";
 import { type EnergyPrefs, sourcesOf } from "~/ha/energy";
 import { readNumber, readQuantity } from "~/ha/entity";
 import type { HomeAssistant } from "~/ha/hass";
@@ -14,9 +14,10 @@ export interface Meter {
   terms: Term[];
 }
 
+// A battery level. Batteries count by their capacity, in kWh or from a sensor, when all of them have one.
 interface Soc {
   entity: string;
-  weight: number;
+  capacity?: number | string;
 }
 
 export interface Device {
@@ -46,8 +47,6 @@ export const resolveSources = (c: PowerFlowConfig, prefs: EnergyPrefs | undefine
   const unmeasured = (type: "solar" | "grid" | "battery") =>
     sourcesOf(prefs, type).some((s) => !s.stat_rate);
   const home = sourcesOf(prefs, "home").find((s) => s.stat_rate);
-  // Capacities only work as weights if every battery has one.
-  const weighted = batteries.every((s) => typeof s.capacity === "number");
   return {
     producers: c.producers ?? solar.map((s) => ({ entity: s.stat_rate!, name: s.name })),
     grid: meter(
@@ -60,12 +59,12 @@ export const resolveSources = (c: PowerFlowConfig, prefs: EnergyPrefs | undefine
     ),
     // Sensors from the energy dashboard only fill in for sensors that come from there too.
     soc: c.battery_level
-      ? [{ entity: c.battery_level, weight: 1 }]
+      ? [{ entity: c.battery_level }]
       : c.battery
         ? []
         : batteries
             .filter((s) => s.stat_soc)
-            .map((s) => ({ entity: s.stat_soc!, weight: weighted ? s.capacity! : 1 })),
+            .map((s) => ({ entity: s.stat_soc!, capacity: s.entity_capacity ?? s.capacity })),
     house: c.house ?? (c.grid || c.battery ? undefined : home?.stat_rate),
     // Nested devices are already part of their parent, so only top-level devices count.
     devices: (prefs?.device_consumption ?? [])
@@ -83,7 +82,7 @@ export const sourceEntities = (s: Sources): string[] => [
   ...s.producers.map((p) => p.entity),
   ...(s.grid?.terms ?? []).map((t) => t.entity),
   ...(s.battery?.terms ?? []).map((t) => t.entity),
-  ...s.soc.map((x) => x.entity),
+  ...s.soc.flatMap((x) => [x.entity, ...(typeof x.capacity === "string" ? [x.capacity] : [])]),
   ...(s.house ? [s.house] : []),
   ...s.devices.map((d) => d.entity),
 ];
@@ -100,14 +99,24 @@ export const readMeter = (hass: HomeAssistant, m: Meter): number | null => {
 };
 
 // The charge of all batteries, weighted by capacity. Unavailable batteries are left out.
+const capacityOf = (hass: HomeAssistant, s: Soc): number | null => {
+  const kWh =
+    typeof s.capacity === "string" ? readQuantity(hass, s.capacity, ENERGY, "kWh") : s.capacity;
+  return kWh !== undefined && kWh !== null && kWh > 0 ? kWh : null;
+};
+
 export const readSoc = (hass: HomeAssistant, soc: Soc[]): number | null => {
+  // Capacities only work as weights if every battery has one.
+  const capacities = soc.map((s) => capacityOf(hass, s));
+  const weighted = capacities.every((c) => c !== null);
   let sum = 0;
   let weight = 0;
-  for (const s of soc) {
+  soc.forEach((s, i) => {
     const value = readNumber(hass, s.entity);
-    if (value === null) continue;
-    sum += value * s.weight;
-    weight += s.weight;
-  }
+    if (value === null) return;
+    const w = weighted ? capacities[i]! : 1;
+    sum += value * w;
+    weight += w;
+  });
   return weight > 0 ? sum / weight : null;
 };

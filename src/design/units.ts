@@ -103,7 +103,20 @@ export const PERCENT = new ScaledUnitClass(
   { units: ["%"], decimals: 0, digits: 3 },
 );
 
-const CLASSES = [PRESSURE, SPEED, POWER];
+export const ENERGY = new UnitClass("energy", {
+  kWh: 1,
+  mWh: 1e6,
+  Wh: 1000,
+  MWh: 0.001,
+  GWh: 1e-6,
+  TWh: 1e-9,
+  J: 3_600_000,
+  kJ: 3600,
+  MJ: 3.6,
+  GJ: 0.0036,
+});
+
+const CLASSES = [PRESSURE, SPEED, POWER, ENERGY];
 
 // The class that knows `unit`, or null.
 export const unitClassOf = (unit: string | undefined) => CLASSES.find((c) => c.has(unit)) ?? null;
