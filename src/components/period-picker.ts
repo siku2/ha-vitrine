@@ -23,34 +23,39 @@ export class VitrinePeriodPicker extends LitElement {
   static styles = [
     tokens,
     css`
+      /* Like HA's button toggle group: filled buttons, the selected one in the primary color. */
       :host {
         display: flex;
         flex: none;
-        border: 1px solid var(--vitrine-divider);
-        border-radius: 999px;
+        gap: 2px;
+        border-radius: var(--ha-border-radius-pill);
         overflow: hidden;
       }
       button {
         font: inherit;
-        background: none;
+        font-size: var(--ha-font-size-m);
+        font-weight: var(--ha-font-weight-medium);
+        height: 32px;
+        padding: 0 var(--ha-space-3);
         border: none;
         cursor: pointer;
-        padding: 2px 12px;
-        font-size: var(--ha-font-size-s);
-        line-height: 20px;
-        color: var(--vitrine-text-secondary);
+        outline: none;
+        color: var(--ha-color-on-neutral-normal);
+        background: var(--ha-color-fill-neutral-normal-resting);
+        transition: background-color var(--vitrine-fade);
       }
-      button + button {
-        border-left: 1px solid var(--vitrine-divider);
+      button:hover {
+        background: var(--ha-color-fill-neutral-normal-hover);
       }
       button[aria-pressed="true"] {
-        color: var(--primary-color);
-        background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-        font-weight: var(--ha-font-weight-medium);
+        color: var(--ha-color-on-primary-loud);
+        background: var(--ha-color-fill-primary-loud-resting);
+      }
+      button[aria-pressed="true"]:hover {
+        background: var(--ha-color-fill-primary-loud-hover);
       }
       button:focus-visible {
-        outline: 2px solid var(--vitrine-focus);
-        outline-offset: -2px;
+        box-shadow: inset 0 0 0 2px var(--vitrine-focus);
       }
     `,
   ];

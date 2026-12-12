@@ -34,7 +34,7 @@ const orbit = (ms: number) => {
   const ascension = Math.atan2(cos(obliquity) * sin(longitude), cos(longitude)) / RAD;
   const declination = Math.asin(sin(obliquity) * sin(longitude)) / RAD;
   // Mean minus true position, in degrees of 4 minutes each.
-  const equation = 4 * ((((l - ascension) % 360) + 540) % 360 - 180);
+  const equation = 4 * (((((l - ascension) % 360) + 540) % 360) - 180);
   return { declination, equation };
 };
 
