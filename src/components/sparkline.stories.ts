@@ -17,13 +17,13 @@ const SHAPES = {
 const THRESHOLDS: Record<string, Step[]> = {
   none: [],
   levels: [
-    { value: 0, level: "ok" },
-    { value: 100, level: "warn" },
-    { value: 300, level: "bad" },
+    { from: 0, level: "good" },
+    { from: 100, level: "fair" },
+    { from: 300, level: "poor" },
   ],
   colors: [
-    { value: 0, color: themeColor("teal") },
-    { value: 200, color: themeColor("deep-orange") },
+    { from: 0, color: themeColor("teal") },
+    { from: 200, color: themeColor("deep-orange") },
   ],
 };
 

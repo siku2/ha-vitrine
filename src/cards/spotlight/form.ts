@@ -1,6 +1,6 @@
 import { SPARK_FILLS } from "~/components/sparkline";
 import { localize as t, pageLanguage } from "~/i18n";
-import { LEVELS } from "~/design/level";
+import { thresholdsSelector } from "~/components/thresholds";
 import { COMMON_PERIODS, formatPeriod } from "~/design/period";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { parseConfig } from "./config";
@@ -8,29 +8,7 @@ import { parseConfig } from "./config";
 const SENSOR = { entity: { filter: { domain: "sensor" } } };
 
 const schema = (): Field[] => {
-  const thresholds = {
-    object: {
-      multiple: true,
-      label_field: "value",
-      fields: {
-        value: {
-          label: t("editor.from"),
-          required: true,
-          selector: { number: { mode: "box", step: "any" } },
-        },
-        level: {
-          label: t("editor.level"),
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: LEVELS.map((l) => ({ value: l, label: t(`editor.level_${l}`) })),
-            },
-          },
-        },
-        color: { label: t("editor.color"), selector: { ui_color: {} } },
-      },
-    },
-  };
+  const thresholds = thresholdsSelector();
   return [
     field(
       "device",

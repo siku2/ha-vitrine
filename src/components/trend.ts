@@ -112,6 +112,6 @@ export const trendStyles = css`
   }
   .trend .unsupported,
   .trend.alarming ha-icon {
-    color: var(--vitrine-level-warn);
+    color: var(--vitrine-level-fair);
   }
 `;

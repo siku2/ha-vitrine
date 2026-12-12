@@ -1,14 +1,12 @@
 import { SPARK_FILLS } from "~/components/sparkline";
-import { LEVELS } from "~/design/level";
+import { thresholdsSchema } from "~/components/thresholds";
 import {
   type Infer,
   boolean,
   cardConfig,
-  color,
   expect,
   list,
   mapping,
-  number,
   oneOf,
   optional,
   period,
@@ -16,13 +14,7 @@ import {
   string,
 } from "~/schema";
 
-// A step without a level or color uses the graph's default color.
-const thresholds = list(
-  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(color()) }),
-  {
-    pending: "value",
-  },
-);
+const thresholds = thresholdsSchema();
 
 const reading = mapping({
   entity: string(),

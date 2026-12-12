@@ -49,8 +49,8 @@ const arc = (a0: number, a1: number, r = G.r): string => {
 const bands = (s: Scale, steps: readonly Step[]) =>
   steps.flatMap((step, i) => {
     const color = stepColor(step);
-    const from = Math.max(step.value, s.min);
-    const to = Math.min(steps[i + 1]?.value ?? s.max, s.max);
+    const from = Math.max(step.from, s.min);
+    const to = Math.min(steps[i + 1]?.from ?? s.max, s.max);
     if (!color || to <= from) return [];
     return [
       svg`<path class="band" d=${arc(angle(s, from), angle(s, to))} style="stroke: ${color}"></path>`,

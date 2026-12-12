@@ -12,18 +12,18 @@ const NONE = "";
 const entityOptions = [NONE, ...ENTITY_IDS];
 
 // As written in the config, before the colors are parsed.
-type ConfigStep = { value: number; level?: Level; color?: string };
+type ConfigStep = { from: number; level?: Level; color?: string };
 
 const THRESHOLDS: Record<string, ConfigStep[] | undefined> = {
   default: undefined,
   custom: [
-    { value: 0, level: "ok" },
-    { value: 200, level: "warn" },
-    { value: 250, level: "bad" },
+    { from: 0, level: "good" },
+    { from: 200, level: "fair" },
+    { from: 250, level: "poor" },
   ],
   colors: [
-    { value: 0, color: "#009688" },
-    { value: 150, color: "#ff5722" },
+    { from: 0, color: "#009688" },
+    { from: 150, color: "#ff5722" },
   ],
   none: [],
 };

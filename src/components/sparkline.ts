@@ -79,7 +79,7 @@ const colorAt = (steps: Step[], color: CssColor, v: number): CssColor => {
 const valueStops = (steps: Step[], color: CssColor, y: (v: number) => number): Stop[] => {
   const off = (v: number) => Math.min(1, Math.max(0, y(v) / SPARK_H));
   const bands = [{ lo: -Infinity, color }];
-  for (const s of steps) bands.push({ lo: s.value, color: stepColor(s) ?? color });
+  for (const s of steps) bands.push({ lo: s.from, color: stepColor(s) ?? color });
   const stops: Stop[] = [];
   bands.forEach((b, i) => {
     const hi = bands[i + 1]?.lo ?? Infinity;
@@ -102,7 +102,7 @@ const timeStops = (pts: Point[], values: number[], steps: Step[], color: CssColo
     const v0 = values[i]!;
     const v1 = values[i + 1]!;
     const crossed = steps
-      .map((s) => s.value)
+      .map((s) => s.from)
       .filter((b) => b > Math.min(v0, v1) && b <= Math.max(v0, v1))
       .map((b) => (b - v0) / (v1 - v0))
       .filter((f) => f > 0 && f <= 1)
@@ -155,7 +155,7 @@ const contents = ({ samples, steps, color, reference, fill }: Spark) => {
   const stroke = colored ? "url(#spark-value)" : color;
   const areaFill = colored && fill === "vertical" ? "url(#spark-time)" : stroke;
   const top = Math.min(...pts.map(([, py]) => py));
-  const guides = fill === "glow" ? steps.filter((s) => s.value > lo && s.value < hi) : [];
+  const guides = fill === "glow" ? steps.filter((s) => s.from > lo && s.from < hi) : [];
   const time = colored && fill === "vertical" ? timeStops(pts, values, steps, color) : undefined;
   return svg`
     <defs>
@@ -180,7 +180,7 @@ const contents = ({ samples, steps, color, reference, fill }: Spark) => {
       mask=${fill === "glow" ? "url(#spark-mask)" : "none"}
       style="fill: ${areaFill}"
     ></path>
-    ${guides.map((s) => hline("spark-guide", y(s.value), stepColor(s) ?? color))}
+    ${guides.map((s) => hline("spark-guide", y(s.from), stepColor(s) ?? color))}
     ${reference != null ? hline("spark-ref", y(reference)) : nothing}
     <path class="spark-line" d=${line} style="stroke: ${stroke}"></path>
   `;
