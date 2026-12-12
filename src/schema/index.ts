@@ -112,17 +112,12 @@ type InferShape<S extends Shape> = {
 
 const child = (option: string, key: string): string => (option ? `${option}.${key}` : key);
 
-// Keys outside `shape` are dropped, or an error with `exact`.
-export const mapping = <S extends Shape>(
-  shape: S,
-  { exact = false } = {},
-): Schema<InferShape<S>> => ({
+// Keys outside `shape` are an error, so a typo doesn't go unnoticed.
+export const mapping = <S extends Shape>(shape: S): Schema<InferShape<S>> => ({
   check: (value, option) => {
     if (!isMapping(value)) return fail("config.mapping", { option });
-    if (exact) {
-      const unknown = Object.keys(value).find((k) => !Object.hasOwn(shape, k));
-      if (unknown !== undefined) fail("config.unknown", { option: child(option, unknown) });
-    }
+    const unknown = Object.keys(value).find((k) => !Object.hasOwn(shape, k));
+    if (unknown !== undefined) fail("config.unknown", { option: child(option, unknown) });
     const out: Mapping = {};
     for (const [key, schema] of Object.entries(shape)) {
       if (value[key] === undefined && !schema.optional)
@@ -143,7 +138,8 @@ export const variant = <S extends Record<string, Shape>>(shapes: S): Schema<Vari
   check: (value, option) => {
     if (!isMapping(value)) return fail("config.mapping", { option });
     const type = oneOf(Object.keys(shapes)).check(value.type, child(option, "type"));
-    return { type, ...mapping(shapes[type]!).check(value, option) } as unknown as Variant<S>;
+    const { type: _, ...rest } = value;
+    return { type, ...mapping(shapes[type]!).check(rest, option) } as unknown as Variant<S>;
   },
 });
 
@@ -152,7 +148,7 @@ export const record = <const K extends readonly string[], T>(
   keys: K,
   value: Schema<T>,
 ): Schema<Partial<Record<K[number], T>>> =>
-  mapping(Object.fromEntries(keys.map((k) => [k, optional(value)])), { exact: true }) as Schema<
+  mapping(Object.fromEntries(keys.map((k) => [k, optional(value)]))) as Schema<
     Partial<Record<K[number], T>>
   >;
 
@@ -176,11 +172,23 @@ const prune = (value: unknown): unknown => {
   return out;
 };
 
-// A card's `setConfig` parser. Other keys that HA adds, like `grid_options`, are dropped.
+// The options HA adds to every card, from `LovelaceCardConfig` in HA's frontend.
+const HA_KEYS = new Set([
+  "index",
+  "view_index",
+  "view_layout",
+  "layout_options",
+  "grid_options",
+  "visibility",
+  "disabled",
+]);
+
+// A card's `setConfig` parser. The options HA adds to every card are dropped.
 export const cardConfig = <S extends Shape>(shape: S) => {
   const schema = mapping({ type: string(), ...shape });
   return (config: unknown): Infer<typeof schema> => {
-    if (!isMapping(config)) fail("config.invalid");
-    return schema.check(prune(config), "");
+    if (!isMapping(config)) return fail("config.invalid");
+    const own = Object.fromEntries(Object.entries(config).filter(([k]) => !HA_KEYS.has(k)));
+    return schema.check(prune(own), "");
   };
 };

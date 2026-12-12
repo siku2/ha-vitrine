@@ -103,14 +103,16 @@ ${lines.map((l) => html`<span>${l}</span>`)}</pre>`;
                 ? this.renderCode()
                 : this.element
                   ? this.element
-                  : html`<mock-ha-form
-                      .hass=${this.hass}
-                      .data=${this.config}
-                      .schema=${this.form?.schema}
-                      .computeLabel=${this.form?.computeLabel}
-                      .computeHelper=${this.form?.computeHelper}
-                      @value-changed=${this.changed}
-                    ></mock-ha-form>`
+                  : !this.form
+                    ? nothing
+                    : html`<mock-ha-form
+                        .hass=${this.hass}
+                        .data=${this.config}
+                        .schema=${this.form.schema}
+                        .computeLabel=${this.form.computeLabel}
+                        .computeHelper=${this.form.computeHelper}
+                        @value-changed=${this.changed}
+                      ></mock-ha-form>`
             }
             ${error}
           </div>

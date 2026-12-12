@@ -58,11 +58,10 @@ describe("mapping", () => {
     expect(() => mapping(shape).check({}, "")).toThrow("entity is required");
   });
 
-  test("drops unknown keys, or rejects them with exact", () => {
-    expect(mapping(shape).check({ entity: "e", other: 1 }, "")).toEqual({ entity: "e" });
-    expect(() =>
-      mapping(shape, { exact: true }).check({ entity: "e", other: 1 }, "colors"),
-    ).toThrow("colors.other is not a known option");
+  test("rejects unknown keys", () => {
+    expect(() => mapping(shape).check({ entity: "e", other: 1 }, "colors")).toThrow(
+      "colors.other is not a known option",
+    );
   });
 });
 
@@ -80,6 +79,19 @@ describe("cardConfig", () => {
       type: "custom:card",
       entity: "e",
     });
+  });
+
+  test("drops the options HA adds to every card, and rejects other unknown ones", () => {
+    const config = {
+      type: "custom:card",
+      entity: "e",
+      grid_options: { columns: 6 },
+      visibility: [],
+    };
+    expect(parse(config)).toEqual({ type: "custom:card", entity: "e" });
+    expect(() => parse({ type: "custom:card", entity: "e", entiy: "x" })).toThrow(
+      "entiy is not a known option",
+    );
   });
 
   test("rejects a config that isn't a mapping", () => {

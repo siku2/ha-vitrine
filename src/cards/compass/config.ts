@@ -115,22 +115,22 @@ export const parseConfig = (config: unknown): CompassConfig => {
   return c;
 };
 
+// The editor needs known layer types and footer items. The card checks the rest.
 // Entity items may still lack their entity while the user picks one.
 const draftItem: Schema<unknown> = {
   check: (value, option) =>
     typeof value === "string"
       ? oneOf(STAT_REFS).check(value, option)
-      : mapping({}).check(value, option),
+      : mapping({ entity: optional(string()), name: optional(string()) }).check(value, option),
 };
 
-const editable = mapping({
-  layers: optional(list(mapping({ type: oneOf(LAYER_TYPES) }))),
-  footer: optional({
-    check: (value, option) => (value === "none" ? value : list(draftItem).check(value, option)),
-  }),
-});
+const layerType: Schema<unknown> = {
+  check: (value, option) =>
+    oneOf(LAYER_TYPES).check((value as { type?: unknown } | null)?.type, `${option}.type`),
+};
 
-// The editor needs known layer types and footer items. The card checks the rest.
 export const checkEditable = (config: unknown): void => {
-  editable.check(config, "");
+  const { layers, footer } = (config ?? {}) as { layers?: unknown; footer?: unknown };
+  if (layers !== undefined) list(layerType).check(layers, "layers");
+  if (footer !== undefined && footer !== "none") list(draftItem).check(footer, "footer");
 };
