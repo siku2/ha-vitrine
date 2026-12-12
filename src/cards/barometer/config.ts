@@ -1,5 +1,5 @@
 import { LEVELS } from "~/design/level";
-import { cardConfig, expect, list, mapping, number, oneOf, optional, string } from "~/ha/schema";
+import { cardConfig, expect, list, mapping, number, oneOf, optional, string } from "~/schema";
 
 // A step without a level or color keeps the default color.
 const thresholds = list(

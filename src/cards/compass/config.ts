@@ -13,7 +13,7 @@ import {
   set,
   string,
   variant,
-} from "~/ha/schema";
+} from "~/schema";
 
 const WIND_LAYER = {
   direction: string(),

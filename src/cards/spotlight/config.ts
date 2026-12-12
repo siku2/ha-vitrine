@@ -13,7 +13,7 @@ import {
   period,
   positive,
   string,
-} from "~/ha/schema";
+} from "~/schema";
 
 // A step without a level or color uses the graph's default color.
 const thresholds = list(

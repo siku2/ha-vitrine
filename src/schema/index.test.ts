@@ -11,7 +11,7 @@ import {
   set,
   string,
   variant,
-} from "./schema";
+} from "./index";
 
 describe("primitives", () => {
   test("pass values of the right type", () => {

@@ -9,7 +9,7 @@ import {
   optional,
   record,
   string,
-} from "~/ha/schema";
+} from "~/schema";
 import { LINE_STYLES } from "./layout";
 
 export const LABEL_KEYS = [

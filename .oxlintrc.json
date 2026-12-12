@@ -21,8 +21,8 @@
           {
             "patterns": [
               {
-                "regex": "^~/(design|ha|components|cards)(/|$)",
-                "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+                "regex": "^~/(design|schema|ha|components|cards)(/|$)",
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
               },
               {
                 "regex": "^~/testing(/|$)|(^|/)fixtures$",
@@ -41,8 +41,28 @@
           {
             "patterns": [
               {
+                "regex": "^~/(schema|ha|components|cards)(/|$)",
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
+              },
+              {
+                "regex": "^~/testing(/|$)|(^|/)fixtures$",
+                "message": "Only stories, tests, fixtures and src/testing may import development code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/schema/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
                 "regex": "^~/(ha|components|cards)(/|$)",
-                "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
               },
               {
                 "regex": "^~/testing(/|$)|(^|/)fixtures$",
@@ -62,7 +82,7 @@
             "patterns": [
               {
                 "regex": "^~/(components|cards)(/|$)",
-                "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
               },
               {
                 "regex": "^~/testing(/|$)|(^|/)fixtures$",
@@ -82,7 +102,7 @@
             "patterns": [
               {
                 "regex": "^~/(cards)(/|$)",
-                "message": "Layers import only from layers below them: i18n, design, ha, components, cards."
+                "message": "Layers import only from layers below them: i18n, design, schema, ha, components, cards."
               },
               {
                 "regex": "^~/testing(/|$)|(^|/)fixtures$",
