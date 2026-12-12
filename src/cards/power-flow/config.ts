@@ -30,9 +30,9 @@ export const parseConfig = cardConfig({
   battery_level: optional(string()),
   house: optional(string()),
   autarky: optional(string()),
-  max_consumers: optional(number()),
+  max_consumers: optional(number({ min: 0, integer: true })),
   // Devices and flows below this power, in W, are left out.
-  min_power: optional(number()),
+  min_power: optional(number({ min: 0 })),
   colors: optional(record(ENERGY_ROLES, color())),
   lines: optional(oneOf(LINE_STYLES)),
 });

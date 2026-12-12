@@ -38,7 +38,20 @@ const primitive = <T>(type: "string" | "number" | "boolean"): Schema<T> => ({
 
 export const string = (): Schema<string> => primitive("string");
 
-export const number = (): Schema<number> => primitive("number");
+// A number, optionally within `min` and `max` and without decimals.
+export const number = ({
+  min,
+  max,
+  integer = false,
+}: { min?: number; max?: number; integer?: boolean } = {}): Schema<number> => ({
+  check: (value, option) => {
+    const n = primitive<number>("number").check(value, option);
+    if (integer && !Number.isInteger(n)) fail("config.integer", { option });
+    if (min !== undefined && n < min) fail("config.min", { option, min });
+    if (max !== undefined && n > max) fail("config.max", { option, max });
+    return n;
+  },
+});
 
 export const boolean = (): Schema<boolean> => primitive("boolean");
 
@@ -47,13 +60,6 @@ export const color = (): Schema<CssColor> => ({
   check: (value, option) => {
     const text = string().check(value, option);
     return isThemeColor(text) ? themeColor(text) : (text as CssColor);
-  },
-});
-
-export const positive = (): Schema<number> => ({
-  check: (value, option) => {
-    const n = number().check(value, option);
-    return n > 0 ? n : fail("config.positive", { option });
   },
 });
 

@@ -9,7 +9,7 @@ import {
   oneOf,
   optional,
   period,
-  positive,
+  number,
   string,
 } from "~/schema";
 
@@ -36,7 +36,7 @@ const parse = cardConfig({
   trend: optional(period()),
   // The graph's fill, or `none` for no graph. Default: glow.
   graph: optional(oneOf([...SPARK_FILLS, "none"])),
-  hours_to_show: optional(positive()),
+  hours_to_show: optional(number({ min: 1 })),
   // Drawn as a dashed line at its current value.
   reference: optional(string()),
 });

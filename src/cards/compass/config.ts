@@ -79,7 +79,7 @@ const parse = cardConfig({
   footer: optional(footerList),
   image: optional(string()),
   // Degrees the image is turned clockwise from north up.
-  image_rotation: optional(number()),
+  image_rotation: optional(number({ min: 0, max: 359 })),
   layers: list(variant({ wind: WIND_LAYER, sun: SUN_LAYER })),
 });
 

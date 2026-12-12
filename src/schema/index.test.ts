@@ -8,7 +8,6 @@ import {
   oneOf,
   optional,
   period,
-  positive,
   set,
   string,
   variant,
@@ -22,7 +21,9 @@ describe("primitives", () => {
 
   test("name the option in the error", () => {
     expect(() => string().check(1, "name")).toThrow("name must be text");
-    expect(() => positive().check(0, "max")).toThrow("max must be greater than 0");
+    expect(() => number({ min: 1 }).check(0, "max")).toThrow("max must be at least 1");
+    expect(() => number({ max: 359 }).check(360, "r")).toThrow("r must be at most 359");
+    expect(() => number({ integer: true }).check(2.5, "n")).toThrow("n must be a whole number");
     expect(() => oneOf(["a", "b"]).check("c", "mode")).toThrow("mode must be a or b");
   });
 });
@@ -69,7 +70,7 @@ describe("cardConfig", () => {
   const parse = cardConfig({
     entity: string(),
     periods: optional(set(string())),
-    max: optional(positive()),
+    max: optional(number({ min: 1 })),
   });
 
   test("removes the empty values that the form leaves behind", () => {
