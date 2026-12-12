@@ -16,6 +16,11 @@ export interface DeviceRegistryEntry {
   name_by_user?: string | null;
 }
 
+// A part of a composed name, like the entity's device. From HA's `entity_name_config.ts`.
+export type EntityNameItem =
+  | { type: "floor" | "area" | "parent_device" | "device" | "entity" }
+  | { type: "text"; text: string };
+
 export interface ValuePart {
   type: "value" | "literal" | "unit";
   value: string;
@@ -34,7 +39,8 @@ export interface HomeAssistant {
   config: { time_zone: string; latitude: number; longitude: number };
   localize(key: HaStringKey): string;
   formatEntityStateToParts(stateObj: HassEntityState, state?: string): ValuePart[];
-  formatEntityName(stateObj: HassEntityState, name?: string): string;
+  formatEntityState(stateObj: HassEntityState, state?: string): string;
+  formatEntityName(stateObj: HassEntityState, name?: string | EntityNameItem): string;
   formatEntityAttributeValue(stateObj: HassEntityState, attribute: string, value?: unknown): string;
   themes?: unknown;
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;

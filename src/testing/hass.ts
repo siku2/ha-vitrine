@@ -135,8 +135,18 @@ export const fakeHass = ({
       const text = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(v);
       return DEGREES.has(attribute) ? `${text}°` : text;
     },
-    formatEntityName: (stateObj, name) =>
-      name ?? stateObj.attributes.friendly_name ?? stateObj.entity_id,
+    formatEntityState: (stateObj, state) =>
+      formatParts(language, stateObj, state)
+        .map((p) => p.value)
+        .join(""),
+    formatEntityName: (stateObj, name) => {
+      if (typeof name === "string") return name;
+      if (name?.type === "device") {
+        const device = byId.get(stateObj.entity_id)?.device;
+        return device ? (devices[device] ?? "") : "";
+      }
+      return stateObj.attributes.friendly_name ?? stateObj.entity_id;
+    },
     localize: (key) => (HA_STRINGS[language] ?? HA_STRINGS.en!)[key],
     states: Object.fromEntries(entities.map((e) => [e.id, state(e)])),
     entities: Object.fromEntries(

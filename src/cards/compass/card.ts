@@ -37,14 +37,7 @@ const entityStat = (hass: HomeAssistant, item: EntityItem): LayerStat => {
   const text = st && st.state !== "unavailable" && st.state !== "unknown";
   return {
     label: entityName(hass, item.entity, item.name) ?? item.entity,
-    value: number
-      ? quantity(number)
-      : text
-        ? hass
-            .formatEntityStateToParts(st)
-            .map((p) => p.value)
-            .join("")
-        : missingValue(hass),
+    value: number ? quantity(number) : text ? hass.formatEntityState(st) : missingValue(hass),
     entity: item.entity,
   };
 };
