@@ -133,6 +133,7 @@ export class CompassCard extends LitElement {
             image: c.image,
             imageRotation: c.image_rotation ?? 0,
             labels: (["n", "e", "s", "w"] as const).map((d) => t(`compass.${d}`)),
+            covered: this.layers.flatMap((l) => l.covers?.(hass) ?? []),
             layers: this.layers.map((l) => l.draw(hass, onImage)),
           })}
         </svg>

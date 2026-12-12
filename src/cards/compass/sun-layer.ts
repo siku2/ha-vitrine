@@ -102,6 +102,10 @@ export class SunLayer implements CompassLayer {
     return sunIcon({ hass, now, ...(weather ? { weather } : {}) });
   }
 
+  covers(hass: HomeAssistant) {
+    return this.now(hass)?.azimuth;
+  }
+
   stats(hass: HomeAssistant): LayerStat[] {
     return this.times(hass).map(({ label, at }) => ({
       label,

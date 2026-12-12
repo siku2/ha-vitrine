@@ -30,6 +30,8 @@ export interface CompassLayer {
   draw(hass: HomeAssistant, onImage: boolean): unknown;
   // HTML over the compass, placed with `placeAt`.
   overlay?(hass: HomeAssistant): unknown;
+  // The bearing on the ring that the overlay covers. The cardinal letter there fades out.
+  covers?(hass: HomeAssistant): number | undefined;
   // Below the compass, like a legend.
   below?(hass: HomeAssistant): unknown;
   stats(hass: HomeAssistant): LayerStat[];

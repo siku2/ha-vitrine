@@ -9,6 +9,20 @@ const LABELS = RING + 9;
 
 const TICKS = 16;
 
+// A letter fades out as something on the ring comes this close, in degrees, and is gone at HIDDEN.
+const FADE = 16;
+const HIDDEN = 8;
+
+const gap = (a: number, b: number) => {
+  const d = Math.abs(a - b) % 360;
+  return Math.min(d, 360 - d);
+};
+
+const labelOpacity = (deg: number, covered: readonly number[]) => {
+  const d = Math.min(FADE, ...covered.map((c) => gap(deg, c)));
+  return Math.max(0, (d - HIDDEN) / (FADE - HIDDEN));
+};
+
 // The SVG coordinates at a compass bearing and a distance from the center.
 export const xy = (deg: number, r: number): [string, string] => {
   const a = ((deg - 90) * Math.PI) / 180;
@@ -30,9 +44,11 @@ export const compass = (opts: {
   imageRotation: number;
   // North, east, south and west.
   labels: readonly string[];
+  // Bearings on the ring hidden by something on top, like the sun.
+  covered?: readonly number[];
   layers: unknown;
 }) => {
-  const { image, imageRotation, labels, layers } = opts;
+  const { image, imageRotation, labels, covered = [], layers } = opts;
   const ticks = Array.from({ length: TICKS }, (_, i) => {
     const deg = (i * 360) / TICKS;
     const long = deg % 90 === 0 ? 6 : deg % 45 === 0 ? 4 : 2.5;
@@ -61,7 +77,10 @@ export const compass = (opts: {
     ${layers ?? nothing}
     ${[0, 90, 180, 270].map((deg, i) => {
       const [x, y] = xy(deg, LABELS);
-      return svg`<text class="label" x=${x} y=${y}>${labels[i]}</text>`;
+      const opacity = labelOpacity(deg, covered);
+      return opacity === 0
+        ? nothing
+        : svg`<text class="label" x=${x} y=${y} opacity=${opacity === 1 ? nothing : opacity.toFixed(2)}>${labels[i]}</text>`;
     })}
   `;
 };
