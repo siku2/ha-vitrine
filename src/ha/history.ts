@@ -1,3 +1,4 @@
+import { callWS } from "./ws";
 import { type EpochMs, epochMs } from "~/design/epoch";
 import { unitClassOf } from "~/design/units";
 import type { HomeAssistant } from "./hass";
@@ -38,7 +39,7 @@ export const fetchStatistics = async (
     const unitClass = unitClassOf(unit);
     if (unitClass && unit) units[unitClass.name] ??= unit;
   }
-  const result = await hass.callWS<Record<string, StatisticValue[]>>({
+  const result = await callWS<Record<string, StatisticValue[]>>(hass, {
     type: "recorder/statistics_during_period",
     start_time: start.toString(),
     statistic_ids: entities,
@@ -94,7 +95,7 @@ export const fetchHistory = async (
   start: Temporal.Instant,
   end?: Temporal.Instant,
 ): Promise<Record<string, HistoryState[]>> => {
-  const result = await hass.callWS<Record<string, HistoryRow[] | undefined>>({
+  const result = await callWS<Record<string, HistoryRow[] | undefined>>(hass, {
     type: "history/history_during_period",
     start_time: start.toString(),
     ...(end ? { end_time: end.toString() } : {}),

@@ -1,3 +1,4 @@
+import { HaError, callWS } from "./ws";
 import type { HomeAssistant } from "./hass";
 
 // `stat_rate` is a power sensor. HA's signs: grid is positive for import, battery is positive for discharge.
@@ -44,9 +45,9 @@ export const sourcesOf = <T extends EnergySource["type"]>(
 // The energy dashboard settings, empty if it isn't set up, or null if the request failed.
 export const fetchEnergyPrefs = async (hass: HomeAssistant): Promise<EnergyPrefs | null> => {
   try {
-    return await hass.callWS<EnergyPrefs>({ type: "energy/get_prefs" });
+    return await callWS<EnergyPrefs>(hass, { type: "energy/get_prefs" });
   } catch (err) {
-    if ((err as { code?: unknown } | null)?.code === "not_found")
+    if (err instanceof HaError && err.code === "not_found")
       return { energy_sources: [], device_consumption: [] };
     return null;
   }
