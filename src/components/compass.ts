@@ -1,11 +1,27 @@
-import { css, nothing, svg } from "lit";
+import { css, html, nothing, svg } from "lit";
 
 // The SVG is SIZE wide and high, with north up and the ring around its center.
 export const SIZE = 200;
 export const CENTER = SIZE / 2;
-export const RING = 90;
+export const RING = 86;
+// The cardinal letters are outside the ring, clear of anything drawn on it.
+const LABELS = RING + 9;
 
 const TICKS = 16;
+
+// A letter fades out as something on the ring comes this close, in degrees, and is gone at HIDDEN.
+const FADE = 11;
+const HIDDEN = 8;
+
+const gap = (a: number, b: number) => {
+  const d = Math.abs(a - b) % 360;
+  return Math.min(d, 360 - d);
+};
+
+const labelOpacity = (deg: number, covered: readonly number[]) => {
+  const d = Math.min(FADE, ...covered.map((c) => gap(deg, c)));
+  return Math.max(0, (d - HIDDEN) / (FADE - HIDDEN));
+};
 
 // The SVG coordinates at a compass bearing and a distance from the center.
 export const xy = (deg: number, r: number): [string, string] => {
@@ -15,16 +31,20 @@ export const xy = (deg: number, r: number): [string, string] => {
 
 export const point = (deg: number, r: number) => xy(deg, r).join(" ");
 
-// The disc with an optional picture, the ring and its ticks. `layers` go on top, below the labels.
+// Places an HTML element over the compass, centered at a bearing and distance. Needs a `.compass` parent.
+export const placeAt = (deg: number, r: number) => {
+  const [x, y] = xy(deg, r);
+  return `left: ${(Number(x) / SIZE) * 100}%; top: ${(Number(y) / SIZE) * 100}%`;
+};
+
+// The disc with an optional picture, the ring and its ticks. `layers` go on top.
 export const compass = (opts: {
   image?: string;
   // Degrees the image is turned clockwise from north up.
   imageRotation: number;
-  // North, east, south and west.
-  labels: readonly string[];
   layers: unknown;
 }) => {
-  const { image, imageRotation, labels, layers } = opts;
+  const { image, imageRotation, layers } = opts;
   const ticks = Array.from({ length: TICKS }, (_, i) => {
     const deg = (i * 360) / TICKS;
     const long = deg % 90 === 0 ? 6 : deg % 45 === 0 ? 4 : 2.5;
@@ -51,14 +71,27 @@ export const compass = (opts: {
     <circle class="ring" cx=${CENTER} cy=${CENTER} r=${RING}></circle>
     ${ticks}
     ${layers ?? nothing}
-    ${[0, 90, 180, 270].map((deg, i) => {
-      const [x, y] = xy(deg, RING + 5);
-      return svg`<text class="label" x=${x} y=${y}>${labels[i]}</text>`;
-    })}
   `;
 };
 
+// North, east, south and west, as HTML over the SVG. Their text has a minimum size, which SVG text lacks.
+// `covered` are bearings hidden by something on the ring, like the sun. The letter there fades out.
+export const compassLabels = (labels: readonly string[], covered: readonly number[] = []) =>
+  [0, 90, 180, 270].map((deg, i) => {
+    const opacity = labelOpacity(deg, covered);
+    if (opacity === 0) return nothing;
+    return html`<span
+      class="label"
+      style="${placeAt(deg, LABELS)}${opacity === 1 ? "" : `; opacity: ${opacity.toFixed(2)}`}"
+      >${labels[i]}</span
+    >`;
+  });
+
 export const compassStyles = css`
+  .compass {
+    position: relative;
+    container-type: inline-size;
+  }
   .disc {
     fill: var(--vitrine-divider);
     fill-opacity: 0.4;
@@ -67,7 +100,7 @@ export const compassStyles = css`
     filter: var(--vitrine-compass-image-filter, grayscale(0.5));
   }
   .scrim {
-    fill: var(--card-background-color, white);
+    fill: var(--vitrine-card-background);
     fill-opacity: var(--vitrine-compass-scrim, 0.25);
   }
   .ring {
@@ -81,10 +114,12 @@ export const compassStyles = css`
     stroke-width: 1;
   }
   .label {
-    font-size: 9px;
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: max(var(--ha-font-size-s), 4.5cqw);
+    line-height: 1;
     font-weight: var(--ha-font-weight-medium);
-    fill: var(--vitrine-text-secondary);
-    text-anchor: middle;
-    dominant-baseline: central;
+    color: var(--vitrine-text-secondary);
+    pointer-events: none;
   }
 `;

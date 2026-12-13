@@ -39,15 +39,44 @@ const DEVICE_CLASS_ICONS: Record<string, string> = {
   radon: "mdi:radioactive",
 };
 
+// The icons HA picks for weather conditions.
+const WEATHER_ICONS: Record<string, string> = {
+  "clear-night": "mdi:weather-night",
+  cloudy: "mdi:weather-cloudy",
+  exceptional: "mdi:alert-circle-outline",
+  fog: "mdi:weather-fog",
+  hail: "mdi:weather-hail",
+  lightning: "mdi:weather-lightning",
+  "lightning-rainy": "mdi:weather-lightning-rainy",
+  partlycloudy: "mdi:weather-partly-cloudy",
+  pouring: "mdi:weather-pouring",
+  rainy: "mdi:weather-rainy",
+  snowy: "mdi:weather-snowy",
+  "snowy-rainy": "mdi:weather-snowy-rainy",
+  sunny: "mdi:weather-sunny",
+  windy: "mdi:weather-windy",
+  "windy-variant": "mdi:weather-windy-variant",
+};
+
 class HaStateIcon extends LitElement {
   static properties = { icon: {}, stateObj: { attribute: false } };
   declare icon?: string;
-  declare stateObj?: { attributes: { icon?: string; device_class?: string } };
+  declare stateObj?: {
+    entity_id?: string;
+    state?: string;
+    attributes: { icon?: string; device_class?: string };
+  };
 
   protected render() {
-    const attrs = this.stateObj?.attributes;
+    const s = this.stateObj;
+    const attrs = s?.attributes;
+    const weather = s?.entity_id?.startsWith("weather.") ? WEATHER_ICONS[s.state ?? ""] : undefined;
     const icon =
-      this.icon ?? attrs?.icon ?? DEVICE_CLASS_ICONS[attrs?.device_class ?? ""] ?? "mdi:flash";
+      this.icon ??
+      attrs?.icon ??
+      weather ??
+      DEVICE_CLASS_ICONS[attrs?.device_class ?? ""] ??
+      "mdi:flash";
     return html`<ha-icon .icon=${icon}></ha-icon>`;
   }
 }

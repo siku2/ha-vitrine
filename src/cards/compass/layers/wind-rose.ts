@@ -1,10 +1,10 @@
 import { css, nothing, svg } from "lit";
 import { CENTER as C, RING, point, xy } from "~/components/compass";
+import { cssVar, mix } from "~/design/color";
 import { SECTORS, type Rose } from "./wind";
 
 const INNER = 7;
 const CALM = 14;
-const ARC = 360 / SECTORS / 2;
 const GAP_DEG = 3;
 
 const segment = (from: number, to: number, r0: number, r1: number) =>
@@ -17,17 +17,20 @@ const GRID = [1 / 3, 2 / 3];
 
 // Light wind fades toward the band base, the strongest band is the full color.
 export const bandColor = (band: number, bands: number) =>
-  `color-mix(in srgb, var(--vitrine-wind-color) ${Math.round(40 + (60 * band) / Math.max(1, bands - 1))}%, var(--vitrine-wind-band-base))`;
+  mix(
+    cssVar("--vitrine-wind-color"),
+    Math.round(60 + (40 * band) / Math.max(1, bands - 1)),
+    cssVar("--vitrine-wind-band-base"),
+  );
 
 export const rose = (opts: {
   data?: Rose;
-  current?: number;
   // Whether the petals lie on a picture.
   onImage: boolean;
   // The share of each grid ring, as text.
   formatShare: (share: number) => string;
 }) => {
-  const { data: r, current, onImage, formatShare } = opts;
+  const { data: r, onImage, formatShare } = opts;
   // Calm has no direction. It fills the center, the petals start at its edge.
   const hub = INNER + (r?.calm ?? 0) * CALM;
   const outer = RING - 6;
@@ -68,11 +71,6 @@ export const rose = (opts: {
     ${r && r.calm > 0 ? svg`<circle class="calm" cx=${C} cy=${C} r=${hub}></circle>` : nothing}
     <g class=${onImage ? "petals on-image" : "petals"}>${petals}</g>
     ${ringLabels}
-    ${
-      current === undefined
-        ? nothing
-        : svg`<path class="marker" d=${`M${point(current - ARC, RING - 3)} A${RING - 3} ${RING - 3} 0 0 1 ${point(current + ARC, RING - 3)}`}></path>`
-    }
   `;
 };
 
@@ -82,7 +80,8 @@ export const roseStyles = css`
     stroke: var(--vitrine-text-secondary);
     stroke-width: 1;
   }
-  .petals.on-image {
+  /* On the card too, so the legend matches the petals. */
+  .on-image {
     --vitrine-wind-band-base: white;
   }
   .grid {
@@ -97,13 +96,14 @@ export const roseStyles = css`
     text-anchor: middle;
     dominant-baseline: central;
     paint-order: stroke;
-    stroke: var(--card-background-color, white);
-    stroke-width: 2px;
+    stroke: var(--vitrine-card-background);
+    stroke-width: 3px;
+    stroke-linejoin: round;
   }
-  .marker {
-    fill: none;
-    stroke: var(--vitrine-text);
-    stroke-width: 3;
-    stroke-linecap: round;
+  /* Too small to read on a small compass. */
+  @container (max-width: 300px) {
+    .share {
+      display: none;
+    }
   }
 `;
