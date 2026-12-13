@@ -2,21 +2,41 @@
 
 ## [Unreleased]
 
+## [2026.12.3] - 2026-12-13
+
+### Added
+
+- Compass card. It replaces the wind card. It draws layers on one compass, like the wind rose, the path of the sun or any entity with a bearing. You choose what the header and footer show. Layers and values can be edited in the visual editor. At night, the sun turns into a moon. (#45, #48)
+- In the power flow card, each battery counts by its capacity sensor from the energy settings. (#47)
+
+### Changed
+
+- Breaking: the wind card is removed. Use `custom:vitrine-compass-card` with a `wind` layer that has your `direction`, `speed` and `gust` sensors. `title` is now `name`. (#48)
+- Breaking: unknown options are an error instead of being ignored. (#46)
+- Breaking: threshold steps use `from` instead of `value`, and the levels are `good`, `fair` and `poor`. The theme variables are `--vitrine-level-good-color`, `--vitrine-level-fair-color` and `--vitrine-level-poor-color`. (#47)
+- Breaking: the spotlight graph is one option, `graph: glow`, `bands`, `vertical` or `none`. `hours_to_show` and `reference` move to the top level. (#47)
+- Breaking: in the power flow card, `threshold` is now `min_power`, `battery_soc` is now `battery_level`, and `labels` is removed. (#47)
+- All cards use Home Assistant's text sizes, so they follow your font size setting. Buttons share one hover and focus style. (#47)
+- Cards without a name use Home Assistant's entity names, like the tile and gauge cards. (#41)
+- A power sensor without a unit, or with an unknown unit, shows "-" instead of being read as watts. (#46)
+- The wind history loads much faster. For 24 h on a real instance it went from 4 s to 0.07 s. The rose is slightly narrower, because short direction swings average out. (#44)
+- Switching back to a period shows its data right away. (#43)
+
+### Fixed
+
+- The barometer labels no longer touch the ticks. (#47)
+
 ## [2026.12.2] - 2026-12-09
 
 ### Added
 
-- get statistics in the sensor's unit (#37)
-- add a trend line to the spotlight card (#38)
-- add barometer card (#39)
+- Barometer card. It shows the air pressure on a gauge, with the pressure 3 h ago as a dashed hand and the trend below. It replaces `ha-tbaro-card`. (#39)
+- The spotlight card can show how much the sensor changed over a period, like `trend: 3h`. For air pressure over 3 h, it also shows the tendency that weather services use. (#38)
 
 ### Fixed
 
-- round history times to whole milliseconds (#34)
-
-### Other
-
-- drop stories that only change one control (#36)
+- Graphs no longer mix old and new values after you change a sensor's display unit. (#37)
+- The wind card shows its history again. Times with microseconds from Home Assistant broke it. (#34)
 
 ## [2026.12.1] - 2026-12-09
 
