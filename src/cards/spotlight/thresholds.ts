@@ -11,43 +11,43 @@ const DEFAULTS: Record<string, Default> = {
   radon: {
     unit: "Bq/m³",
     steps: [
-      { value: 0, level: "ok" },
-      { value: 100, level: "warn" },
-      { value: 300, level: "bad" },
+      { from: 0, level: "good" },
+      { from: 100, level: "fair" },
+      { from: 300, level: "poor" },
     ],
   },
   carbon_dioxide: {
     unit: "ppm",
     steps: [
-      { value: 0, level: "ok" },
-      { value: 800, level: "warn" },
-      { value: 1000, level: "bad" },
+      { from: 0, level: "good" },
+      { from: 800, level: "fair" },
+      { from: 1000, level: "poor" },
     ],
   },
   volatile_organic_compounds_parts: {
     unit: "ppb",
     steps: [
-      { value: 0, level: "ok" },
-      { value: 250, level: "warn" },
-      { value: 2000, level: "bad" },
+      { from: 0, level: "good" },
+      { from: 250, level: "fair" },
+      { from: 2000, level: "poor" },
     ],
   },
   pm25: {
     unit: "μg/m³",
     steps: [
-      { value: 0, level: "ok" },
-      { value: 10, level: "warn" },
-      { value: 25, level: "bad" },
+      { from: 0, level: "good" },
+      { from: 10, level: "fair" },
+      { from: 25, level: "poor" },
     ],
   },
   humidity: {
     unit: "%",
     steps: [
-      { value: 0, level: "bad" },
-      { value: 25, level: "warn" },
-      { value: 30, level: "ok" },
-      { value: 60, level: "warn" },
-      { value: 70, level: "bad" },
+      { from: 0, level: "poor" },
+      { from: 25, level: "fair" },
+      { from: 30, level: "good" },
+      { from: 60, level: "fair" },
+      { from: 70, level: "poor" },
     ],
   },
 };

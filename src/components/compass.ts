@@ -82,7 +82,7 @@ export const compassStyles = css`
   }
   .label {
     font-size: 9px;
-    font-weight: var(--vitrine-weight-medium);
+    font-weight: var(--ha-font-weight-medium);
     fill: var(--vitrine-text-secondary);
     text-anchor: middle;
     dominant-baseline: central;

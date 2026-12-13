@@ -94,7 +94,7 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
     ? { entity, name: c.name, icon: c.icon, steps: stepsFor(hass, entity, c.thresholds) }
     : undefined;
 
-  const reference = c.graph?.reference;
+  const reference = c.reference;
   const configured: ReadingConfig[] =
     c.entities ??
     (c.device
@@ -108,12 +108,12 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
   }));
 
   const graph =
-    !c.hide_graph && spotlight
+    c.graph !== "none" && spotlight
       ? {
           entity: spotlight.entity,
-          hours: c.graph?.hours_to_show ?? DEFAULT_HOURS,
+          hours: c.hours_to_show ?? DEFAULT_HOURS,
           reference,
-          fill: c.graph?.fill ?? "glow",
+          fill: c.graph ?? "glow",
           steps: spotlight.steps,
         }
       : undefined;
