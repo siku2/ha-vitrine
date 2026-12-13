@@ -318,7 +318,7 @@ export class WindCard extends LitElement {
       .value {
         font-size: 28px;
         line-height: 1.2;
-        font-weight: var(--vitrine-weight-medium);
+        font-weight: var(--ha-font-weight-medium);
         color: var(--vitrine-text);
         white-space: nowrap;
       }
@@ -401,7 +401,7 @@ export class WindCard extends LitElement {
       dd {
         margin: 0;
         font-size: 16px;
-        font-weight: var(--vitrine-weight-medium);
+        font-weight: var(--ha-font-weight-medium);
         color: var(--vitrine-text);
         white-space: nowrap;
       }

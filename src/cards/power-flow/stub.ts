@@ -27,7 +27,7 @@ export const stubConfig = async (hass: HomeAssistant): Promise<Stub> => {
   const producers = power.filter((e) => /solar|pv|photovoltaic/.test(e.entity_id)).slice(0, 3);
   if (grid) stub.grid = grid;
   if (battery) stub.battery = battery;
-  if (battery && soc) stub.battery_soc = soc;
+  if (battery && soc) stub.battery_level = soc;
   if (producers.length > 0) stub.producers = producers.map((e) => ({ entity: e.entity_id }));
   return stub;
 };

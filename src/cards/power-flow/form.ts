@@ -29,10 +29,10 @@ const schema = (): Field[] => [
   field("grid", POWER, "editor.grid", "editor.grid_helper"),
   field("battery", POWER, "editor.battery", "editor.battery_helper"),
   field(
-    "battery_soc",
+    "battery_level",
     { entity: { filter: { domain: "sensor", device_class: "battery" } } },
-    "editor.battery_soc",
-    "editor.battery_soc_helper",
+    "editor.battery_level",
+    "editor.battery_level_helper",
   ),
   field("house", POWER, "editor.house", "editor.house_helper"),
   field(
@@ -64,10 +64,10 @@ const schema = (): Field[] => [
         "editor.max_consumers_helper",
       ),
       field(
-        "threshold",
+        "min_power",
         { number: { min: 0, mode: "box", unit_of_measurement: "W" } },
-        "editor.threshold",
-        "editor.threshold_helper",
+        "editor.min_power",
+        "editor.min_power_helper",
       ),
     ],
   },

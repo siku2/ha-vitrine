@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import type { HassEntityState } from "~/ha/hass";
 
@@ -14,7 +15,7 @@ export class VitrineTile extends LitElement {
     badge: {},
     interactive: { type: Boolean },
     name: {},
-    state: {},
+    state: { attribute: false },
     stateIcon: {},
     stateIconLabel: {},
     stateIconEnd: { type: Boolean },
@@ -31,21 +32,23 @@ export class VitrineTile extends LitElement {
     this.stateIconEnd = false;
   }
   declare name?: string;
-  declare state?: string;
+  declare state?: unknown;
   declare stateIcon?: string;
   declare stateIconLabel?: string;
   declare stateIconEnd: boolean;
 
   static styles = [
     tokens,
+    interactiveStyles,
     css`
       :host {
         display: block;
-        font-size: 14px;
+        font-size: var(--ha-font-size-m);
         --tile-color: var(--vitrine-text);
       }
       .tile {
         box-sizing: border-box;
+        width: 100%;
         height: 100%;
         display: flex;
         flex-direction: column;
@@ -56,17 +59,7 @@ export class VitrineTile extends LitElement {
         transition: background-color var(--vitrine-fade);
       }
       .tile.interactive {
-        cursor: pointer;
-      }
-      .tile.interactive:hover {
-        background: color-mix(
-          in srgb,
-          var(--tile-color) calc(var(--vitrine-hover-opacity) * 100%),
-          transparent
-        );
-      }
-      .tile:focus-visible {
-        box-shadow: 0 0 0 2px var(--vitrine-focus);
+        --vitrine-hover-color: var(--tile-color);
       }
       .icon {
         position: relative;
@@ -97,10 +90,10 @@ export class VitrineTile extends LitElement {
         border-radius: 1em;
         font-size: 0.64em;
         line-height: 1.6;
-        font-weight: var(--vitrine-weight-medium);
-        color: var(--text-primary-color, #fff);
+        font-weight: var(--ha-font-weight-medium);
+        color: var(--text-primary-color);
         background: var(--tile-color);
-        box-shadow: 0 0 0 0.2em var(--ha-card-background, var(--card-background-color, transparent));
+        box-shadow: 0 0 0 0.2em var(--vitrine-card-background);
         white-space: nowrap;
       }
       .icon ha-icon,
@@ -118,7 +111,7 @@ export class VitrineTile extends LitElement {
       }
       .name {
         line-height: 1.43em;
-        font-weight: var(--vitrine-weight-medium);
+        font-weight: var(--ha-font-weight-medium);
         color: var(--vitrine-text);
       }
       .state {
@@ -140,27 +133,27 @@ export class VitrineTile extends LitElement {
   ];
 
   protected render() {
+    const content = this.renderContent();
+    return this.interactive
+      ? html`<button class="tile interactive">${content}</button>`
+      : html`<div class="tile" role="group">${content}</div>`;
+  }
+
+  private renderContent() {
     return html`
-      <div
-        class="tile ${this.interactive ? "interactive" : ""}"
-        role=${this.interactive ? "button" : "group"}
-        tabindex=${this.interactive ? 0 : -1}
-        @keydown=${this.onKeyDown}
-      >
-        <div class="icon">
-          ${
-            this.stateObj
-              ? html`<ha-state-icon .stateObj=${this.stateObj} .icon=${this.icon}></ha-state-icon>`
-              : html`<ha-icon .icon=${this.icon}></ha-icon>`
-          }
-          ${this.badge === undefined ? nothing : html`<span class="badge">${this.badge}</span>`}
-        </div>
-        <div class="name">${this.name}</div>
-        <div class="state">
-          ${this.stateIconEnd ? nothing : this.renderStateIcon()}
-          <span class="state-text">${this.state}</span>
-          ${this.stateIconEnd ? this.renderStateIcon() : nothing}
-        </div>
+      <div class="icon">
+        ${
+          this.stateObj
+            ? html`<ha-state-icon .stateObj=${this.stateObj} .icon=${this.icon}></ha-state-icon>`
+            : html`<ha-icon .icon=${this.icon}></ha-icon>`
+        }
+        ${this.badge === undefined ? nothing : html`<span class="badge">${this.badge}</span>`}
+      </div>
+      <div class="name">${this.name}</div>
+      <div class="state">
+        ${this.stateIconEnd ? nothing : this.renderStateIcon()}
+        <span class="state-text">${this.state}</span>
+        ${this.stateIconEnd ? this.renderStateIcon() : nothing}
       </div>
     `;
   }
@@ -173,12 +166,6 @@ export class VitrineTile extends LitElement {
       aria-label=${this.stateIconLabel ?? nothing}
     ></ha-icon>`;
   }
-
-  private onKeyDown = (event: KeyboardEvent): void => {
-    if (!this.interactive || (event.key !== "Enter" && event.key !== " ")) return;
-    event.preventDefault();
-    this.click();
-  };
 }
 
 if (!customElements.get("vitrine-tile")) customElements.define("vitrine-tile", VitrineTile);
