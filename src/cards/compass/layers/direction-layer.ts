@@ -202,9 +202,15 @@ export const DIRECTION: LayerKind<"direction", typeof SHAPE, DirectionStat> = {
   `,
   label: () => t("layer.direction"),
   statLabel: (key) => t(`direction.${key}`),
+  available: () => STATS,
   defaults: () => ["bearing"],
   form,
   draft: () => ({ entity: "" }),
+  revise: (before, after) => {
+    if (before.entity === after.entity) return after;
+    const { attribute: _, ...rest } = after;
+    return rest;
+  },
   describe: (hass, c) =>
     typeof c.entity === "string" && c.entity ? (entityName(hass, c.entity) ?? c.entity) : "",
   create: (host, config) => new DirectionLayer(host, config as DirectionConfig),

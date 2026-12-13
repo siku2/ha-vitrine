@@ -232,6 +232,7 @@ export const SUN: LayerKind<"sun", typeof SHAPE, SunStat> = {
   `,
   label: () => t("layer.sun"),
   statLabel: (key) => t(`sun.${key}`),
+  available: () => STATS,
   defaults: () => ["sunrise", "sunset"],
   form,
   draft: () => ({}),

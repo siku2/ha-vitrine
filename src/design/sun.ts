@@ -40,7 +40,7 @@ const orbit = (ms: number) => {
 
 // Degrees west of the sun's meridian. Zero at solar noon.
 const hourAngle = (ms: number, longitude: number, equation: number) => {
-  const minutes = ((((ms % DAY) + DAY) % DAY) / MINUTE + equation + 4 * longitude) % 1440;
+  const minutes = ((((ms % DAY) + DAY) % DAY) / MINUTE + equation + 4 * longitude + 1440) % 1440;
   return minutes / 4 - 180;
 };
 

@@ -357,6 +357,7 @@ export const WIND: LayerKind<"wind", typeof SHAPE, WindStat> = {
   `,
   label: () => t("layer.wind"),
   statLabel: (key) => t(`wind.${key}`),
+  available: (c) => STATS.filter((key) => key !== "gust" || c.gust),
   defaults: (c) => [...(c.gust ? (["gust"] as const) : []), "peak", "calm"],
   form,
   draft: (hass) => windStub(hass),

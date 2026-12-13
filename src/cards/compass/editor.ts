@@ -115,13 +115,18 @@ export class CompassEditor extends LitElement {
         ...this.config,
         layers,
         header: types.has(header as LayerType) || header === "none" ? header : undefined,
-        footer: Array.isArray(footer) ? (footer as FooterItem[]).filter(keep) : footer,
+        footer: Array.isArray(footer) ? this.kept((footer as FooterItem[]).filter(keep)) : footer,
       }),
     );
   }
 
+  // An empty list would fall back to the defaults, so it hides the footer.
+  private kept(items: FooterItem[]): FooterItem[] | "none" {
+    return items.length > 0 ? items : "none";
+  }
+
   private setItems(items: FooterItem[]) {
-    this.emit({ ...this.config, footer: items.length > 0 ? items : "none" });
+    this.emit({ ...this.config, footer: this.kept(items) });
   }
 
   private addLayer = (e: DropdownSelect) => {
@@ -181,9 +186,10 @@ export class CompassEditor extends LitElement {
           label: kind.label(),
           secondary: this.hass ? kind.describe(this.hass, layer) : "",
           form: () =>
-            this.form(kind.form(), layer, (value) =>
-              this.setLayers(layers.map((l, j) => (j === i ? { ...value, type: layer.type } : l))),
-            ),
+            this.form(kind.form(), layer, (value) => {
+              const next = { ...(kind.revise?.(layer, value) ?? value), type: layer.type };
+              this.setLayers(layers.map((l, j) => (j === i ? next : l)));
+            }),
           removable: layers.length > 1,
         };
       }),
@@ -323,11 +329,13 @@ export class CompassEditor extends LitElement {
     if (!this.hass || !this.config) return nothing;
     const types = this.layers.map((l) => l.type);
     const items = this.items;
-    const free = types.flatMap((type) =>
-      KINDS[type].stats
-        .map((key) => `${type}.${key}` as StatRef)
-        .filter((ref) => !items.includes(ref)),
-    );
+    const free = this.layers.flatMap((l) => {
+      const kind = KINDS[l.type] as { available(c: Data): readonly string[] };
+      return kind
+        .available(l)
+        .map((key) => `${l.type}.${key}` as StatRef)
+        .filter((ref) => !items.includes(ref));
+    });
     return html`
       ${this.cardForm()}
       <section>

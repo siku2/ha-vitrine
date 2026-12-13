@@ -67,11 +67,15 @@ export interface LayerKind<T extends string, S extends Shape, K extends string> 
   readonly styles: CSSResult;
   label(): string;
   statLabel(key: K): string;
+  // The footer values that this config can show, like a gust only with a gust sensor.
+  available(config: Record<string, unknown>): readonly K[];
   // The footer values when the card doesn't list any. The layer may sort them at runtime.
   defaults(config: Record<string, unknown>): readonly K[];
   form(): Field[];
   // The options of a new layer in the editor, like sensors that fit.
   draft(hass: HomeAssistant): Record<string, unknown>;
+  // Drops options that an edit in the editor made stale, like an attribute of the old entity.
+  revise?(before: Record<string, unknown>, after: Record<string, unknown>): Record<string, unknown>;
   // What the editor shows under the layer's name, like its sensor.
   describe(hass: HomeAssistant, config: Record<string, unknown>): string;
   create(host: LayerHost, config: unknown): CompassLayer;
