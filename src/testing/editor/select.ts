@@ -1,5 +1,5 @@
 import { css, html, nothing } from "lit";
-import { type SelectorParams, dropdown, helper, labelText } from "./field";
+import { type SelectorParams, dropdown, helper, labelText, plain } from "./field";
 
 type Option = string | { value: string; label: string; description?: string };
 
@@ -12,7 +12,7 @@ interface SelectConfig {
 const normalize = (o: Option) => (typeof o === "string" ? { value: o, label: o } : o);
 
 export const optionLabel = (config: SelectConfig, value: unknown): string =>
-  config.options.map(normalize).find((o) => o.value === value)?.label ?? String(value ?? "");
+  config.options.map(normalize).find((o) => o.value === value)?.label ?? plain(value);
 
 // HA picks a list for multiple values and short option lists, unless a mode is set.
 const modeOf = (c: SelectConfig): "list" | "dropdown" | "box" =>

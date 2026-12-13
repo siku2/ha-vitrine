@@ -1,5 +1,5 @@
 import { BEAUFORT_FORCES } from "~/design/wind";
-import { cardConfig, number, oneOf, optional, period, set, string } from "~/ha/schema";
+import { cardConfig, color, number, oneOf, optional, period, set, string } from "~/schema";
 
 const parse = cardConfig({
   title: optional(string()),
@@ -12,7 +12,7 @@ const parse = cardConfig({
   periods: optional(set(period())),
   // The Beaufort forces where the speed bands start. Below the first one is calm.
   bands: optional(set(oneOf(BEAUFORT_FORCES.slice(1)))),
-  color: optional(string()),
+  color: optional(color()),
 });
 
 export type WindConfig = ReturnType<typeof parse>;

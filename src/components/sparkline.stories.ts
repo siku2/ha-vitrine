@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { epochMs } from "~/design/epoch";
+import { themeColor } from "~/design/color";
 import type { Step } from "~/design/level";
 import type { Sample } from "~/ha/history";
 import { SPARK_FILLS, type SparkFill } from "./sparkline";
@@ -21,8 +22,8 @@ const THRESHOLDS: Record<string, Step[]> = {
     { value: 300, level: "bad" },
   ],
   colors: [
-    { value: 0, color: "#009688" },
-    { value: 200, color: "#ff5722" },
+    { value: 0, color: themeColor("teal") },
+    { value: 200, color: themeColor("deep-orange") },
   ],
 };
 

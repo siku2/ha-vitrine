@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { PERCENT, POWER } from "~/design/scale";
+import { PERCENT, POWER } from "~/design/units";
 import { fakeHass } from "~/testing/hass";
 import { formatEntity, formatQuantity } from "./format";
 

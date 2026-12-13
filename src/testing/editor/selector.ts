@@ -3,7 +3,7 @@ import type { HomeAssistant } from "~/ha/hass";
 import { booleanSelector, booleanStyles } from "./boolean";
 import { colorLabel, colorSelector } from "./color";
 import { deviceLabel, deviceSelector, entityLabel, entitySelector } from "./entity";
-import { type SelectorParams, fieldStyles } from "./field";
+import { type SelectorParams, fieldStyles, plain } from "./field";
 import { numberSelector, numberStyles } from "./number";
 import { optionLabel, selectSelector, selectStyles } from "./select";
 import { iconSelector, imageSelector, textSelector } from "./text";
@@ -89,11 +89,11 @@ export const valueLabel = (
 ): string => {
   if (value === undefined || value === null || !selector) return "";
   const [type, config] = Object.entries(selector)[0] ?? [];
-  if (type === "entity") return entityLabel(hass, String(value));
-  if (type === "device") return deviceLabel(hass, String(value));
+  if (type === "entity") return entityLabel(hass, plain(value));
+  if (type === "device") return deviceLabel(hass, plain(value));
   if (type === "select") return optionLabel(config as never, value);
   if (type === "ui_color") return colorLabel(value);
-  return typeof value === "object" ? "" : String(value);
+  return plain(value);
 };
 
 customElements.define("mock-ha-selector", MockHaSelector);

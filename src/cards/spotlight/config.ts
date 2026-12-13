@@ -4,6 +4,7 @@ import {
   type Infer,
   boolean,
   cardConfig,
+  color,
   expect,
   list,
   mapping,
@@ -11,13 +12,12 @@ import {
   oneOf,
   optional,
   period,
-  positive,
   string,
-} from "~/ha/schema";
+} from "~/schema";
 
 // A step without a level or color uses the graph's default color.
 const thresholds = list(
-  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(string()) }),
+  mapping({ value: number(), level: optional(oneOf(LEVELS)), color: optional(color()) }),
   {
     pending: "value",
   },
@@ -45,7 +45,7 @@ const parse = cardConfig({
   hide_graph: optional(boolean()),
   graph: optional(
     mapping({
-      hours_to_show: optional(positive()),
+      hours_to_show: optional(number({ min: 1 })),
       // Drawn as a dashed line at its current value.
       reference: optional(string()),
       fill: optional(oneOf(SPARK_FILLS)),

@@ -2,6 +2,7 @@ import { ENERGY_ROLES } from "~/design/energy";
 import {
   type Infer,
   cardConfig,
+  color,
   list,
   mapping,
   number,
@@ -9,7 +10,7 @@ import {
   optional,
   record,
   string,
-} from "~/ha/schema";
+} from "~/schema";
 import { LINE_STYLES } from "./layout";
 
 export const LABEL_KEYS = [
@@ -29,7 +30,7 @@ const producer = mapping({
   entity: string(),
   name: optional(string()),
   icon: optional(string()),
-  color: optional(string()),
+  color: optional(color()),
 });
 
 export type ProducerConfig = Infer<typeof producer>;
@@ -42,9 +43,9 @@ export const parseConfig = cardConfig({
   battery_soc: optional(string()),
   house: optional(string()),
   autarky: optional(string()),
-  max_consumers: optional(number()),
-  threshold: optional(number()),
-  colors: optional(record(ENERGY_ROLES, string())),
+  max_consumers: optional(number({ min: 0, integer: true })),
+  threshold: optional(number({ min: 0 })),
+  colors: optional(record(ENERGY_ROLES, color())),
   lines: optional(oneOf(LINE_STYLES)),
   labels: optional(record(LABEL_KEYS, string())),
 });
