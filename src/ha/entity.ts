@@ -16,7 +16,7 @@ export const readNumber = (hass: HomeAssistant, entity: string | undefined): num
   return Number.isFinite(v) ? v : null;
 };
 
-// The name HA's own cards show. A configured name wins.
+// The name HA's own cards show. A configured name comes first.
 export const entityName = (
   hass: HomeAssistant,
   entity: string | undefined,

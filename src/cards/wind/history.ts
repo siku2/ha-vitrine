@@ -21,7 +21,7 @@ export interface Reading {
   value: number | null;
 }
 
-// Each series starts with the value at `start`. With statistics, they hold one reading per bucket.
+// Each series starts with the value at `start`. With statistics, there is one reading per bucket.
 export interface WindHistory {
   start: Temporal.Instant;
   end: Temporal.Instant;
