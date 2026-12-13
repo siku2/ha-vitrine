@@ -90,8 +90,8 @@ describe("cardConfig", () => {
       visibility: [],
     };
     expect(parse(config)).toEqual({ type: "custom:card", entity: "e" });
-    expect(() => parse({ type: "custom:card", entity: "e", entiy: "x" })).toThrow(
-      "entiy is not a known option",
+    expect(() => parse({ type: "custom:card", entity: "e", size: "x" })).toThrow(
+      "size is not a known option",
     );
   });
 
