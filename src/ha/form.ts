@@ -42,10 +42,14 @@ const text = (keys: WeakMap<Field, EditorKey>, f: Field): string | undefined => 
   return key && localize(key);
 };
 
-// Fields without a label get HA's own translation for generic names like `entity`.
+// For `ha-form`. Fields without a label get HA's own translation for generic names like `entity`.
+export const formText = {
+  computeLabel: (f: Field) => text(LABELS, f),
+  computeHelper: (f: Field) => text(HELPERS, f),
+};
+
 export const configForm = (schema: Field[], parse: (config: unknown) => unknown): ConfigForm => ({
   schema,
   assertConfig: parse,
-  computeLabel: (f) => text(LABELS, f),
-  computeHelper: (f) => text(HELPERS, f),
+  ...formText,
 });

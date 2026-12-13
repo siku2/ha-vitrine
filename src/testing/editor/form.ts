@@ -129,3 +129,5 @@ export class MockHaForm extends LitElement {
 }
 
 customElements.define("mock-ha-form", MockHaForm);
+// For card editors that render `ha-form` themselves.
+customElements.define("ha-form", class extends MockHaForm {});
