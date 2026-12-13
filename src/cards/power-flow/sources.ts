@@ -106,17 +106,18 @@ const capacityOf = (hass: HomeAssistant, s: Soc): number | null => {
 };
 
 export const readSoc = (hass: HomeAssistant, soc: Soc[]): number | null => {
-  // Capacities only work as weights if every battery has one.
-  const capacities = soc.map((s) => capacityOf(hass, s));
-  const weighted = capacities.every((c) => c !== null);
+  const read = soc.flatMap((s) => {
+    const value = readNumber(hass, s.entity);
+    return value === null ? [] : [{ value, capacity: capacityOf(hass, s) }];
+  });
+  // Capacities only work as weights if every battery that has a level has one.
+  const weighted = read.every((r) => r.capacity !== null);
   let sum = 0;
   let weight = 0;
-  soc.forEach((s, i) => {
-    const value = readNumber(hass, s.entity);
-    if (value === null) return;
-    const w = weighted ? capacities[i]! : 1;
-    sum += value * w;
+  for (const r of read) {
+    const w = weighted ? r.capacity! : 1;
+    sum += r.value * w;
     weight += w;
-  });
+  }
   return weight > 0 ? sum / weight : null;
 };

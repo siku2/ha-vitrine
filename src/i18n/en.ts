@@ -79,7 +79,7 @@ export const en = {
   "editor.reference": "Reference line",
   "editor.reference_helper": "A dashed line at this sensor's current value.",
   "editor.fill": "Fill",
-  "editor.fill_helper": "Coloring of the area under the line. Default: glow.",
+  "editor.fill_helper": "Coloring of the area under the line, or no graph. Default: glow.",
   "editor.fill_bands": "Bands, by height",
   "editor.fill_glow": "Glow, fading downwards with threshold lines",
   "editor.fill_vertical": "Vertical, by the value at each point in time",
