@@ -150,7 +150,6 @@ export class SpotlightCard extends LitElement {
         <ha-state-icon
           class="icon"
           style="color: ${this.color(hass, spot)}"
-          .hass=${hass}
           .stateObj=${hass.states[spot.entity]}
           .icon=${spot.icon}
         ></ha-state-icon>
@@ -207,7 +206,6 @@ export class SpotlightCard extends LitElement {
               >
                 <ha-state-icon
                   style="color: ${this.color(hass, r)}"
-                  .hass=${hass}
                   .stateObj=${hass.states[r.entity]}
                   .icon=${r.icon}
                 ></ha-state-icon>

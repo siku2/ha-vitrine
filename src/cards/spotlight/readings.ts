@@ -118,9 +118,13 @@ export const resolve = (hass: HomeAssistant, c: SpotlightConfig): Resolved => {
         }
       : undefined;
 
-  const device = c.device ? hass.devices[c.device] : undefined;
-  const name =
-    c.name ?? device?.name_by_user ?? device?.name ?? entityName(hass, entity) ?? entity ?? "";
+  // HA names the device from one of its entities.
+  const owner = [entity, ...readings.map((r) => r.entity)].find(
+    (id) => c.device && id && hass.entities[id]?.device_id === c.device,
+  );
+  const ownerState = owner ? hass.states[owner] : undefined;
+  const deviceName = ownerState ? hass.formatEntityName(ownerState, { type: "device" }) : "";
+  const name = c.name ?? (deviceName || entityName(hass, entity) || entity || "");
   return { name, spotlight, readings, graph };
 };
 

@@ -1,13 +1,17 @@
+import type { UnitClass } from "~/design/units";
 import type { HomeAssistant } from "./hass";
 
-const POWER_FACTORS: Record<string, number> = { mW: 0.001, W: 1, kW: 1000, MW: 1_000_000 };
-
-// Power in W, or null if the entity is missing or has no numeric state.
-export const readPower = (hass: HomeAssistant, entity: string | undefined): number | null => {
-  const st = entity ? hass.states[entity] : undefined;
-  const v = st ? parseFloat(st.state) : NaN;
-  if (!st || !Number.isFinite(v)) return null;
-  return v * (POWER_FACTORS[st.attributes.unit_of_measurement ?? "W"] ?? 1);
+// The state in `unit`. Null without a number, or with a unit outside the class, so it shows as missing.
+export const readQuantity = <U extends string>(
+  hass: HomeAssistant,
+  entity: string | undefined,
+  quantity: UnitClass<U>,
+  unit: U,
+): number | null => {
+  const v = readNumber(hass, entity);
+  const from = entity ? hass.states[entity]?.attributes.unit_of_measurement : undefined;
+  if (v === null || !quantity.has(from)) return null;
+  return quantity.converter(from).to(v, unit);
 };
 
 export const readNumber = (hass: HomeAssistant, entity: string | undefined): number | null => {

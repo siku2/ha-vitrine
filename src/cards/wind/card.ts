@@ -4,9 +4,9 @@ import { Loader } from "~/components/loader";
 import "~/components/period-picker";
 import type { PeriodChangeEvent } from "~/components/period-picker";
 import { missingValue, quantity, quantityText } from "~/components/quantity";
-import { userColor } from "~/design/color";
+
 import { type Period, periodDuration, sortPeriods } from "~/design/period";
-import { PERCENT } from "~/design/scale";
+import { PERCENT } from "~/design/units";
 import { tokens } from "~/design/tokens";
 import { COMPASS_POINTS, beaufort, compassPoint, toMetersPerSecond } from "~/design/wind";
 import { moreInfo } from "~/ha/actions";
@@ -98,10 +98,10 @@ export class WindCard extends LitElement {
     this.requestUpdate();
   }
 
-  private select(ev: PeriodChangeEvent) {
+  private select = (ev: PeriodChangeEvent) => {
     this.period = ev.period;
     this.sync();
-  }
+  };
 
   // Goes through every reading, so only when the data or the bands change.
   private derive(history: WindHistory, minimums: number[]): Derived {
@@ -143,7 +143,7 @@ export class WindCard extends LitElement {
     const history = this.history.value;
     const derived = history && this.derive(history, minimums);
     const data = derived?.rose ?? null;
-    const color = c.color ? `--vitrine-wind-color: ${userColor(c.color)}` : "";
+    const color = c.color ? `--vitrine-wind-color: ${c.color}` : "";
     return html`<ha-card style=${color}>
       ${this.renderHeader(hass, c, unit)}
       <div class="content">

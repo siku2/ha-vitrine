@@ -1,5 +1,5 @@
 import { html } from "lit";
-import type { HassEntity, HomeAssistant } from "~/ha/hass";
+import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import { type SelectorParams, dropdown } from "./field";
 
 interface EntityFilter {
@@ -18,7 +18,7 @@ interface DeviceConfig {
 const list = <T>(v: T | T[] | undefined): T[] =>
   v === undefined ? [] : Array.isArray(v) ? v : [v];
 
-const matchesOne = (e: HassEntity, f: EntityFilter): boolean => {
+const matchesOne = (e: HassEntityState, f: EntityFilter): boolean => {
   const domains = list(f.domain);
   const classes = list(f.device_class);
   return (
@@ -28,7 +28,7 @@ const matchesOne = (e: HassEntity, f: EntityFilter): boolean => {
 };
 
 // Like HA, an entity matches if it passes any of the filters.
-const matches = (e: HassEntity, filters: EntityFilter[]): boolean =>
+const matches = (e: HassEntityState, filters: EntityFilter[]): boolean =>
   filters.length === 0 || filters.some((f) => matchesOne(e, f));
 
 const entityName = (hass: HomeAssistant, id: string): string => {
@@ -42,7 +42,7 @@ export const entitySelector = (p: SelectorParams<EntityConfig | null>) => {
     ...(p.config?.domain || p.config?.device_class ? [p.config] : []),
   ];
   const items = Object.values(p.hass.states)
-    .filter((e): e is HassEntity => !!e && matches(e, filters))
+    .filter((e): e is HassEntityState => !!e && matches(e, filters))
     .map((e) => ({ value: e.entity_id, label: entityName(p.hass, e.entity_id) }))
     .sort((a, b) => a.label.localeCompare(b.label));
   const stateObj = typeof p.value === "string" ? p.hass.states[p.value] : undefined;
