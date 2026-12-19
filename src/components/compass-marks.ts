@@ -1,5 +1,5 @@
 import { type TemplateResult, css, html, svg } from "lit";
-import { RING, placeAt, point } from "./compass";
+import { RING, gap, placeAt, point } from "./compass";
 
 // Half the width of an arc marker, in degrees.
 const ARC = 9;
@@ -19,11 +19,6 @@ export interface TrackPoint {
   shown: boolean;
 }
 
-const gap = (a: number, b: number) => {
-  const d = Math.abs(a - b) % 360;
-  return Math.min(d, 360 - d);
-};
-
 // A line along the ring through `points`, in order. `cls` sets its look.
 export const track = (points: readonly TrackPoint[], cls: string) => {
   const runs: string[][] = [];
@@ -41,18 +36,28 @@ export const track = (points: readonly TrackPoint[], cls: string) => {
     .map((r) => svg`<path class=${`track ${cls}`} d=${`M${r.join(" L")}`}></path>`);
 };
 
+// A badge this close, in degrees, would cover an arc marker.
+const CLEAR = ARC + 7;
+
+// Moved out this far, a badge sits just outside the ring.
+const LIFTED = RING + 10;
+
 // An icon on the ring at `bearing`, over the SVG. It hides the cardinal letter it covers.
+// Near one of the `marks`, it moves outside the ring so the mark stays visible.
+// The move waits a moment, so a gust past the badge doesn't make it jump.
 export const badge = (
   bearing: number,
   icon: TemplateResult,
-  opts: { tone?: string; opacity?: number; small?: boolean } = {},
-) =>
-  html`<div
-    class="badge ${opts.tone ?? ""} ${opts.small ? "small" : ""}"
-    style="${placeAt(bearing, RING)}${opts.opacity === undefined ? "" : `; opacity: ${opts.opacity.toFixed(2)}`}"
+  opts: { tone?: string; opacity?: number; small?: boolean; marks?: readonly number[] } = {},
+) => {
+  const lifted = opts.marks?.some((m) => gap(m, bearing) < CLEAR);
+  return html`<div
+    class="badge ${opts.tone ?? ""} ${opts.small ? "small" : ""} ${lifted ? "lifted" : ""}"
+    style="${placeAt(bearing, lifted ? LIFTED : RING)}${opts.opacity === undefined ? "" : `; opacity: ${opts.opacity.toFixed(2)}`}"
   >
     ${icon}
   </div>`;
+};
 
 export const compassMarkStyles = css`
   .marker {
@@ -81,6 +86,12 @@ export const compassMarkStyles = css`
     background: var(--vitrine-card-background);
     color: var(--vitrine-badge-color, var(--vitrine-text));
     --mdc-icon-size: 7cqw;
+    transition-property: left, top;
+    transition-duration: 0.4s;
+    transition-delay: 15s;
+  }
+  .badge.lifted {
+    transition-delay: 5s;
   }
   .badge.small {
     --mdc-icon-size: 5.5cqw;

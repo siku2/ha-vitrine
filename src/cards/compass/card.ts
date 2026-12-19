@@ -168,6 +168,7 @@ export class CompassCard extends LitElement {
 
   private renderCompass(hass: HomeAssistant, c: CompassConfig, target: CompassLayer) {
     const onImage = !!c.image;
+    const marks = this.layers.flatMap((l) => l.marks?.(hass) ?? []);
     return html`<button
       class="compass-button interactive"
       aria-label=${this.layers.map((l) => l.summary(hass)).join(". ")}
@@ -185,7 +186,7 @@ export class CompassCard extends LitElement {
           (["n", "e", "s", "w"] as const).map((d) => t(`compass.${d}`)),
           this.layers.flatMap((l) => l.covers?.(hass) ?? []),
         )}
-        ${this.layers.map((l) => l.overlay?.(hass) ?? nothing)}
+        ${this.layers.map((l) => l.overlay?.(hass, marks) ?? nothing)}
       </div>
     </button>`;
   }

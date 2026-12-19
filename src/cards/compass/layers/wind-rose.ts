@@ -75,6 +75,9 @@ export const rose = (opts: {
 };
 
 export const roseStyles = css`
+  .petals {
+    opacity: var(--vitrine-wind-opacity, 0.75);
+  }
   .calm {
     fill: none;
     stroke: var(--vitrine-text-secondary);

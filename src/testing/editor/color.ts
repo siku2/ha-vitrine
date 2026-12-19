@@ -41,11 +41,21 @@ export const colorLabel = (value: unknown): string => {
 // Theme colors map to `--<name>-color`. Other values are CSS colors.
 const cssColor = (c: string): string => (COLORS.includes(c) ? `var(--${c}-color)` : c);
 
-export const colorSelector = (p: SelectorParams<unknown>) => {
-  const current = typeof p.value === "string" ? p.value : "";
+// Like HA, an unset value shows the default color, which is marked in the list. Picking it unsets the value.
+export const colorSelector = (p: SelectorParams<{ default_color?: string }>) => {
+  const fallback = p.config.default_color;
+  const current = typeof p.value === "string" && p.value ? p.value : fallback;
   const prefix = current
     ? html`<span class="swatch" style="background: ${cssColor(current)}"></span>`
     : html`<ha-icon icon="mdi:palette-outline"></ha-icon>`;
-  const choices = COLORS.map((c) => ({ value: c, label: colorLabel(c) }));
-  return dropdown(p, choices, { prefix, empty: "Default" });
+  const choices = COLORS.map((c) => ({
+    value: c,
+    label: c === fallback ? `${colorLabel(c)} (Default)` : colorLabel(c),
+  }));
+  return dropdown(
+    { ...p, value: current, required: p.required || !!fallback },
+    choices,
+    { prefix },
+    (value) => p.change(value === fallback ? undefined : value),
+  );
 };

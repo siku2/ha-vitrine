@@ -60,10 +60,11 @@ export const dropdown = (
   p: SelectorParams<unknown>,
   choices: Choice[],
   { prefix, empty = "" }: { prefix?: unknown; empty?: string } = {},
+  pick: (value: unknown) => void = (value) => p.change(value),
 ) => {
   const current = typeof p.value === "string" ? p.value : "";
   const known = choices.some((c) => c.value === current);
-  const change = (e: Event) => p.change(cleared(p, (e.target as HTMLSelectElement).value));
+  const change = (e: Event) => pick(cleared(p, (e.target as HTMLSelectElement).value));
   return filled(
     p,
     html`<select @change=${change}>

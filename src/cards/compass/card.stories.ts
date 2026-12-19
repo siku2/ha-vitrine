@@ -5,6 +5,7 @@ import "~/index";
 import { cardEditor } from "~/testing/editor/editor";
 import {
   WEATHER,
+  IDS,
   WIND,
   type Weather,
   type Wind,
@@ -21,9 +22,11 @@ const args = {
   wind: "breezy" as Wind | "none",
   image: true,
   direction: false,
+  windToSun: "never" as "never" | "now" | "gusting",
   periods: "1h,24h",
   color: "",
   greyscale: 50,
+  petalOpacity: 75,
   header: "first" as "first" | "wind" | "sun" | "direction" | "none",
   footer: "default" as keyof typeof FOOTERS,
 };
@@ -41,6 +44,30 @@ const FOOTERS = {
 
 type Story = StoryObj<typeof args>;
 
+const windAtSun = (hass: HomeAssistant): HomeAssistant => {
+  const wind = hass.states[IDS.direction];
+  const azimuth = hass.states["sun.sun"]?.attributes.azimuth;
+  if (!wind || typeof azimuth !== "number") return hass;
+  return {
+    ...hass,
+    states: { ...hass.states, [IDS.direction]: { ...wind, state: azimuth.toFixed(1) } },
+  };
+};
+
+// Away and at the sun in turns: long enough to lift and return, then gusts too short to move it.
+const SWINGS = [8000, 8000, 20000, 2000, 2000, 2000, 2000, 2000];
+
+// Stops once the card is gone, like after a change in the controls.
+const gust = (card: Card, hass: HomeAssistant) => {
+  let step = 0;
+  const next = () => {
+    if (step > 0 && !card.isConnected) return;
+    card.hass = step % 2 === 0 ? hass : windAtSun(hass);
+    setTimeout(next, SWINGS[step++ % SWINGS.length]);
+  };
+  next();
+};
+
 export default {
   title: "Cards/Compass",
   args,
@@ -53,17 +80,27 @@ export default {
     wind: { control: "inline-radio", options: ["none", ...WIND] },
     image: { description: "Show the house below the compass" },
     direction: { description: "Add a direction layer with an invented camera" },
+    windToSun: {
+      control: "inline-radio",
+      options: ["never", "now", "gusting"],
+      description:
+        "Turn the wind toward the sun now, or swing it there and back, slowly and then in short gusts",
+    },
     periods: { control: "inline-radio", options: ["1h,24h", "24h", "1h,24h,7d", "3h,12h,3d"] },
     color: {
       control: "inline-radio",
       options: ["", "white", "black", "amber", "deep-orange", "cyan"],
-      description: "Petal color. Empty uses blue.",
+      description: "Petal color. Empty uses the primary color.",
     },
     header: { control: "inline-radio", options: ["first", "wind", "sun", "direction", "none"] },
     footer: { control: "inline-radio", options: Object.keys(FOOTERS) },
     greyscale: {
       control: { type: "range", min: 0, max: 100, step: 5 },
       description: "How much of the photo's color is removed, in percent",
+    },
+    petalOpacity: {
+      control: { type: "range", min: 0, max: 100, step: 5 },
+      description: "Opacity of the wind rose petals, in percent",
     },
   },
   render: (args, { globals }) => {
@@ -81,12 +118,15 @@ export default {
       }),
     );
     card.style.setProperty("--vitrine-compass-image-filter", `grayscale(${args.greyscale}%)`);
-    card.hass = compassHass({
+    card.style.setProperty("--vitrine-wind-opacity", `${args.petalOpacity}%`);
+    const hass = compassHass({
       language: String(globals.language ?? "en"),
       wind: args.wind === "none" ? "calm" : args.wind,
       at: todayAt(args.hour),
       ...(args.weather === "none" ? {} : { weather: args.weather }),
     });
+    card.hass = args.windToSun === "now" ? windAtSun(hass) : hass;
+    if (args.windToSun === "gusting") gust(card, hass);
     return card;
   },
 } satisfies Meta<typeof args>;
@@ -96,8 +136,6 @@ export const WindAndSun: Story = {};
 export const Cloudy: Story = { args: { weather: "cloudy" } };
 
 export const SunOnly: Story = { args: { wind: "none", hour: 10 } };
-
-export const Night: Story = { args: { hour: 23 } };
 
 export const PickedFooter: Story = { args: { header: "sun", footer: "picked" } };
 

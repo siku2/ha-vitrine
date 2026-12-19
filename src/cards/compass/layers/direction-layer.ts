@@ -126,14 +126,14 @@ export class DirectionLayer implements CompassLayer<DirectionConfig> {
     );
   }
 
-  overlay(hass: HomeAssistant) {
+  overlay(hass: HomeAssistant, marks: readonly number[]) {
     const b = this.bearing(hass);
     if (b === null) return undefined;
     // Without an icon, an arrow points the way.
     const icon = this.config.icon
       ? html`<ha-icon icon=${this.config.icon}></ha-icon>`
       : html`<ha-icon icon="mdi:navigation" style="transform: rotate(${b}deg)"></ha-icon>`;
-    return badge(b, icon, { tone: "direction" });
+    return badge(b, icon, { tone: "direction", marks });
   }
 
   covers(hass: HomeAssistant) {
@@ -170,7 +170,7 @@ const form = (): Field[] => [
   ),
   field("name", { text: {} }, "editor.name"),
   field("icon", { icon: {} }, "editor.icon"),
-  field("color", { ui_color: {} }, "editor.color"),
+  field("color", { ui_color: { default_color: "primary" } }, "editor.color"),
   field(
     "track",
     {
