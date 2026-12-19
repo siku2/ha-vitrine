@@ -8,8 +8,8 @@ export const AWAY = 22;
 export const LIFT_AFTER = 5_000;
 export const RETURN_AFTER = 15_000;
 
-// Whether a badge sits outside the ring, so the marks it would cover stay visible.
-// A change waits a moment, so a gust past the badge doesn't make it jump.
+// Whether a badge moves outside the ring to uncover the marks under it.
+// A change waits a moment. A gust past the badge doesn't make it jump.
 export class BadgeLift {
   private lifted?: boolean;
   // When the pending change started.

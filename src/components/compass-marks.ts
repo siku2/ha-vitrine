@@ -37,7 +37,7 @@ export const track = (points: readonly TrackPoint[], cls: string) => {
 };
 
 // An icon on the ring at `bearing`, over the SVG. It hides the cardinal letter it covers.
-// A lifted badge sits just outside the ring, so the marks it would cover stay visible.
+// A lifted badge is just outside the ring and leaves the marks on it uncovered.
 export const badge = (
   bearing: number,
   icon: TemplateResult,
