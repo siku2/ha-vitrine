@@ -137,14 +137,14 @@ export class SunLayer implements CompassLayer {
 
   // The sun while it is up, fading toward the horizon. With a weather entity, its icon stands for the sun.
   // At night, a moon marks where the sun is below the horizon.
-  overlay(hass: HomeAssistant, marks: readonly number[]) {
+  overlay(hass: HomeAssistant, lifted: (bearing: number) => boolean) {
     const now = this.now(hass);
     if (!now) return undefined;
     if (now.elevation < HORIZON)
       return badge(now.azimuth, html`<ha-icon icon="mdi:weather-night"></ha-icon>`, {
         tone: "night",
         small: true,
-        marks,
+        lifted: lifted(now.azimuth),
       });
     const weather = this.config.weather ? hass.states[this.config.weather] : undefined;
     const strength = 0.55 + 0.45 * Math.min(1, Math.max(0, now.elevation) / BRIGHT);
@@ -156,7 +156,7 @@ export class SunLayer implements CompassLayer {
       {
         tone: weather && !SUNNY.has(weather.state) ? "sun clouded" : "sun",
         opacity: strength,
-        marks,
+        lifted: lifted(now.azimuth),
       },
     );
   }

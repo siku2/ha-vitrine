@@ -59,7 +59,11 @@ export interface Choice {
 export const dropdown = (
   p: SelectorParams<unknown>,
   choices: Choice[],
-  { prefix, empty = "" }: { prefix?: unknown; empty?: string } = {},
+  {
+    prefix,
+    empty = "",
+    clearable = !p.required,
+  }: { prefix?: unknown; empty?: string; clearable?: boolean } = {},
   pick: (value: unknown) => void = (value) => p.change(value),
 ) => {
   const current = typeof p.value === "string" ? p.value : "";
@@ -68,7 +72,7 @@ export const dropdown = (
   return filled(
     p,
     html`<select @change=${change}>
-        ${p.required && current ? nothing : html`<option value="" ?selected=${!current}>${empty}</option>`}
+        ${clearable || !current ? html`<option value="" ?selected=${!current}>${empty}</option>` : nothing}
         ${current && !known ? html`<option value=${current} selected>${current}</option>` : nothing}
         ${choices.map((c) => html`<option value=${c.value} ?selected=${c.value === current}>${c.label}</option>`)}
       </select>

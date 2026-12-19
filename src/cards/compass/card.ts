@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { BadgeLift } from "~/components/badge-lift";
 import { SIZE, compass, compassLabels, compassStyles } from "~/components/compass";
 import { compassMarkStyles } from "~/components/compass-marks";
 import { missingValue, quantity } from "~/components/quantity";
@@ -166,9 +167,18 @@ export class CompassCard extends LitElement {
     </div>`;
   }
 
+  private lifts = new WeakMap<CompassLayer, BadgeLift>();
+
+  private lift(layer: CompassLayer): BadgeLift {
+    let lift = this.lifts.get(layer);
+    if (!lift) this.lifts.set(layer, (lift = new BadgeLift(this)));
+    return lift;
+  }
+
   private renderCompass(hass: HomeAssistant, c: CompassConfig, target: CompassLayer) {
     const onImage = !!c.image;
     const marks = this.layers.flatMap((l) => l.marks?.(hass) ?? []);
+    const lifted = (l: CompassLayer) => (bearing: number) => this.lift(l).update(bearing, marks);
     return html`<button
       class="compass-button interactive"
       aria-label=${this.layers.map((l) => l.summary(hass)).join(". ")}
@@ -186,7 +196,7 @@ export class CompassCard extends LitElement {
           (["n", "e", "s", "w"] as const).map((d) => t(`compass.${d}`)),
           this.layers.flatMap((l) => l.covers?.(hass) ?? []),
         )}
-        ${this.layers.map((l) => l.overlay?.(hass, marks) ?? nothing)}
+        ${this.layers.map((l) => l.overlay?.(hass, lifted(l)) ?? nothing)}
       </div>
     </button>`;
   }

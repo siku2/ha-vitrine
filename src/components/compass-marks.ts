@@ -36,28 +36,19 @@ export const track = (points: readonly TrackPoint[], cls: string) => {
     .map((r) => svg`<path class=${`track ${cls}`} d=${`M${r.join(" L")}`}></path>`);
 };
 
-// A badge this close, in degrees, would cover an arc marker.
-const CLEAR = ARC + 7;
-
-// Moved out this far, a badge sits just outside the ring.
-const LIFTED = RING + 10;
-
 // An icon on the ring at `bearing`, over the SVG. It hides the cardinal letter it covers.
-// Near one of the `marks`, it moves outside the ring so the mark stays visible.
-// The move waits a moment, so a gust past the badge doesn't make it jump.
+// A lifted badge sits just outside the ring, so the marks it would cover stay visible.
 export const badge = (
   bearing: number,
   icon: TemplateResult,
-  opts: { tone?: string; opacity?: number; small?: boolean; marks?: readonly number[] } = {},
-) => {
-  const lifted = opts.marks?.some((m) => gap(m, bearing) < CLEAR);
-  return html`<div
-    class="badge ${opts.tone ?? ""} ${opts.small ? "small" : ""} ${lifted ? "lifted" : ""}"
-    style="${placeAt(bearing, lifted ? LIFTED : RING)}${opts.opacity === undefined ? "" : `; opacity: ${opts.opacity.toFixed(2)}`}"
+  opts: { tone?: string; opacity?: number; small?: boolean; lifted?: boolean } = {},
+) =>
+  html`<div
+    class="badge ${opts.tone ?? ""} ${opts.small ? "small" : ""} ${opts.lifted ? "lifted" : ""}"
+    style="${placeAt(bearing, RING)}; --bearing: ${bearing}deg${opts.opacity === undefined ? "" : `; opacity: ${opts.opacity.toFixed(2)}`}"
   >
     ${icon}
   </div>`;
-};
 
 export const compassMarkStyles = css`
   .marker {
@@ -86,12 +77,12 @@ export const compassMarkStyles = css`
     background: var(--vitrine-card-background);
     color: var(--vitrine-badge-color, var(--vitrine-text));
     --mdc-icon-size: 7cqw;
-    transition-property: left, top;
-    transition-duration: 0.4s;
-    transition-delay: 15s;
+    --lift: 0cqw;
+    translate: calc(sin(var(--bearing)) * var(--lift)) calc(cos(var(--bearing)) * var(--lift) * -1);
+    transition: translate 0.4s ease;
   }
   .badge.lifted {
-    transition-delay: 5s;
+    --lift: 4.5cqw;
   }
   .badge.small {
     --mdc-icon-size: 5.5cqw;

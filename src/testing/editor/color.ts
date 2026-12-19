@@ -53,9 +53,9 @@ export const colorSelector = (p: SelectorParams<{ default_color?: string }>) => 
     label: c === fallback ? `${colorLabel(c)} (Default)` : colorLabel(c),
   }));
   return dropdown(
-    { ...p, value: current, required: p.required || !!fallback },
+    { ...p, value: current },
     choices,
-    { prefix },
+    { prefix, clearable: !p.required && !fallback },
     (value) => p.change(value === fallback ? undefined : value),
   );
 };
