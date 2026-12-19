@@ -196,6 +196,11 @@ export class WindLayer implements CompassLayer {
     })}${direction === null ? nothing : arcMarker(direction, "wind-marker")}`;
   }
 
+  marks(hass: HomeAssistant) {
+    const direction = readNumber(hass, this.config.direction);
+    return direction === null ? [] : [direction];
+  }
+
   // The speed range of each band, in the sensor's unit, or why there is no rose.
   below(hass: HomeAssistant) {
     const data = this.derive(hass)?.rose;
@@ -294,6 +299,7 @@ const legendStyles = css`
     width: 10px;
     height: 10px;
     border-radius: 2px;
+    opacity: var(--vitrine-wind-opacity, 0.75);
   }
   .note {
     font-size: var(--ha-font-size-s);
@@ -336,7 +342,7 @@ const form = (): Field[] => [
     "editor.bands",
     "editor.bands_helper",
   ),
-  field("color", { ui_color: {} }, "editor.color"),
+  field("color", { ui_color: { default_color: "primary" } }, "editor.color"),
 ];
 
 export const WIND: LayerKind<"wind", typeof SHAPE, WindStat> = {
@@ -346,7 +352,7 @@ export const WIND: LayerKind<"wind", typeof SHAPE, WindStat> = {
   stats: STATS,
   styles: css`
     :host {
-      --vitrine-wind-color: var(--blue-color);
+      --vitrine-wind-color: var(--primary-color);
       --vitrine-wind-band-base: var(--vitrine-card-background);
     }
     .wind-marker {

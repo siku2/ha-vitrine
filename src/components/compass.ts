@@ -13,7 +13,7 @@ const TICKS = 16;
 const FADE = 11;
 const HIDDEN = 8;
 
-const gap = (a: number, b: number) => {
+export const gap = (a: number, b: number) => {
   const d = Math.abs(a - b) % 360;
   return Math.min(d, 360 - d);
 };

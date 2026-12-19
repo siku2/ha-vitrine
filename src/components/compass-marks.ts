@@ -1,5 +1,5 @@
 import { type TemplateResult, css, html, svg } from "lit";
-import { RING, placeAt, point } from "./compass";
+import { RING, gap, placeAt, point } from "./compass";
 
 // Half the width of an arc marker, in degrees.
 const ARC = 9;
@@ -19,11 +19,6 @@ export interface TrackPoint {
   shown: boolean;
 }
 
-const gap = (a: number, b: number) => {
-  const d = Math.abs(a - b) % 360;
-  return Math.min(d, 360 - d);
-};
-
 // A line along the ring through `points`, in order. `cls` sets its look.
 export const track = (points: readonly TrackPoint[], cls: string) => {
   const runs: string[][] = [];
@@ -42,14 +37,15 @@ export const track = (points: readonly TrackPoint[], cls: string) => {
 };
 
 // An icon on the ring at `bearing`, over the SVG. It hides the cardinal letter it covers.
+// A lifted badge is just outside the ring and leaves the marks on it uncovered.
 export const badge = (
   bearing: number,
   icon: TemplateResult,
-  opts: { tone?: string; opacity?: number; small?: boolean } = {},
+  opts: { tone?: string; opacity?: number; small?: boolean; lifted?: boolean } = {},
 ) =>
   html`<div
-    class="badge ${opts.tone ?? ""} ${opts.small ? "small" : ""}"
-    style="${placeAt(bearing, RING)}${opts.opacity === undefined ? "" : `; opacity: ${opts.opacity.toFixed(2)}`}"
+    class="badge ${opts.tone ?? ""} ${opts.small ? "small" : ""} ${opts.lifted ? "lifted" : ""}"
+    style="${placeAt(bearing, RING)}; --bearing: ${bearing}deg${opts.opacity === undefined ? "" : `; opacity: ${opts.opacity.toFixed(2)}`}"
   >
     ${icon}
   </div>`;
@@ -81,6 +77,12 @@ export const compassMarkStyles = css`
     background: var(--vitrine-card-background);
     color: var(--vitrine-badge-color, var(--vitrine-text));
     --mdc-icon-size: 7cqw;
+    --lift: 0cqw;
+    translate: calc(sin(var(--bearing)) * var(--lift)) calc(cos(var(--bearing)) * var(--lift) * -1);
+    transition: translate 0.4s ease;
+  }
+  .badge.lifted {
+    --lift: 4.5cqw;
   }
   .badge.small {
     --mdc-icon-size: 5.5cqw;
