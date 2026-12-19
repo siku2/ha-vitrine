@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2026.12.4] - 2026-12-19
+
+### Added
+
+- keep the wind marker visible next to the sun (#50)
+
 ## [2026.12.3] - 2026-12-13
 
 ### Added
