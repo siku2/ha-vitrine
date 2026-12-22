@@ -8,12 +8,14 @@ export interface EntityRegistryEntry {
   device_id?: string | null;
   entity_category?: string | null;
   hidden?: boolean;
+  translation_key?: string;
 }
 
 export interface DeviceRegistryEntry {
   id: string;
   name?: string | null;
   name_by_user?: string | null;
+  entry_type?: "service" | null;
 }
 
 // A part of a composed name, like the entity's device. From HA's `entity_name_config.ts`.
@@ -43,5 +45,9 @@ export interface HomeAssistant {
   formatEntityName(stateObj: HassEntityState, name?: string | EntityNameItem): string;
   formatEntityAttributeValue(stateObj: HassEntityState, attribute: string, value?: unknown): string;
   themes?: unknown;
+  user?: { is_admin: boolean };
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
+  callApiRaw(method: "GET", path: string): Promise<Response>;
+  // The full URL for a path, which differs in the apps.
+  hassUrl(path?: string): string;
 }

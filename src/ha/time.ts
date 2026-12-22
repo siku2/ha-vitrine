@@ -1,7 +1,7 @@
 import type { HomeAssistant } from "./hass";
 
 // The user profile picks the browser's or the server's time zone.
-const timeZone = (hass: HomeAssistant): string =>
+export const timeZone = (hass: HomeAssistant): string =>
   hass.locale.time_zone === "server" ? hass.config.time_zone : Temporal.Now.timeZoneId();
 
 // `language` leaves the clock to the HA language.
