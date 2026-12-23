@@ -2,6 +2,7 @@ import type { EnergyPrefs } from "~/ha/energy";
 import type { HassEntityState, HomeAssistant, ValuePart } from "~/ha/hass";
 import type { Sample } from "~/ha/history";
 import type { HaStringKey } from "~/ha/strings";
+import { uploadedUrl } from "./uploads";
 
 // The few HA frontend strings that the cards use.
 const HA_STRINGS: Record<string, Record<HaStringKey, string>> = {
@@ -100,6 +101,8 @@ export const fakeHass = ({
   };
   const answer = (msg: { type: string; [key: string]: unknown }): unknown => {
     switch (msg.type) {
+      case "media_source/resolve_media":
+        return { url: uploadedUrl(msg.media_content_id as string) };
       case "config_entries/get":
         return [];
       case "energy/get_prefs":

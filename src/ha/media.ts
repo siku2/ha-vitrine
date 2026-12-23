@@ -12,6 +12,17 @@ export interface MediaItem {
 export const browseMedia = (hass: HomeAssistant, id: string): Promise<MediaItem> =>
   callWS<MediaItem>(hass, { type: "media_source/browse_media", media_content_id: id });
 
+export const isMediaId = (id: string): boolean => id.startsWith("media-source://");
+
+// The URL of a media item.
+export const resolveMedia = async (hass: HomeAssistant, id: string): Promise<string> => {
+  const { url } = await callWS<{ url: string }>(hass, {
+    type: "media_source/resolve_media",
+    media_content_id: id,
+  });
+  return hass.hassUrl(url);
+};
+
 const SIGNED = Temporal.Duration.from({ hours: 1 });
 // Signs a path again this long before its signature runs out.
 const MARGIN = Temporal.Duration.from({ minutes: 10 });
