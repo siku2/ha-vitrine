@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
-  "ignorePatterns": ["dist", "result", "scratch"],
+  "ignorePatterns": ["dist", "result", "scratch", "src/testing/ha-player/player.js"],
   "options": {
     "typeAware": true
   },

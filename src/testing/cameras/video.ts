@@ -9,13 +9,13 @@ import {
 import type { Detection, Span } from "~/design/footage";
 import { SCENES, type Scene, draw, sizeOf } from "./scenes";
 
-const FPS = 15;
+export const FPS = 15;
 const SAMPLE_RATE = 48_000;
 const BEEP_S = 0.06;
 
 // A beep at every full second. Each camera has its own pitch, so you hear which one plays and
 // whether it's in sync.
-const beeps = (scene: Scene, { start, end }: Span): AudioBuffer => {
+export const beeps = (scene: Scene, { start, end }: Span): AudioBuffer => {
   const length = Math.floor(((end - start) / 1000) * SAMPLE_RATE);
   const buffer = new AudioBuffer({ length, sampleRate: SAMPLE_RATE });
   const samples = buffer.getChannelData(0);
