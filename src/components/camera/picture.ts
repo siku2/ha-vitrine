@@ -7,6 +7,7 @@ import type { Crop } from "~/design/crop";
 import { type Footage, recordingAt } from "~/design/footage";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
+import type { StreamFailedEvent } from "./live";
 import "./live";
 import { cameraRatio } from "./ratio";
 import type { FootageSource } from "./source";
@@ -25,6 +26,7 @@ export class VitrineCameraPicture extends LitElement {
     crop: { attribute: false },
     small: { type: Boolean },
     follows: { type: Boolean },
+    failed: { state: true },
   };
   declare hass?: HomeAssistant;
   // Undefined for a camera without recordings.
@@ -39,6 +41,8 @@ export class VitrineCameraPicture extends LitElement {
   declare small?: boolean;
   // Another camera runs the clock.
   declare follows?: boolean;
+  // The live stream shows an error.
+  declare failed?: boolean;
 
   private message(hass: HomeAssistant, entity: string, playback: Playback): string | undefined {
     if (playback.showsLive)
@@ -59,6 +63,7 @@ export class VitrineCameraPicture extends LitElement {
           .muted=${audio.muted}
           .volume=${audio.volume}
           .paused=${playback.held}
+          @stream-failed=${(e: StreamFailedEvent) => (this.failed = e.failed)}
         ></vitrine-camera-live>`
       : source?.recorded(
           entity,
@@ -75,7 +80,7 @@ export class VitrineCameraPicture extends LitElement {
           !!this.crop,
         );
     return html`<vitrine-crop
-        .crop=${this.crop}
+        .crop=${playback.showsLive && this.failed ? undefined : this.crop}
         .ratio=${cameraRatio(entity)}
         @ratio-change=${() => this.requestUpdate()}
         >${picture}</vitrine-crop
