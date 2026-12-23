@@ -24,10 +24,16 @@ class HaSvgIcon extends LitElement {
 }
 
 class HaIconButton extends LitElement {
-  static properties = { path: {}, label: {}, selected: { type: Boolean, reflect: true } };
+  static properties = {
+    path: {},
+    label: {},
+    disabled: { type: Boolean, reflect: true },
+    selected: { type: Boolean, reflect: true },
+  };
   static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
   declare path?: string;
   declare label?: string;
+  declare disabled: boolean;
   // Set while its menu is open.
   declare selected: boolean;
 
@@ -48,6 +54,10 @@ class HaIconButton extends LitElement {
       background: none;
       cursor: pointer;
     }
+    button[disabled] {
+      cursor: default;
+      opacity: 0.38;
+    }
     button:focus-visible {
       outline: var(--wa-focus-ring);
       outline-offset: -4px;
@@ -60,15 +70,19 @@ class HaIconButton extends LitElement {
       background: currentColor;
       opacity: 0;
     }
-    button:hover::after,
+    button:not([disabled]):hover::after,
     :host([selected]) button::after {
       opacity: 0.1;
     }
   `;
 
   protected render() {
-    return html`<button aria-label=${this.label ?? ""} title=${this.label ?? ""}>
-      <ha-svg-icon .path=${this.path}></ha-svg-icon>
+    return html`<button
+      aria-label=${this.label ?? ""}
+      title=${this.label ?? ""}
+      ?disabled=${this.disabled}
+    >
+      ${this.path ? html`<ha-svg-icon .path=${this.path}></ha-svg-icon>` : html`<slot></slot>`}
     </button>`;
   }
 }

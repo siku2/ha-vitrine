@@ -1,9 +1,9 @@
 import { BarometerCard } from "./cards/barometer/card";
 import { CameraCard } from "./cards/camera/card";
-import { patchMoreInfo } from "./cards/camera/more-info";
 import { CompassCard } from "./cards/compass/card";
 import { PowerFlowCard } from "./cards/power-flow/card";
 import { SpotlightCard } from "./cards/spotlight/card";
+import { patchMoreInfo } from "./ha/more-info";
 import { registerCard } from "./ha/register";
 
 registerCard("vitrine-barometer-card", BarometerCard);

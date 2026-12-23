@@ -1,27 +1,59 @@
 import { LitElement, css, html, nothing } from "lit";
 import { type EpochMs, epochMs, toInstant } from "~/design/epoch";
+import { KIND_ICONS, type Session, type Span } from "~/design/footage";
 import { tokens } from "~/design/tokens";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime, timeZone } from "~/ha/time";
 import { localize as t } from "~/i18n";
-import { KIND_ICONS, type Session, type Span } from "./footage";
 
 const MINUTE = 60_000;
 
 // Where the playhead is, from the left. Most of the rail shows the past.
 const PLAYHEAD = 2 / 3;
-export const MIN_SPAN = 2 * MINUTE;
-export const MAX_SPAN = 24 * 60 * MINUTE;
+const MIN_SPAN = 2 * MINUTE;
+const MAX_SPAN = 24 * 60 * MINUTE;
 const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720].map((m) => m * MINUTE);
 const TICK_GAP_PX = 72;
 const MARKER_GAP_PX = 26;
 // Pointers that move less than this tap a time instead of dragging.
 const TAP_PX = 5;
-const KEY_STEP = 10_000;
+// How close to a recording a release in a gap still counts as on it.
+const GRACE_PX = 32;
 
 const clampSpan = (span: number): number => Math.min(MAX_SPAN, Math.max(MIN_SPAN, span));
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+// Fires while the user drags the timeline.
+export class ScrubEvent extends Event {
+  constructor(readonly at: number) {
+    super("scrub");
+  }
+}
+
+// Fires when the user picks a time. Recordings within `grace` ms of it count as hit.
+export class SeekEvent extends Event {
+  constructor(
+    readonly at: number,
+    readonly grace = 0,
+  ) {
+    super("seek");
+  }
+}
+
+// Fires when the user zooms, with the time that the timeline should cover in ms.
+export class ZoomEvent extends Event {
+  constructor(readonly span: number) {
+    super("zoom");
+  }
+}
+
+// Fires for the arrow keys, to go a short time back or forward.
+export class SkipEvent extends Event {
+  constructor(readonly direction: -1 | 1) {
+    super("skip");
+  }
+}
 
 interface Gesture {
   at: number;
@@ -32,8 +64,8 @@ interface Gesture {
 }
 
 // A horizontal timeline under a fixed playhead. Dragging moves the footage under it.
-// Fires `scrub` while dragging, `seek` when a time is picked and `zoom` with a new span in ms.
-export class CameraRail extends LitElement {
+// Fires `scrub`, `seek`, `skip` and `zoom`.
+export class VitrineTimeline extends LitElement {
   static properties = {
     hass: { attribute: false },
     now: { attribute: false },
@@ -84,8 +116,12 @@ export class CameraRail extends LitElement {
     return this.at + (x / this.width - PLAYHEAD) * this.span;
   }
 
-  private emit(type: "scrub" | "seek" | "zoom", value: number): void {
-    this.dispatchEvent(new CustomEvent(type, { detail: value }));
+  private seek(at: number): void {
+    this.dispatchEvent(new SeekEvent(at, (GRACE_PX / (this.width || 1)) * this.span));
+  }
+
+  private zoom(span: number): void {
+    this.dispatchEvent(new ZoomEvent(clampSpan(span)));
   }
 
   private snapshot(moved: boolean): Gesture {
@@ -115,12 +151,12 @@ export class CameraRail extends LitElement {
     const [a, b] = xs;
     if (g.dist && a !== undefined && b !== undefined) {
       g.moved = true;
-      this.emit("zoom", clampSpan((g.span * g.dist) / Math.max(1, Math.abs(a - b))));
+      this.zoom((g.span * g.dist) / Math.max(1, Math.abs(a - b)));
       return;
     }
     const dx = mean(xs) - g.x;
     if (Math.abs(dx) > TAP_PX) g.moved = true;
-    if (g.moved) this.emit("scrub", g.at - (dx / this.width) * g.span);
+    if (g.moved) this.dispatchEvent(new ScrubEvent(g.at - (dx / this.width) * g.span));
   };
 
   private onUp = (e: PointerEvent): void => {
@@ -132,23 +168,23 @@ export class CameraRail extends LitElement {
     }
     this.gesture = undefined;
     const left = this.getBoundingClientRect().left;
-    this.emit("seek", g.moved ? this.at : this.timeAt(e.clientX - left));
+    this.seek(g.moved ? this.at : this.timeAt(e.clientX - left));
   };
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
     if (e.ctrlKey || Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      this.emit("zoom", clampSpan(this.span * Math.exp(e.deltaY * 0.002)));
+      this.zoom(this.span * Math.exp(e.deltaY * 0.002));
     } else {
-      this.emit("seek", this.at + (e.deltaX / this.width) * this.span);
+      this.seek(this.at + (e.deltaX / this.width) * this.span);
     }
   };
 
   private onKey = (e: KeyboardEvent): void => {
-    const step = { ArrowLeft: -KEY_STEP, ArrowRight: KEY_STEP }[e.key];
     const zoom = { "+": 0.5, "-": 2 }[e.key];
-    if (step) this.emit("seek", this.at + step);
-    else if (zoom) this.emit("zoom", clampSpan(this.span * zoom));
+    if (e.key === "ArrowLeft") this.dispatchEvent(new SkipEvent(-1));
+    else if (e.key === "ArrowRight") this.dispatchEvent(new SkipEvent(1));
+    else if (zoom) this.zoom(this.span * zoom);
     else return;
     e.preventDefault();
     e.stopPropagation();
@@ -189,7 +225,7 @@ export class CameraRail extends LitElement {
     return this.sessions
       .filter((s) => s.end >= from && s.start <= to)
       .flatMap((s) => {
-        const x = this.x(s.start);
+        const x = this.x((s.start + s.end) / 2);
         if (x - last < MARKER_GAP_PX) return [];
         last = x;
         const kind = s.kinds[0] ?? "motion";
@@ -198,7 +234,7 @@ export class CameraRail extends LitElement {
           class="marker ${active ? "active" : ""}"
           style="left: ${x}px"
           title=${s.kinds.map((k) => t(`detection.${k}`)).join(", ")}
-          @click=${() => this.emit("seek", s.start)}
+          @click=${() => this.seek(s.start)}
         >
           <ha-icon .icon=${KIND_ICONS[kind]}></ha-icon>
         </button>`;
@@ -224,17 +260,23 @@ export class CameraRail extends LitElement {
       });
     return html`<div
       class="rail"
-      role="slider"
-      tabindex="0"
-      aria-label=${t("timeline")}
-      aria-valuetext=${formatTime(this.hass, toInstant(this.at), { timeStyle: "medium" })}
       @pointerdown=${this.onDown}
       @pointermove=${this.onMove}
       @pointerup=${this.onUp}
       @pointercancel=${this.onUp}
       @wheel=${this.onWheel}
-      @keydown=${this.onKey}
     >
+      <div
+        class="slider"
+        role="slider"
+        tabindex="0"
+        aria-label=${t("timeline")}
+        aria-valuemin="0"
+        aria-valuemax=${Math.round(this.now / 1000)}
+        aria-valuenow=${Math.round(this.at / 1000)}
+        aria-valuetext=${formatTime(this.hass, toInstant(this.at), { timeStyle: "medium" })}
+        @keydown=${this.onKey}
+      ></div>
       <div class="markers">${this.markers(from, to)}</div>
       <div class="track">
         <div class="past" style="width: ${Math.max(0, nowX)}px"></div>
@@ -251,31 +293,47 @@ export class CameraRail extends LitElement {
       :host {
         display: block;
         user-select: none;
+        --markers: 28px;
+        --marker-icon: 20px;
+        --track: 10px;
+        --track-radius: calc(var(--track) / 2);
+      }
+      /* Larger targets for fingers. */
+      @media (max-width: 600px) {
+        :host {
+          --markers: 40px;
+          --marker-icon: 24px;
+          --track: 20px;
+        }
       }
       ha-icon {
         display: flex;
       }
       .rail {
         position: relative;
-        height: 64px;
+        height: calc(var(--markers) + var(--track) + 26px);
         overflow: hidden;
         touch-action: none;
         cursor: grab;
-        outline: none;
-        border-radius: 8px;
       }
-      .rail:focus-visible {
+      .slider {
+        position: absolute;
+        inset: 0;
+        outline: none;
+        border-radius: var(--ha-border-radius-md);
+      }
+      .slider:focus-visible {
         box-shadow: inset 0 0 0 2px var(--vitrine-focus);
       }
       .markers {
         position: absolute;
         inset: 0 0 auto;
-        height: 28px;
+        height: var(--markers);
       }
       .marker {
         position: absolute;
-        top: 2px;
-        transform: translateX(-50%);
+        top: 50%;
+        transform: translate(-50%, -50%);
         display: flex;
         padding: 2px;
         border: none;
@@ -283,7 +341,7 @@ export class CameraRail extends LitElement {
         background: none;
         color: var(--vitrine-text-secondary);
         cursor: pointer;
-        --mdc-icon-size: 20px;
+        --mdc-icon-size: var(--marker-icon);
       }
       .marker.active {
         color: var(--primary-color);
@@ -292,34 +350,34 @@ export class CameraRail extends LitElement {
         position: absolute;
         left: 0;
         right: 0;
-        top: 32px;
-        height: 10px;
+        top: calc(var(--markers) + 4px);
+        height: var(--track);
       }
       .track::before {
         content: "";
         position: absolute;
         inset: 0;
-        border-radius: 5px;
+        border-radius: var(--track-radius);
         background: color-mix(in srgb, var(--vitrine-text) 8%, transparent);
       }
       .past {
         position: absolute;
         inset: 0 auto 0 0;
-        border-radius: 5px;
+        border-radius: var(--track-radius);
         background: color-mix(in srgb, var(--vitrine-text) 25%, transparent);
       }
       .recording {
         position: absolute;
         top: 0;
         bottom: 0;
-        border-radius: 5px;
+        border-radius: calc(var(--track) / 2);
         background: var(--primary-color);
       }
       .ticks {
         position: absolute;
         left: 0;
         right: 0;
-        top: 46px;
+        top: calc(var(--markers) + var(--track) + 8px);
         font-size: var(--ha-font-size-xs);
         color: var(--vitrine-text-secondary);
       }
@@ -333,8 +391,8 @@ export class CameraRail extends LitElement {
       }
       .playhead {
         position: absolute;
-        top: 26px;
-        bottom: 16px;
+        top: calc(var(--markers) - 2px);
+        height: calc(var(--track) + 12px);
         width: 2px;
         margin-left: -1px;
         border-radius: 1px;
@@ -345,5 +403,11 @@ export class CameraRail extends LitElement {
   ];
 }
 
-if (!customElements.get("vitrine-camera-rail"))
-  customElements.define("vitrine-camera-rail", CameraRail);
+if (!customElements.get("vitrine-timeline"))
+  customElements.define("vitrine-timeline", VitrineTimeline);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "vitrine-timeline": VitrineTimeline;
+  }
+}

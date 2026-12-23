@@ -1,9 +1,18 @@
 import { mdiCar, mdiCat, mdiPackageVariantClosed, mdiWalk } from "@mdi/js";
 import { LitElement, css, html } from "lit";
 import { type EpochMs, epochMs } from "~/design/epoch";
-import type { HomeAssistant } from "~/ha/hass";
+import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import { fakeHass } from "~/testing/hass";
-import type { Detection, DetectionKind, Footage, FootageSource, Session, Span } from "./footage";
+import {
+  type Detection,
+  type DetectionKind,
+  type Footage,
+  type Session,
+  type Span,
+  mergeSpans,
+  sessions,
+} from "~/design/footage";
+import type { FootageSource } from "./source";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -119,17 +128,10 @@ const PRE_MS = 3_000;
 const POST_MS = 5_000;
 
 // Like events-only recording: footage around each detection and nothing in between.
-const eventRecordings = (detections: readonly Detection[]): Span[] => {
-  const out: Span[] = [];
-  for (const d of detections) {
-    const start = epochMs(d.start - PRE_MS);
-    const end = epochMs(d.end + POST_MS);
-    const last = out.at(-1);
-    if (last && start <= last.end) last.end = epochMs(Math.max(last.end, end));
-    else out.push({ start, end });
-  }
-  return out;
-};
+const eventRecordings = (detections: readonly Detection[]): Span[] =>
+  mergeSpans(
+    detections.map((d) => ({ start: epochMs(d.start - PRE_MS), end: epochMs(d.end + POST_MS) })),
+  );
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -256,11 +258,31 @@ class FakeCamera extends LitElement {
 if (!customElements.get("vitrine-fake-camera"))
   customElements.define("vitrine-fake-camera", FakeCamera);
 
+// A replacement for HA's player that shows the made-up scene as its live stream.
+class FakeStream extends LitElement {
+  static properties = { stateObj: { attribute: false } };
+  declare stateObj?: HassEntityState;
+
+  protected render() {
+    return html`<vitrine-fake-camera
+      .scene=${SCENES.find((s) => s.id === this.stateObj?.entity_id)}
+    ></vitrine-fake-camera>`;
+  }
+}
+
+if (!customElements.get("ha-camera-stream")) customElements.define("ha-camera-stream", FakeStream);
+
 export type Recording = "events" | "continuous";
+
+const picture = (width: number, height: number, ...args: [Scene, number, readonly Detection[]]) => {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  draw(canvas.getContext("2d")!, width, height, ...args);
+  return canvas.toDataURL("image/jpeg", 0.8);
+};
 
 export const fakeSource = (recording: Recording): FootageSource => {
   const now = Temporal.Now.instant().epochMilliseconds;
-  const footage = new Map<string, Footage>();
+  const footage = new Map<string, Footage & { detections: Detection[] }>();
   const thumbnails = new Map<string, string>();
   for (const scene of SCENES) {
     const detections = detectionsFor(scene, now);
@@ -268,48 +290,55 @@ export const fakeSource = (recording: Recording): FootageSource => {
       recording === "events"
         ? eventRecordings(detections)
         : [{ start: epochMs(now - HISTORY), end: epochMs(now + 365 * 24 * HOUR) }];
-    footage.set(scene.id, { recordings, detections });
+    footage.set(scene.id, { recordings, detections, sessions: sessions(detections) });
   }
   const sceneOf = (entity: string) => SCENES.find((s) => s.id === entity);
-  const screen = (entity: string, at: EpochMs | null) =>
-    html`<vitrine-fake-camera
-      .scene=${sceneOf(entity)}
-      .at=${at}
-      .detections=${footage.get(entity)?.detections ?? []}
-    ></vitrine-fake-camera>`;
   return {
     load: async (entity, range) => {
-      const all = footage.get(entity) ?? { recordings: [], detections: [] };
+      const all = footage.get(entity);
       const inside = (s: Span) => s.end >= range.start && s.start <= range.end;
       return {
-        recordings: all.recordings.filter(inside),
-        detections: all.detections.filter(inside),
+        recordings: all?.recordings.filter(inside) ?? [],
+        sessions: all?.sessions.filter(inside) ?? [],
       };
     },
-    preview: (entity) => screen(entity, null),
-    screen: (entity, playback) => screen(entity, playback.at),
+    recorded: (entity, frame) =>
+      html`<vitrine-fake-camera
+        .scene=${sceneOf(entity)}
+        .at=${frame.at}
+        .detections=${footage.get(entity)?.detections ?? []}
+      ></vitrine-fake-camera>`,
     thumbnail: (entity: string, session: Session) => {
-      const key = `${entity}@${session.start}`;
-      const cached = thumbnails.get(key);
-      if (cached) return cached;
       const scene = sceneOf(entity);
       if (!scene) return undefined;
-      const canvas = document.createElement("canvas");
-      canvas.width = 192;
-      canvas.height = 108;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return undefined;
+      const key = `${entity}@${session.start}`;
       const smart = session.detections.find((d) => ICONS[d.kind]) ?? session.detections[0]!;
-      draw(ctx, 192, 108, scene, (smart.start + smart.end) / 2, session.detections);
-      const url = canvas.toDataURL("image/jpeg", 0.8);
+      const url =
+        thumbnails.get(key) ??
+        picture(192, 108, scene, (smart.start + smart.end) / 2, session.detections);
       thumbnails.set(key, url);
       return url;
     },
+    release: () => undefined,
   };
 };
 
-export const cameraHass = (language: string): HomeAssistant =>
-  fakeHass({
+const PICTURE = "/api/camera_proxy/";
+
+export const cameraHass = (language: string): HomeAssistant => ({
+  ...fakeHass({
     language,
-    entities: SCENES.map((s) => ({ id: s.id, state: "recording", name: s.name })),
-  });
+    entities: SCENES.map((s) => ({
+      id: s.id,
+      state: "recording",
+      name: s.name,
+      attributes: { entity_picture: `${PICTURE}${s.id}?token=fake` },
+    })),
+  }),
+  // Draws the camera's still picture.
+  hassUrl: (path = "") => {
+    const url = new URL(path, "http://ha");
+    const scene = SCENES.find((s) => url.pathname === PICTURE + s.id);
+    return scene ? picture(640, 360, scene, Number(url.searchParams.get("time")), []) : path;
+  },
+});

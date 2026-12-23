@@ -1,5 +1,5 @@
 import { type EpochMs, epochMs } from "~/design/epoch";
-import type { DetectionKind } from "./footage";
+import type { DetectionKind } from "~/design/footage";
 
 export interface ProtectEvent {
   id: string;

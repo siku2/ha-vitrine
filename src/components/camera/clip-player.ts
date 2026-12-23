@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing } from "lit";
 import { type EpochMs, epochMs } from "~/design/epoch";
-import { type Playback, type Span, TIME_EVENT, WAITING_EVENT } from "./footage";
+import { type Span, sameSpan } from "~/design/footage";
+import { FrameTimeEvent, WaitingEvent } from "./playback";
+import type { Frame } from "./source";
 
 // The HTMLMediaElement HAVE_FUTURE_DATA ready state.
 const HAVE_FUTURE_DATA = 3;
@@ -8,7 +10,12 @@ const HAVE_FUTURE_DATA = 3;
 const PLAYING_DRIFT_S = 1;
 const PAUSED_DRIFT_S = 0.05;
 
-const same = (a?: Span, b?: Span): boolean => !!a && !!b && a.start === b.start && a.end === b.end;
+// Fires when the browser only lets the video play without sound.
+export class SoundBlockedEvent extends Event {
+  constructor() {
+    super("sound-blocked", { bubbles: true, composed: true });
+  }
+}
 
 interface Loaded {
   span: Span;
@@ -16,25 +23,27 @@ interface Loaded {
   start: number;
 }
 
-// Plays recorded video one stretch at a time, following the dialog's clock.
+// Plays recorded video one chunk at a time and follows the clock in `frame`.
 export class ClipPlayer extends LitElement {
   static properties = {
-    playback: { attribute: false },
+    frame: { attribute: false },
     chunk: { attribute: false },
     poster: { attribute: false },
-    url: { attribute: false },
+    load: { attribute: false },
     loaded: { state: true },
   };
 
-  declare playback?: Playback;
+  declare frame?: Frame;
   declare chunk?: Span;
   declare poster?: string;
-  declare url?: (span: Span) => Promise<string>;
+  // Downloads a chunk and returns its URL.
+  declare load?: (span: Span) => Promise<string>;
   declare loaded?: Loaded;
 
   private loading?: Span;
   private failed?: Span;
   private waiting = false;
+  private callback?: number;
 
   private get video(): HTMLVideoElement | null {
     return this.renderRoot.querySelector("video");
@@ -43,9 +52,7 @@ export class ClipPlayer extends LitElement {
   private wait(waiting: boolean): void {
     if (waiting === this.waiting) return;
     this.waiting = waiting;
-    this.dispatchEvent(
-      new CustomEvent(WAITING_EVENT, { detail: waiting, bubbles: true, composed: true }),
-    );
+    this.dispatchEvent(new WaitingEvent(waiting));
   }
 
   disconnectedCallback(): void {
@@ -53,17 +60,15 @@ export class ClipPlayer extends LitElement {
     this.wait(false);
   }
 
-  private async load(span: Span): Promise<void> {
-    const url = this.url;
-    if (!url) return;
+  private async open(span: Span): Promise<void> {
+    if (!this.load) return;
     this.loading = span;
     try {
-      const src = await url(span);
-      const video = this.video;
-      if (!same(this.loading, span) || !video) return;
-      video.src = src;
+      const src = await this.load(span);
+      if (sameSpan(this.loading, span) && this.video) this.video.src = src;
     } catch {
-      this.fail();
+      // The user may have moved on to another chunk.
+      if (sameSpan(this.loading, span)) this.fail();
     }
   }
 
@@ -90,54 +95,60 @@ export class ClipPlayer extends LitElement {
   private onFrame = (_now: number, meta: VideoFrameCallbackMetadata): void => {
     const video = this.video;
     if (!video || video.paused) return;
-    if (!video.seeking)
-      this.dispatchEvent(
-        new CustomEvent(TIME_EVENT, {
-          detail: this.wall(meta.mediaTime),
-          bubbles: true,
-          composed: true,
-        }),
-      );
-    video.requestVideoFrameCallback(this.onFrame);
+    if (!video.seeking) this.dispatchEvent(new FrameTimeEvent(this.wall(meta.mediaTime)));
+    this.callback = video.requestVideoFrameCallback(this.onFrame);
   };
 
   private onPlay = (): void => {
-    this.video?.requestVideoFrameCallback(this.onFrame);
+    const video = this.video;
+    if (!video) return;
+    if (this.callback !== undefined) video.cancelVideoFrameCallback(this.callback);
+    this.callback = video.requestVideoFrameCallback(this.onFrame);
   };
 
+  private async start(video: HTMLVideoElement): Promise<void> {
+    try {
+      await video.play();
+    } catch (err) {
+      // Pausing right after also ends up here.
+      if (err instanceof DOMException && err.name === "NotAllowedError" && !video.muted)
+        this.dispatchEvent(new SoundBlockedEvent());
+    }
+  }
+
   protected updated(): void {
-    const playback = this.playback;
+    const frame = this.frame;
     const video = this.video;
     const chunk = this.chunk;
-    if (!playback || playback.at === null || !video) return;
-    if (!chunk || same(chunk, this.failed)) {
+    if (!frame || !video) return;
+    if (!chunk || sameSpan(chunk, this.failed)) {
       video.pause();
       this.wait(false);
       return;
     }
     const loaded = this.loaded;
-    if (!loaded || !same(loaded.span, chunk)) {
+    if (!loaded || !sameSpan(loaded.span, chunk)) {
       video.pause();
-      if (playback.scrubbing) return this.wait(false);
-      if (!same(this.loading, chunk)) void this.load(chunk);
-      this.wait(playback.playing);
+      if (frame.scrubbing) return this.wait(false);
+      if (!sameSpan(this.loading, chunk)) void this.open(chunk);
+      this.wait(true);
       return;
     }
-    const playing = playback.playing && !playback.scrubbing;
-    const target = (playback.at - loaded.start) / 1000;
+    const playing = frame.playing && !frame.scrubbing;
+    const target = (frame.at - loaded.start) / 1000;
     const drift = Math.abs(video.currentTime - target);
     if (!video.seeking && drift > (playing ? PLAYING_DRIFT_S : PAUSED_DRIFT_S))
       video.currentTime = Math.max(0, target);
-    video.playbackRate = playback.speed;
-    video.muted = playback.muted;
-    video.volume = playback.volume;
-    if (playing && video.paused && !video.ended) void video.play().catch(() => undefined);
+    video.playbackRate = frame.speed;
+    video.muted = frame.muted;
+    video.volume = frame.volume;
+    if (playing && video.paused && !video.ended) void this.start(video);
     if (!playing && !video.paused) video.pause();
     this.wait(playing && !video.ended && (video.seeking || video.readyState < HAVE_FUTURE_DATA));
   }
 
   protected render() {
-    const ready = !!this.loaded && same(this.loaded.span, this.chunk);
+    const ready = sameSpan(this.loaded?.span, this.chunk);
     return html`<video
         muted
         playsinline

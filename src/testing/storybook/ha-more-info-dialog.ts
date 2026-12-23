@@ -10,9 +10,13 @@ import {
   mdiPlusBoxMultipleOutline,
 } from "@mdi/js";
 import { LitElement, type TemplateResult, css, html, nothing } from "lit";
+import type { HomeAssistant } from "~/ha/hass";
+import type { MoreInfoData, MoreInfoDetail } from "~/ha/more-info";
 import { styleMap } from "lit/directives/style-map.js";
 import "./ha-adaptive-dialog";
 import "./ha-dropdown";
+
+const AREA = "Outside";
 
 const PAGES: Record<string, string> = {
   settings: "Settings",
@@ -26,12 +30,12 @@ const item = (value: string, icon: string, label: string): TemplateResult =>
     <ha-svg-icon slot="icon" .path=${icon}></ha-svg-icon>${label}
   </ha-dropdown-item>`;
 
-// HA's dialog for a camera, with `content` in place of HA's player. The other pages are empty.
-export class HaMoreInfoDialog extends LitElement {
+// HA's dialog for an entity. It shows the cards' own views. HA's pages are empty.
+class HaMoreInfoDialog extends LitElement {
   static properties = {
-    name: { attribute: false },
-    breadcrumb: { attribute: false },
-    content: { attribute: false },
+    hass: { attribute: false },
+    entity: {},
+    data: { attribute: false },
     open: { state: true },
     page: { state: true },
     fill: { state: true },
@@ -40,9 +44,9 @@ export class HaMoreInfoDialog extends LitElement {
     above: { state: true },
     below: { state: true },
   };
-  declare name: string;
-  declare breadcrumb: string[];
-  declare content: () => TemplateResult;
+  declare hass: HomeAssistant;
+  declare entity: string;
+  declare data?: MoreInfoData;
   declare open: boolean;
   declare page: string;
   declare fill: boolean;
@@ -52,13 +56,11 @@ export class HaMoreInfoDialog extends LitElement {
   declare above: boolean;
   declare below: boolean;
 
+  private view?: HTMLElement;
   private resize = new ResizeObserver(() => this.onScroll());
 
   constructor() {
     super();
-    this.name = "";
-    this.breadcrumb = [];
-    this.content = () => html``;
     this.open = true;
     this.page = "info";
     this.fill = false;
@@ -181,6 +183,14 @@ export class HaMoreInfoDialog extends LitElement {
     }
   `;
 
+  private renderView() {
+    const tag = this.data?.vitrine.tag;
+    if (!tag) return html`<div class="page">Home Assistant shows its own content here.</div>`;
+    const { hass, data } = this;
+    this.view ??= document.createElement(tag);
+    return Object.assign(this.view, { hass, data, stateObj: hass.states[this.entity] });
+  }
+
   private renderActions() {
     return html`<ha-icon-button
         slot="headerActionItems"
@@ -202,11 +212,14 @@ export class HaMoreInfoDialog extends LitElement {
   protected render() {
     const info = this.page === "info";
     const ratio = info ? this.ratio : undefined;
-    const breadcrumb = info ? this.breadcrumb : [...this.breadcrumb, this.name];
+    const name = this.hass.states[this.entity]?.attributes.friendly_name ?? this.entity;
+    const breadcrumb = info ? [AREA] : [AREA, name];
+    // Like HA, the view is made again after another page.
+    if (!info) this.view = undefined;
     return html`<ha-adaptive-dialog
       .open=${this.open}
       .width=${this.fill ? "full" : ratio ? "large" : "medium"}
-      .accessibleLabel=${this.name}
+      .accessibleLabel=${name}
       style=${styleMap({
         "--controls-height": this.controls,
         "--ha-dialog-width-lg": ratio
@@ -226,14 +239,10 @@ export class HaMoreInfoDialog extends LitElement {
         @click=${() => (info ? (this.open = false) : (this.page = "info"))}
       ></ha-icon-button>
       <span slot="headerTitle" class="title" @click=${this.enlarge}>
-        ${
-          breadcrumb.length > 0
-            ? html`<button class="breadcrumb" @click=${(e: Event) => e.stopPropagation()}>
-                ${breadcrumb.join(" ▸ ")}
-              </button>`
-            : nothing
-        }
-        <p>${info ? this.name : PAGES[this.page]}</p>
+        <button class="breadcrumb" @click=${(e: Event) => e.stopPropagation()}>
+          ${breadcrumb.join(" ▸ ")}
+        </button>
+        <p>${info ? name : PAGES[this.page]}</p>
       </span>
       ${info ? this.renderActions() : nothing}
       <div class="wrapper">
@@ -241,7 +250,7 @@ export class HaMoreInfoDialog extends LitElement {
           <div class="inner">
             ${
               info
-                ? this.content()
+                ? this.renderView()
                 : html`<div class="page">Home Assistant shows its own page here.</div>`
             }
           </div>
@@ -254,3 +263,20 @@ export class HaMoreInfoDialog extends LitElement {
 }
 
 customElements.define("ha-more-info-dialog", HaMoreInfoDialog);
+
+// Opens it for every card, like HA. It goes next to the card for the story's theme.
+window.addEventListener("hass-more-info", (e) => {
+  const { entityId, data } = (e as CustomEvent<MoreInfoDetail>).detail;
+  const card = e
+    .composedPath()
+    .find(
+      (n): n is HTMLElement & { hass: HomeAssistant } => n instanceof HTMLElement && "hass" in n,
+    );
+  if (!card) return;
+  const dialog = Object.assign(document.createElement("ha-more-info-dialog"), {
+    hass: card.hass,
+    entity: entityId,
+    data,
+  });
+  document.querySelector(".theme")?.append(dialog);
+});

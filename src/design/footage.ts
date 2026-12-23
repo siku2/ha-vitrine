@@ -1,5 +1,4 @@
-import type { TemplateResult } from "lit";
-import type { EpochMs } from "~/design/epoch";
+import { type EpochMs, epochMs } from "./epoch";
 
 export const DETECTION_KINDS = [
   "person",
@@ -39,37 +38,10 @@ export interface Session extends Span {
   detections: Detection[];
 }
 
-// Both lists are sorted by start time.
+// What a camera recorded. Both lists are sorted by start time.
 export interface Footage {
   recordings: Span[];
-  detections: Detection[];
-}
-
-export interface Playback {
-  // Null while live.
-  at: EpochMs | null;
-  playing: boolean;
-  speed: number;
-  // The user drags the timeline. Only quick previews make sense.
-  scrubbing: boolean;
-  muted: boolean;
-  // From 0 to 1.
-  volume: number;
-}
-
-// Screens fire this with `true` while they wait for video. The clock pauses meanwhile.
-export const WAITING_EVENT = "screen-waiting";
-// Screens that play video fire this with the time of each frame. The clock uses it.
-export const TIME_EVENT = "screen-time";
-
-// Where a camera's footage comes from, like the UniFi Protect integration.
-export interface FootageSource {
-  load(entity: string, range: Span): Promise<Footage>;
-  // A still picture that updates now and then, for the dashboard.
-  preview(entity: string): TemplateResult;
-  screen(entity: string, playback: Playback): TemplateResult;
-  // Undefined until it's ready. Callers render often enough to pick it up later.
-  thumbnail(entity: string, session: Session): string | undefined;
+  sessions: Session[];
 }
 
 // Detections that start within this time after the last one ended join its session.
@@ -129,3 +101,17 @@ export const snap = (
   if (forward && (!best || now - to < distance(best))) return null;
   return best?.start ?? null;
 };
+
+// Joins spans that touch or overlap.
+export const mergeSpans = (spans: readonly Span[]): Span[] => {
+  const out: Span[] = [];
+  for (const s of [...spans].sort((a, b) => a.start - b.start)) {
+    const last = out.at(-1);
+    if (last && s.start <= last.end) last.end = epochMs(Math.max(last.end, s.end));
+    else out.push({ start: s.start, end: s.end });
+  }
+  return out;
+};
+
+export const sameSpan = (a: Span | undefined, b: Span | undefined): boolean =>
+  !!a && !!b && a.start === b.start && a.end === b.end;

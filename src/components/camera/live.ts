@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { HomeAssistant } from "~/ha/hass";
-import { WAITING_EVENT } from "./footage";
+import { WaitingEvent } from "./playback";
 
 // How often the dashboard picture updates, like HA's own camera cards.
 const STILL_MS = 10_000;
@@ -25,9 +25,10 @@ const loadStream = (): Promise<unknown> => {
   return stream;
 };
 
-const pictureUrl = (hass: HomeAssistant, entity: string): string | undefined => {
+// `taken` makes the browser load the picture again.
+const pictureUrl = (hass: HomeAssistant, entity: string, taken: number): string | undefined => {
   const picture = hass.states[entity]?.attributes.entity_picture;
-  return typeof picture === "string" ? hass.hassUrl(picture) : undefined;
+  return typeof picture === "string" ? hass.hassUrl(`${picture}&time=${taken}`) : undefined;
 };
 
 const styles = css`
@@ -76,14 +77,14 @@ export class CameraStill extends LitElement {
   }
 
   protected render() {
-    const url = this.hass && this.entity ? pictureUrl(this.hass, this.entity) : undefined;
-    return url ? html`<img src="${url}&time=${this.taken}" alt="" />` : nothing;
+    const url =
+      this.hass && this.entity ? pictureUrl(this.hass, this.entity, this.taken) : undefined;
+    return url ? html`<img src=${url} alt="" />` : nothing;
   }
 
   static styles = styles;
 }
 
-// The live stream through HA's own player, with a still until it loads.
 // HA's players only take `muted`. The volume is set on their video directly.
 const videoIn = (root: ParentNode | null | undefined): HTMLVideoElement | undefined => {
   if (!root) return undefined;
@@ -95,6 +96,7 @@ const videoIn = (root: ParentNode | null | undefined): HTMLVideoElement | undefi
   return undefined;
 };
 
+// The live stream through HA's own player, with a still until that is ready.
 export class CameraLive extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -135,13 +137,7 @@ export class CameraLive extends LitElement {
   }
 
   private onStatus = (e: CustomEvent<{ connecting: boolean }>): void => {
-    this.dispatchEvent(
-      new CustomEvent(WAITING_EVENT, {
-        detail: e.detail.connecting,
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    this.dispatchEvent(new WaitingEvent(e.detail.connecting));
   };
 
   private applyVolume = (): void => {
