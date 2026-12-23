@@ -229,6 +229,8 @@ export const de: Strings = {
   volume: "Lautstärke",
   no_recording: "Keine Aufnahme zu dieser Zeit",
   no_events: "Keine Ereignisse",
+  "clip.failed": "Diese Aufnahme konnte nicht geladen werden.",
+  "camera.offline": "Die Kamera ist offline.",
   "footage.failed": "Die Aufnahmen konnten nicht geladen werden.",
   "detection.person": "Person",
   "detection.vehicle": "Fahrzeug",

@@ -1,5 +1,6 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, type PropertyValues, css, html, nothing } from "lit";
 import type { HomeAssistant } from "~/ha/hass";
+import { playVideo } from "./audio";
 import { WaitingEvent } from "./playback";
 
 // How often the dashboard picture updates, like HA's own camera cards.
@@ -85,6 +86,17 @@ export class CameraStill extends LitElement {
   static styles = styles;
 }
 
+// The HTMLMediaElement HAVE_CURRENT_DATA ready state.
+const HAVE_CURRENT_DATA = 2;
+// Playback goes on this close to the end of the stream after a pause.
+const EDGE_S = 3;
+
+interface StreamStatus {
+  connecting: boolean;
+  disconnected?: boolean;
+  unavailable?: boolean;
+}
+
 // HA's players only take `muted`. The volume is set on their video directly.
 const videoIn = (root: ParentNode | null | undefined): HTMLVideoElement | undefined => {
   if (!root) return undefined;
@@ -103,6 +115,7 @@ export class CameraLive extends LitElement {
     entity: { attribute: false },
     muted: { attribute: false },
     volume: { attribute: false },
+    paused: { attribute: false },
     ready: { state: true },
   };
 
@@ -110,6 +123,8 @@ export class CameraLive extends LitElement {
   declare entity?: string;
   declare muted: boolean;
   declare volume: number;
+  // Holds the current picture.
+  declare paused: boolean;
   declare ready: boolean;
   private timer?: ReturnType<typeof setInterval>;
 
@@ -118,13 +133,14 @@ export class CameraLive extends LitElement {
     this.ready = !!customElements.get("ha-camera-stream");
     this.muted = true;
     this.volume = 1;
+    this.paused = false;
   }
 
   connectedCallback(): void {
     super.connectedCallback();
     if (!this.ready) void loadStream().then(() => (this.ready = true));
     // The players make a new video when they reconnect.
-    this.timer = setInterval(this.applyVolume, 1000);
+    this.timer = setInterval(this.apply, 1000);
   }
 
   disconnectedCallback(): void {
@@ -132,17 +148,33 @@ export class CameraLive extends LitElement {
     clearInterval(this.timer);
   }
 
-  protected updated(): void {
-    this.applyVolume();
+  protected updated(changed: PropertyValues<this>): void {
+    this.apply();
+    if (changed.get("paused")) this.resume();
   }
 
-  private onStatus = (e: CustomEvent<{ connecting: boolean }>): void => {
-    this.dispatchEvent(new WaitingEvent(e.detail.connecting));
+  private resume(): void {
+    const video = videoIn(this.renderRoot);
+    if (!video) return;
+    const { seekable } = video;
+    const edge = seekable.length > 0 ? seekable.end(seekable.length - 1) : NaN;
+    if (Number.isFinite(edge)) video.currentTime = Math.max(video.currentTime, edge - EDGE_S);
+    void playVideo(this, video);
+  }
+
+  private onStatus = (e: CustomEvent<StreamStatus>): void => {
+    const { connecting, disconnected, unavailable } = e.detail;
+    this.dispatchEvent(new WaitingEvent((connecting || !!disconnected) && !unavailable));
   };
 
-  private applyVolume = (): void => {
+  private apply = (): void => {
     const video = videoIn(this.renderRoot);
-    if (video && video.volume !== this.volume) video.volume = this.volume;
+    if (!video) return;
+    if (video.volume !== this.volume) video.volume = this.volume;
+    if (this.paused && !video.paused) video.pause();
+    // HA's players don't retry when the browser blocks the sound.
+    else if (!this.paused && video.paused && video.readyState >= HAVE_CURRENT_DATA)
+      void playVideo(this, video);
   };
 
   protected render() {

@@ -236,6 +236,8 @@ export const en = {
   volume: "Volume",
   no_recording: "No recording at this time",
   no_events: "No events",
+  "clip.failed": "This recording couldn't be loaded.",
+  "camera.offline": "The camera is offline.",
   "footage.failed": "Couldn't load the recordings.",
   "detection.person": "Person",
   "detection.vehicle": "Vehicle",

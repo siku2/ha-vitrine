@@ -60,6 +60,11 @@ export class VitrineCameraPlayer extends LitElement {
     clearTimeout(this.timer);
   }
 
+  protected updated(): void {
+    // The speed menu doesn't report that it closed when it goes away with the recording.
+    if (this.playback?.live) this.menuOpen = false;
+  }
+
   private show = (): void => {
     this.active = true;
     clearTimeout(this.timer);
@@ -189,9 +194,10 @@ export class VitrineCameraPlayer extends LitElement {
   }
 
   // The picture's time always shows. The rest of the bar hides with the controls.
-  private renderBar(hass: HomeAssistant, playback: Playback) {
+  private renderBar(hass: HomeAssistant, playback: Playback, offline: boolean) {
     const { audio } = this;
     const live = playback.live;
+    if (live && offline) return nothing;
     return html`<div class="bar">
       ${
         live
@@ -232,21 +238,25 @@ export class VitrineCameraPlayer extends LitElement {
     entity: string,
     playback: Playback,
   ) {
-    const { at, playing, speed, scrubbing } = playback;
-    return at === null
+    const { at, playing, speed, scrubbing, seeks, footage } = playback;
+    return at === null || playback.held
       ? html`<vitrine-camera-live
           .hass=${hass}
           .entity=${entity}
           .muted=${this.audio.muted}
           .volume=${this.audio.volume}
+          .paused=${playback.held}
         ></vitrine-camera-live>`
-      : source.recorded(entity, { at, playing, speed, scrubbing, ...this.audio });
+      : source.recorded(entity, { at, playing, speed, scrubbing, seeks, ...this.audio }, footage);
   }
 
   protected render() {
     const { hass, source, entity, playback } = this;
     if (!hass || !source || !entity || !playback) return nothing;
+    const offline = hass.states[entity]?.state === "unavailable";
     const gap = playback.inGap && !playback.scrubbing;
+    const message =
+      offline && playback.showsLive ? t("camera.offline") : gap ? t("no_recording") : undefined;
     return html`<div
       class="player ${this.active && !playback.scrubbing ? "active" : ""}"
       @pointermove=${this.onMove}
@@ -258,10 +268,10 @@ export class VitrineCameraPlayer extends LitElement {
       @waiting-change=${(e: HTMLElementEventMap["waiting-change"]) => playback.wait(e.waiting)}
     >
       <div class="picture">${this.renderPicture(hass, source, entity, playback)}</div>
-      ${gap ? html`<div class="gap">${t("no_recording")}</div>` : nothing}
+      ${message ? html`<div class="gap">${message}</div>` : nothing}
       <div class="scrim fade"></div>
-      ${playback.waiting && !gap ? html`<div class="spinner"></div>` : nothing}
-      ${this.renderTransport(playback)} ${this.renderBar(hass, playback)}
+      ${playback.waiting && !message ? html`<div class="spinner"></div>` : nothing}
+      ${this.renderTransport(playback)} ${this.renderBar(hass, playback, offline)}
     </div>`;
   }
 

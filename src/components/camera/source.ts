@@ -3,7 +3,7 @@ import { until } from "lit/directives/until.js";
 import type { EpochMs } from "~/design/epoch";
 import type { Footage, Session, Span } from "~/design/footage";
 import type { HomeAssistant } from "~/ha/hass";
-import { ProtectClient, isProtectCamera } from "~/ha/protect/client";
+import { ProtectClient, isProtectCamera, sessionAt } from "~/ha/protect/client";
 import "./clip-player";
 
 export interface Audio {
@@ -18,6 +18,8 @@ export interface Frame extends Audio {
   playing: boolean;
   speed: number;
   scrubbing: boolean;
+  // Changes when the user jumps. A failed download is tried again then.
+  seeks: number;
 }
 
 // Where a camera's recordings come from, like the UniFi Protect integration.
@@ -25,7 +27,7 @@ export interface FootageSource {
   load(entity: string, range: Span): Promise<Footage>;
   thumbnail(entity: string, session: Session): string | Promise<string> | undefined;
   // The recorded picture, with the events `frame-time` and `waiting-change`.
-  recorded(entity: string, frame: Frame): TemplateResult;
+  recorded(entity: string, frame: Frame, footage: Footage | undefined): TemplateResult;
   // Frees what was kept for playback.
   release(): void;
 }
@@ -41,13 +43,14 @@ class ProtectSource implements FootageSource {
     return this.client.thumbnail(entity, session);
   }
 
-  recorded(entity: string, frame: Frame): TemplateResult {
+  recorded(entity: string, frame: Frame, footage?: Footage): TemplateResult {
     const { client } = this;
-    const chunk = client.chunkAt(entity, frame.at);
+    const recordings = footage?.recordings ?? [];
+    const chunk = client.chunkAt(entity, recordings, frame.at);
     if (chunk && frame.playing && !frame.scrubbing && frame.at > (chunk.start + chunk.end) / 2)
-      client.prefetch(entity, chunk);
+      client.prefetch(entity, recordings, chunk);
     // Scrubbing shows the event's picture. The download starts when the scrub ends.
-    const session = client.sessionAt(entity, frame.at);
+    const session = sessionAt(footage?.sessions ?? [], frame.at);
     return html`<vitrine-clip-player
       .frame=${frame}
       .chunk=${chunk}

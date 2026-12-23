@@ -41,7 +41,9 @@ test("starts live and pauses at the current time", () => {
   const p = playback();
   expect(p.live).toBe(true);
   p.toggle();
-  expect(p.position).toEqual({ at: NOW, playing: false, speed: 1 });
+  expect([p.at, p.playing, p.showsLive, p.inGap]).toEqual([NOW, false, true, false]);
+  p.toggle();
+  expect(p.live).toBe(true);
 });
 
 test("plays at the chosen speed", () => {
@@ -120,4 +122,22 @@ test("skips between live and a recording that is still going", () => {
   expect(p.at).toBe(NOW - 10_000);
   p.skip(1);
   expect(p.live).toBe(true);
+});
+
+test("stays live when a scrub ends at the current time", () => {
+  const p = playback();
+  p.scrub(NOW - 5_000);
+  p.settle(NOW, 1_000_000);
+  expect(p.live).toBe(true);
+  expect(p.scrubbing).toBe(false);
+});
+
+test("stops waiting when the held live picture changes to a recording", () => {
+  const p = playback();
+  p.footage!.recordings.push(span(NOW - 60_000, NOW + 60_000));
+  p.wait(true);
+  p.toggle();
+  vi.advanceTimersByTime(3_000);
+  p.toggle();
+  expect([p.showsLive, p.waiting]).toEqual([false, false]);
 });

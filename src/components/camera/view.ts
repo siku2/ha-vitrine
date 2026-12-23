@@ -32,7 +32,7 @@ const WIDE = "(min-width: 820px)";
 interface ViewState extends Position {
   entity: string;
   span: number;
-  filter: ReadonlySet<string>;
+  filter: ReadonlySet<DetectionKind>;
 }
 
 // HA removes the view for its settings page. Kept per dialog, and HA makes a new one each time
@@ -66,13 +66,17 @@ export class VitrineCameraView extends LitElement {
   // How much time the timeline covers, in ms.
   declare span: number;
   // The kinds of events to show. Empty shows all.
-  declare filter: ReadonlySet<string>;
+  declare filter: ReadonlySet<DetectionKind>;
 
   private entity?: string;
   private dialog?: Element;
   private playback = new Playback(this);
   private footage = new Loader<Footage>(this, REFRESH);
-  private filtered: { footage?: Footage; filter?: ReadonlySet<string>; sessions: Session[] } = {
+  private filtered: {
+    footage?: Footage;
+    filter?: ReadonlySet<DetectionKind>;
+    sessions: Session[];
+  } = {
     sessions: [],
   };
 
@@ -156,7 +160,9 @@ export class VitrineCameraView extends LitElement {
   }
 
   protected firstUpdated(): void {
-    this.fit();
+    // The stage has its height once the timeline has rendered.
+    const timeline = this.renderRoot.querySelector("vitrine-timeline");
+    void timeline?.updateComplete.then(() => this.fit());
   }
 
   // HA sizes the dialog for a picture that fills the width, with controls below. The list next
@@ -199,8 +205,10 @@ export class VitrineCameraView extends LitElement {
   };
 
   private renderFilter() {
-    const kinds = new Set(this.footage.value?.sessions.flatMap((s) => s.kinds));
-    if (kinds.size < 2) return nothing;
+    // Selected kinds always show, or the user couldn't turn them off.
+    const found = this.footage.value?.sessions.flatMap((s) => s.kinds) ?? [];
+    const kinds = new Set([...found, ...this.filter]);
+    if (kinds.size < 2 && this.filter.size === 0) return nothing;
     const chip = (kind: DetectionKind) => ({
       value: kind,
       label: t(`detection.${kind}`),
@@ -209,7 +217,7 @@ export class VitrineCameraView extends LitElement {
     return html`<vitrine-filter-chips
       .chips=${[...kinds].sort().map(chip)}
       .selected=${this.filter}
-      @filter-change=${(e: FilterChangeEvent) => (this.filter = e.selected)}
+      @filter-change=${(e: FilterChangeEvent) => (this.filter = e.selected as ReadonlySet<DetectionKind>)}
     ></vitrine-filter-chips>`;
   }
 

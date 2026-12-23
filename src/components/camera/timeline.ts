@@ -19,6 +19,8 @@ const MARKER_GAP_PX = 26;
 const TAP_PX = 5;
 // How close to a recording a release in a gap still counts as on it.
 const GRACE_PX = 32;
+// Scrolling sideways ends after this long without a wheel event.
+const WHEEL_MS = 150;
 
 const clampSpan = (span: number): number => Math.min(MAX_SPAN, Math.max(MIN_SPAN, span));
 
@@ -55,6 +57,12 @@ export class SkipEvent extends Event {
   }
 }
 
+// HA's bottom sheet follows touches in its content, except between these two events.
+const holdSheet = (node: HTMLElement, hold: boolean): void => {
+  const type = hold ? "slider-interaction-start" : "slider-interaction-stop";
+  node.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
+};
+
 interface Gesture {
   at: number;
   span: number;
@@ -86,6 +94,7 @@ export class VitrineTimeline extends LitElement {
 
   private pointers = new Map<number, number>();
   private gesture?: Gesture;
+  private wheel?: ReturnType<typeof setTimeout>;
   private observer = new ResizeObserver(([entry]) => {
     if (entry) this.width = entry.contentRect.width;
   });
@@ -106,6 +115,10 @@ export class VitrineTimeline extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.observer.disconnect();
+    clearTimeout(this.wheel);
+    if (this.pointers.size > 0) holdSheet(this, false);
+    this.pointers.clear();
+    this.gesture = undefined;
   }
 
   private x(time: number): number {
@@ -139,6 +152,7 @@ export class VitrineTimeline extends LitElement {
   private onDown = (e: PointerEvent): void => {
     if ((e.target as Element).closest("button")) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if (this.pointers.size === 0) holdSheet(this, true);
     this.pointers.set(e.pointerId, e.clientX);
     this.gesture = this.snapshot(this.gesture?.moved ?? false);
   };
@@ -167,8 +181,11 @@ export class VitrineTimeline extends LitElement {
       return;
     }
     this.gesture = undefined;
-    const left = this.getBoundingClientRect().left;
-    this.seek(g.moved ? this.at : this.timeAt(e.clientX - left));
+    holdSheet(this, false);
+    if (g.moved) this.seek(this.at);
+    // The system can take over a touch. That isn't a tap.
+    else if (e.type !== "pointercancel")
+      this.seek(this.timeAt(e.clientX - this.getBoundingClientRect().left));
   };
 
   private onWheel = (e: WheelEvent): void => {
@@ -176,7 +193,9 @@ export class VitrineTimeline extends LitElement {
     if (e.ctrlKey || Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
       this.zoom(this.span * Math.exp(e.deltaY * 0.002));
     } else {
-      this.seek(this.at + (e.deltaX / this.width) * this.span);
+      this.dispatchEvent(new ScrubEvent(this.at + (e.deltaX / this.width) * this.span));
+      clearTimeout(this.wheel);
+      this.wheel = setTimeout(() => this.seek(this.at), WHEEL_MS);
     }
   };
 

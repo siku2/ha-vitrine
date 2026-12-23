@@ -1,7 +1,9 @@
 import { LitElement, css, html, nothing } from "lit";
 import { type EpochMs, epochMs } from "~/design/epoch";
 import { type Span, sameSpan } from "~/design/footage";
+import { playVideo } from "./audio";
 import { FrameTimeEvent, WaitingEvent } from "./playback";
+import { localize as t } from "~/i18n";
 import type { Frame } from "./source";
 
 // The HTMLMediaElement HAVE_FUTURE_DATA ready state.
@@ -9,13 +11,6 @@ const HAVE_FUTURE_DATA = 3;
 // While playing, the video runs the clock. It only seeks when the clock jumps.
 const PLAYING_DRIFT_S = 1;
 const PAUSED_DRIFT_S = 0.05;
-
-// Fires when the browser only lets the video play without sound.
-export class SoundBlockedEvent extends Event {
-  constructor() {
-    super("sound-blocked", { bubbles: true, composed: true });
-  }
-}
 
 interface Loaded {
   span: Span;
@@ -31,6 +26,7 @@ export class ClipPlayer extends LitElement {
     poster: { attribute: false },
     load: { attribute: false },
     loaded: { state: true },
+    failed: { state: true },
   };
 
   declare frame?: Frame;
@@ -41,7 +37,12 @@ export class ClipPlayer extends LitElement {
   declare loaded?: Loaded;
 
   private loading?: Span;
-  private failed?: Span;
+  declare failed?: Span;
+  // Counts the downloads. Only the latest one may set the video.
+  private opened = 0;
+  // The chunk in the video element.
+  private source?: Span;
+  private seeks = 0;
   private waiting = false;
   private callback?: number;
 
@@ -63,33 +64,40 @@ export class ClipPlayer extends LitElement {
   private async open(span: Span): Promise<void> {
     if (!this.load) return;
     this.loading = span;
+    const id = ++this.opened;
     try {
       const src = await this.load(span);
-      if (sameSpan(this.loading, span) && this.video) this.video.src = src;
+      if (id !== this.opened || !this.video) return;
+      this.source = span;
+      this.video.src = src;
     } catch {
-      // The user may have moved on to another chunk.
-      if (sameSpan(this.loading, span)) this.fail();
+      if (id === this.opened) this.fail(span);
     }
   }
 
-  private fail(): void {
-    this.failed = this.loading;
-    this.loading = undefined;
+  private fail(span: Span | undefined): void {
+    this.failed = span;
+    if (sameSpan(this.loading, span)) this.loading = undefined;
+    if (sameSpan(this.loaded?.span, span)) this.loaded = undefined;
     this.wait(false);
   }
 
   // Exports start at the keyframe before the requested start, or where the recording starts.
   // They end right at the requested end. The video is aligned by its end.
   private onMetadata = (): void => {
-    const span = this.loading;
+    const span = this.source;
     const video = this.video;
     if (!span || !video) return;
-    this.loaded = { span, start: span.end - video.duration * 1000 };
-    this.loading = undefined;
+    const start = span.end - video.duration * 1000;
+    this.loaded = { span, start };
+    if (sameSpan(this.loading, span)) this.loading = undefined;
+    if (this.frame) video.currentTime = Math.max(0, (this.frame.at - start) / 1000);
   };
 
+  // Frames before the chunk belong to the previous one. Their time would load it again.
   private wall(mediaTime: number): EpochMs {
-    return epochMs((this.loaded?.start ?? 0) + mediaTime * 1000);
+    const { start = 0, span } = this.loaded ?? {};
+    return epochMs(Math.max(span?.start ?? 0, start + mediaTime * 1000));
   }
 
   private onFrame = (_now: number, meta: VideoFrameCallbackMetadata): void => {
@@ -106,14 +114,10 @@ export class ClipPlayer extends LitElement {
     this.callback = video.requestVideoFrameCallback(this.onFrame);
   };
 
-  private async start(video: HTMLVideoElement): Promise<void> {
-    try {
-      await video.play();
-    } catch (err) {
-      // Pausing right after also ends up here.
-      if (err instanceof DOMException && err.name === "NotAllowedError" && !video.muted)
-        this.dispatchEvent(new SoundBlockedEvent());
-    }
+  protected willUpdate(): void {
+    if (!this.frame || this.frame.seeks === this.seeks) return;
+    this.seeks = this.frame.seeks;
+    this.failed = undefined;
   }
 
   protected updated(): void {
@@ -142,7 +146,7 @@ export class ClipPlayer extends LitElement {
     video.playbackRate = frame.speed;
     video.muted = frame.muted;
     video.volume = frame.volume;
-    if (playing && video.paused && !video.ended) void this.start(video);
+    if (playing && video.paused && !video.ended) void playVideo(this, video);
     if (!playing && !video.paused) video.pause();
     this.wait(playing && !video.ended && (video.seeking || video.readyState < HAVE_FUTURE_DATA));
   }
@@ -155,9 +159,10 @@ export class ClipPlayer extends LitElement {
         ?hidden=${!ready}
         @loadedmetadata=${this.onMetadata}
         @play=${this.onPlay}
-        @error=${() => this.fail()}
+        @error=${() => this.fail(this.source)}
       ></video>
-      ${!ready && this.poster ? html`<img src=${this.poster} alt="" />` : nothing}`;
+      ${!ready && this.poster ? html`<img src=${this.poster} alt="" />` : nothing}
+      ${sameSpan(this.failed, this.chunk) ? html`<p>${t("clip.failed")}</p>` : nothing}`;
   }
 
   static styles = css`
@@ -172,6 +177,15 @@ export class ClipPlayer extends LitElement {
       width: 100%;
       height: 100%;
       object-fit: contain;
+    }
+    p {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: end center;
+      margin: 0;
+      padding-bottom: 20%;
+      background: rgb(0 0 0 / 60%);
     }
     [hidden] {
       display: none;

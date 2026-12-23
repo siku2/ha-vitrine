@@ -16,6 +16,8 @@ const DRIVEN_MS = 300;
 const GLIDE_MS = 250;
 // How often the time moves on while the picture is live or paused.
 const IDLE_MS = 250;
+// The longest step of the clock. It would jump ahead after a hidden tab shows again otherwise.
+const MAX_STEP_MS = 250;
 
 // Fires for each frame of recorded video, with the time it shows.
 export class FrameTimeEvent extends Event {
@@ -52,6 +54,10 @@ export class Playback implements ReactiveController {
   playing = true;
   speed: number = SPEEDS[0];
   waiting = false;
+  // Paused while live. The live picture stays and stands still.
+  held = false;
+  // Counts the jumps. A failed download is tried again after one.
+  seeks = 0;
   now = toEpochMs(Temporal.Now.instant());
   footage?: Footage;
   // The events that `jump` stops at.
@@ -76,6 +82,11 @@ export class Playback implements ReactiveController {
     return this.at === null;
   }
 
+  // Whether the picture is the live one, moving or held.
+  get showsLive(): boolean {
+    return this.live || this.held;
+  }
+
   get time(): EpochMs {
     return this.at ?? this.now;
   }
@@ -88,11 +99,12 @@ export class Playback implements ReactiveController {
   // Whether nothing was recorded at the current time.
   get inGap(): boolean {
     const recordings = this.footage?.recordings;
-    return this.at !== null && !!recordings && !recordingAt(recordings, this.at);
+    return this.at !== null && !this.held && !!recordings && !recordingAt(recordings, this.at);
   }
 
   get position(): Position {
-    return { at: this.at, playing: this.playing, speed: this.speed };
+    const { at, playing, speed } = this;
+    return this.held ? { at: null, playing: true, speed } : { at, playing, speed };
   }
 
   // Starts over at a position, live by default.
@@ -105,6 +117,7 @@ export class Playback implements ReactiveController {
 
   seek(to: number | null): void {
     this.glide = undefined;
+    this.seeks++;
     this.move(to);
   }
 
@@ -120,8 +133,14 @@ export class Playback implements ReactiveController {
   }
 
   toggle(): void {
-    if (this.at === null) this.at = this.now;
     this.playing = !this.playing;
+    if (this.at === null) {
+      this.at = this.now;
+      this.held = true;
+    } else if (this.held) {
+      const recorded = recordingAt(this.footage?.recordings ?? [], this.at);
+      this.move(recorded ? this.at : null);
+    }
     this.host.requestUpdate();
   }
 
@@ -170,6 +189,7 @@ export class Playback implements ReactiveController {
     const recordings = this.footage?.recordings;
     const target = recordings ? snap(recordings, to, from, this.now, grace) : to;
     this.seek(to);
+    if (this.live) return;
     if (target !== to) this.glide = { from: to, to: target, elapsed: 0 };
   }
 
@@ -196,12 +216,14 @@ export class Playback implements ReactiveController {
   private move(to: number | null): void {
     const at = to === null || to >= this.now - LIVE_MS ? null : epochMs(to);
     // Live and recorded pictures each report for themselves whether they wait.
-    if ((at === null) !== (this.at === null)) this.waiting = false;
+    if ((at === null) !== this.showsLive) this.waiting = false;
+    this.held = false;
     this.at = at;
     this.host.requestUpdate();
   }
 
-  private step(dt: number): boolean {
+  private step(elapsed: number): boolean {
+    const dt = Math.min(elapsed, MAX_STEP_MS);
     this.now = toEpochMs(Temporal.Now.instant());
     this.sinceFrame += dt;
     const g = this.glide;
