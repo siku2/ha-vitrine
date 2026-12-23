@@ -152,11 +152,14 @@ class HaAdaptiveDialog extends LitElement {
       position: fixed;
       z-index: 11;
       left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
+      top: 40px;
+      transform: translateX(-50%);
       display: flex;
       flex-direction: column;
-      width: min(580px, calc(100vw - 48px));
+      --width: min(580px, calc(100vw - 48px));
+      min-width: var(--width);
+      max-width: var(--width);
+      transition: var(--ha-dialog-width-transition, none);
       max-height: calc(100vh - 48px);
       border-radius: 28px;
       color: var(--primary-text-color);
@@ -164,7 +167,7 @@ class HaAdaptiveDialog extends LitElement {
       box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
     }
     :host([width="large"]) .panel {
-      width: min(1024px, calc(100vw - 48px));
+      --width: min(var(--ha-dialog-width-lg, 1024px), 95vw);
     }
     header {
       display: flex;
@@ -187,22 +190,18 @@ class HaAdaptiveDialog extends LitElement {
     }
     .content {
       overflow-y: auto;
-      padding: 0 24px 24px;
     }
     @media (max-width: 870px), (max-height: 500px) {
       .panel {
         top: auto;
         bottom: 0;
         transform: translateX(-50%);
-        width: 100vw;
-        max-height: 90vh;
+        --width: 100vw;
+        height: calc(100vh - 48px);
         border-radius: 28px 28px 0 0;
       }
       :host([width="large"]) .panel {
-        width: 100vw;
-      }
-      .content {
-        padding: 0 16px 16px;
+        --width: 100vw;
       }
     }
   `;
@@ -227,33 +226,15 @@ class HaAdaptiveDialog extends LitElement {
 
 customElements.define("ha-adaptive-dialog", HaAdaptiveDialog);
 
-class HaIconButton extends LitElement {
-  static properties = { label: {} };
-  declare label?: string;
-
-  static styles = css`
-    button {
-      display: flex;
-      padding: 8px;
-      border: none;
-      border-radius: 50%;
-      color: inherit;
-      background: none;
-      cursor: pointer;
-    }
-  `;
-
-  protected render() {
-    return html`<button aria-label=${this.label ?? ""} title=${this.label ?? ""}>
-      <slot></slot>
-    </button>`;
-  }
-}
-
 class HaDropdownItem extends LitElement {
-  static properties = { value: {}, disabled: { type: Boolean } };
+  static properties = {
+    value: {},
+    disabled: { type: Boolean },
+    selected: { type: Boolean, reflect: true },
+  };
   declare value?: string;
   declare disabled: boolean;
+  declare selected: boolean;
 
   static styles = css`
     :host {
@@ -267,6 +248,9 @@ class HaDropdownItem extends LitElement {
     :host([disabled]) {
       opacity: 0.5;
       pointer-events: none;
+    }
+    :host([selected]) {
+      color: var(--primary-color);
     }
   `;
 
@@ -306,6 +290,9 @@ class HaDropdown extends LitElement {
       background: var(--card-background-color);
       box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
     }
+    :host([placement="top"]) .menu {
+      bottom: 100%;
+    }
   `;
 
   protected render() {
@@ -314,50 +301,9 @@ class HaDropdown extends LitElement {
   }
 }
 
-class WaDivider extends LitElement {
-  static styles = css`
-    :host {
-      display: block;
-      margin: 4px 0;
-      border-top: 1px solid var(--divider-color);
-    }
-  `;
-}
-
-class HaIconButtonPrev extends HaIconButton {
-  protected render() {
-    return html`<button aria-label=${this.label ?? ""} title=${this.label ?? ""}>
-      <ha-icon icon="mdi:arrow-left"></ha-icon>
-    </button>`;
-  }
-}
-
 for (const [tag, element] of [
-  ["ha-icon-button", HaIconButton],
-  ["ha-icon-button-prev", HaIconButtonPrev],
   ["ha-dropdown", HaDropdown],
   ["ha-dropdown-item", HaDropdownItem],
-  ["wa-divider", WaDivider],
 ] as const) {
   if (!customElements.get(tag)) customElements.define(tag, element);
 }
-
-interface ShowDialog {
-  dialogTag: string;
-  dialogImport: () => Promise<unknown>;
-  dialogParams?: unknown;
-}
-
-type Dialog = HTMLElement & { hass?: unknown; showDialog(params: unknown): void };
-
-// Like HA's dialog manager: creates the dialog, gives it `hass` and removes it once closed.
-window.addEventListener("show-dialog", async (e) => {
-  const { dialogTag, dialogImport, dialogParams } = (e as CustomEvent<ShowDialog>).detail;
-  const origin = e.composedPath()[0] as { hass?: unknown };
-  await dialogImport();
-  const dialog = document.createElement(dialogTag) as Dialog;
-  dialog.hass = origin.hass;
-  dialog.addEventListener("dialog-closed", () => dialog.remove(), { once: true });
-  document.querySelector(".theme")?.append(dialog);
-  dialog.showDialog(dialogParams);
-});

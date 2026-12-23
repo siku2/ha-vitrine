@@ -1,9 +1,8 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, type PropertyValues, css, html, nothing, unsafeCSS } from "lit";
 import { type EpochMs, epochMs, toInstant } from "~/design/epoch";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
-import { entityName } from "~/ha/entity";
-import type { HomeAssistant } from "~/ha/hass";
+import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import { formatTime, timeZone } from "~/ha/time";
 import { localize as t } from "~/i18n";
 import {
@@ -18,14 +17,11 @@ import {
   sessions,
   shownKinds,
 } from "./footage";
-import { headerStyles, renderHeader } from "./header";
-import { type ChildView, type View, childView, renderView } from "./views";
+import type { MoreInfoData } from "./more-info";
 import "./rail";
 
-export interface CameraDialogParams {
-  entity: string;
-  source: FootageSource;
-}
+export const VIEW_TAG = "vitrine-camera-view";
+export const FAILED_EVENT = "vitrine-camera-failed";
 
 const HOUR = 3_600_000;
 const HISTORY_MS = 48 * HOUR;
@@ -40,6 +36,13 @@ const DRIVEN_MS = 300;
 const GLIDE_MS = 250;
 // How close to a recording a release in a gap still counts as on it.
 const GRACE_PX = 32;
+
+const RATIO = 16 / 9;
+const LIST_PX = 300;
+const GAP_PX = 16;
+const PADDING_PX = 24;
+// Room for the list next to the picture. HA uses a bottom sheet on smaller screens.
+const WIDE = "(min-width: 820px)";
 
 const AUDIO_KEY = "vitrine-camera-audio";
 
@@ -67,12 +70,32 @@ const saveAudio = (audio: Audio): void => {
   }
 };
 
-export class CameraDialog extends LitElement {
+interface Position {
+  entity: string;
+  at: EpochMs | null;
+  playing: boolean;
+  speed: number;
+  span: number;
+  filter: ReadonlySet<DetectionKind>;
+}
+
+// HA removes the view for its settings page. Kept per dialog, and HA makes a new one each time
+// it opens.
+const positions = new WeakMap<Element, Position>();
+
+const dialogOf = (node: Element): Element | null => {
+  const dialog = node.closest("ha-adaptive-dialog");
+  if (dialog) return dialog;
+  const root = node.getRootNode();
+  return root instanceof ShadowRoot ? dialogOf(root.host) : null;
+};
+
+// A camera with its recordings, shown inside HA's more-info dialog.
+export class CameraView extends LitElement {
   static properties = {
     hass: { attribute: false },
-    request: { state: true },
-    open: { state: true },
-    entity: { state: true },
+    stateObj: { attribute: false },
+    data: { attribute: false },
     at: { state: true },
     playing: { state: true },
     speed: { state: true },
@@ -81,18 +104,13 @@ export class CameraDialog extends LitElement {
     filter: { state: true },
     now: { state: true },
     failed: { state: true },
-    views: { state: true },
-    entry: { state: true },
-    yaml: { state: true },
     muted: { state: true },
     volume: { state: true },
   };
 
   declare hass?: HomeAssistant;
-  // Not "params": HA then drops this element on close and doesn't give the next one hass.
-  declare request?: CameraDialogParams;
-  declare open: boolean;
-  declare entity?: string;
+  declare stateObj?: HassEntityState;
+  declare data?: MoreInfoData;
   // Null while live.
   declare at: EpochMs | null;
   declare playing: boolean;
@@ -102,13 +120,11 @@ export class CameraDialog extends LitElement {
   declare filter: ReadonlySet<DetectionKind>;
   declare now: EpochMs;
   declare failed: boolean;
-  // HA's more-info pages opened from the header, the last one is shown.
-  declare views: readonly View[];
-  declare entry: unknown;
-  declare yaml: boolean;
   declare muted: boolean;
   declare volume: number;
 
+  private entity?: string;
+  private dialog?: Element | null;
   private frame?: number;
   private lastFrame?: number;
   private scrubbing = false;
@@ -120,7 +136,6 @@ export class CameraDialog extends LitElement {
 
   constructor() {
     super();
-    this.open = false;
     this.at = null;
     this.playing = true;
     this.speed = 1;
@@ -128,72 +143,88 @@ export class CameraDialog extends LitElement {
     this.filter = new Set();
     this.now = epochMs(Temporal.Now.instant().epochMilliseconds);
     this.failed = false;
-    this.views = [];
-    this.entry = null;
-    this.yaml = false;
     ({ muted: this.muted, volume: this.volume } = loadAudio());
   }
 
-  showDialog(params: CameraDialogParams): void {
-    this.request = params;
-    this.open = true;
-    this.views = [];
-    this.yaml = false;
-    void this.select(params.entity);
-    void this.loadEntry(params.entity);
+  private get source(): FootageSource | undefined {
+    return this.data?.vitrineCamera;
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this.dialog = dialogOf(this);
+    this.lastFrame = undefined;
     this.frame = requestAnimationFrame(this.tick);
   }
 
-  closeDialog(): boolean {
-    this.open = false;
-    return true;
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.frame) cancelAnimationFrame(this.frame);
+    if (!this.dialog || !this.entity) return;
+    const { entity, at, playing, speed, span, filter } = this;
+    positions.set(this.dialog, { entity, at, playing, speed, span, filter });
   }
 
-  private closed = (): void => {
-    this.open = false;
-    if (this.frame) cancelAnimationFrame(this.frame);
-    this.frame = undefined;
-    this.request = undefined;
-    this.dispatchEvent(
-      new CustomEvent("dialog-closed", {
-        detail: { dialog: this.localName },
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  };
+  protected willUpdate(changed: PropertyValues<this>): void {
+    const entity = this.stateObj?.entity_id;
+    // Each screen reports for itself whether it waits.
+    if (changed.has("at") && (changed.get("at") === null) !== (this.at === null))
+      this.waiting = false;
+    if (changed.has("stateObj") && entity && entity !== this.entity) void this.select(entity);
+  }
+
+  protected performUpdate(): void {
+    try {
+      super.performUpdate();
+    } catch (err) {
+      console.error("Vitrine couldn't show the camera", err);
+      this.dispatchEvent(new CustomEvent(FAILED_EVENT, { bubbles: true, composed: true }));
+    }
+  }
 
   private async select(entity: string): Promise<void> {
-    const source = this.request?.source;
-    if (!source) return;
     this.entity = entity;
     this.footage = undefined;
     this.failed = false;
+    this.glide = undefined;
+    const last = this.dialog && positions.get(this.dialog);
+    const same = last?.entity === entity ? last : undefined;
+    this.at = same?.at ?? null;
+    this.playing = same?.playing ?? true;
+    this.speed = same?.speed ?? 1;
+    this.span = same?.span ?? HOUR;
+    this.filter = same?.filter ?? new Set();
+    const source = this.source;
+    if (!source) return;
     const now = epochMs(Temporal.Now.instant().epochMilliseconds);
     try {
-      const footage = await source.load(entity, { start: epochMs(now - HISTORY_MS), end: now });
+      const footage = await source.load(entity, {
+        start: epochMs(now - HISTORY_MS),
+        end: now,
+      });
       if (this.entity === entity) this.footage = footage;
     } catch {
       if (this.entity === entity) this.failed = true;
     }
   }
 
-  private async loadEntry(entity: string): Promise<void> {
-    this.entry = null;
-    try {
-      this.entry = await this.hass?.callWS({
-        type: "config/entity_registry/get",
-        entity_id: entity,
-      });
-    } catch {
-      this.entry = null;
-    }
+  // HA sizes the dialog for a picture that fills the width, with controls below. The list next
+  // to the picture is given as less height for the controls.
+  private fit(): void {
+    const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
+    const screen = this.renderRoot.querySelector<HTMLElement>(".screen");
+    if (!stage || !screen) return;
+    const below = stage.offsetHeight - screen.offsetHeight + PADDING_PX + 8;
+    const beside = 2 * PADDING_PX + (matchMedia(WIDE).matches ? LIST_PX + GAP_PX : 0);
+    this.tell("camera-aspect-ratio-changed", { aspectRatio: RATIO });
+    this.tell("camera-controls-height-changed", {
+      height: `${Math.round(below - beside / RATIO)}px`,
+    });
   }
 
-  private back = (): void => {
-    this.views = this.views.slice(0, -1);
-    this.yaml = false;
-  };
+  private tell(type: string, detail: object): void {
+    this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+  }
 
   private tick = (time: number): void => {
     const dt = this.lastFrame === undefined ? 0 : time - this.lastFrame;
@@ -206,14 +237,7 @@ export class CameraDialog extends LitElement {
       const to = g.to ?? this.now;
       this.at = epochMs(g.from + (to - g.from) * (1 - (1 - p) ** 3));
       if (p === 1) this.seek(g.to);
-    } else if (
-      this.at !== null &&
-      this.playing &&
-      !this.scrubbing &&
-      !this.waiting &&
-      !driven &&
-      this.views.length === 0
-    )
+    } else if (this.at !== null && this.playing && !this.scrubbing && !this.waiting && !driven)
       this.advance(this.at + dt * this.speed);
     this.frame = requestAnimationFrame(this.tick);
   };
@@ -255,6 +279,10 @@ export class CameraDialog extends LitElement {
     return this.at ?? this.now;
   }
 
+  protected firstUpdated(): void {
+    this.fit();
+  }
+
   private get events(): Session[] {
     const all = sessions(this.footage?.detections ?? []);
     if (this.filter.size === 0) return all;
@@ -283,8 +311,8 @@ export class CameraDialog extends LitElement {
     saveAudio({ muted: this.muted, volume: this.volume });
   }
 
-  private cycleSpeed = (): void => {
-    this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length] ?? 1;
+  private onSpeed = (e: CustomEvent<{ item: { value?: string } }>): void => {
+    this.speed = Number(e.detail.item.value);
   };
 
   private toggleKind(kind: DetectionKind): void {
@@ -294,7 +322,8 @@ export class CameraDialog extends LitElement {
   }
 
   private onKey = (e: KeyboardEvent): void => {
-    if (e.target instanceof HTMLInputElement) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("input, ha-dropdown")) return;
     switch (e.key) {
       case " ":
       case "k":
@@ -410,14 +439,6 @@ export class CameraDialog extends LitElement {
           : "mdi:volume-high";
     return html`<div class="controls">
       <div class="start">
-        <button
-          class="speed interactive"
-          title=${t("playback_speed")}
-          ?disabled=${live}
-          @click=${this.cycleSpeed}
-        >
-          ${this.speed}x
-        </button>
         ${this.button(icon, muted ? t("unmute") : t("mute"), () => this.setAudio(!muted, volume))}
         <input
           class="volume"
@@ -442,17 +463,36 @@ export class CameraDialog extends LitElement {
         ${this.button("mdi:fast-forward-10", t("skip_forward"), () => this.go(this.shown + SKIP_MS))}
         ${this.button("mdi:skip-next", t("next_event"), () => this.jump(1))}
       </div>
+      <div class="end">${live ? nothing : this.renderPlaybackOptions()}</div>
+    </div>`;
+  }
+
+  // Neither applies to the live stream.
+  private renderPlaybackOptions() {
+    return html`<ha-dropdown
+        placement="top"
+        @wa-select=${this.onSpeed}
+        @closed=${(e: Event) => e.stopPropagation()}
+      >
+        <button slot="trigger" class="option interactive" title=${t("playback_speed")}>
+          <ha-icon icon="mdi:speedometer"></ha-icon>${this.speed}x
+        </button>
+        ${SPEEDS.map(
+          (s) =>
+            html`<ha-dropdown-item .value=${String(s)} .selected=${s === this.speed}>
+              ${s}x
+            </ha-dropdown-item>`,
+        )}
+      </ha-dropdown>
       <button
-        class="go-live interactive"
-        ?hidden=${live}
+        class="option go-live interactive"
         @click=${() => {
           this.seek(null);
           this.playing = true;
         }}
       >
         <ha-icon icon="mdi:broadcast"></ha-icon>${t("live")}
-      </button>
-    </div>`;
+      </button>`;
   }
 
   private renderFilter() {
@@ -524,61 +564,16 @@ export class CameraDialog extends LitElement {
   }
 
   protected render() {
-    const p = this.request;
-    const entity = this.entity;
     const hass = this.hass;
-    if (!p || !entity || !hass) return nothing;
-    const views = this.views;
-    return html`<ha-adaptive-dialog
-      .open=${this.open}
-      width=${views.length > 0 ? "medium" : "large"}
-      .accessibleLabel=${entityName(hass, entity) ?? entity}
-      @closed=${this.closed}
-    >
-      ${renderHeader(this, {
-        hass,
-        entity,
-        entry: this.entry,
-        views,
-        yaml: this.yaml,
-        open: (v) => (this.views = [...views, v]),
-        back: this.back,
-        close: () => this.closeDialog(),
-        toggleYaml: () => (this.yaml = !this.yaml),
-      })}
-      ${views.length > 0 ? this.renderViews(hass, entity) : this.renderBody(p, hass, entity)}
-    </ha-adaptive-dialog>`;
-  }
-
-  private renderViews(hass: HomeAssistant, entity: string) {
-    return html`<div
-      class="views"
-      @show-child-view=${(e: CustomEvent<ChildView>) => {
-        e.stopPropagation();
-        this.views = [...this.views, childView(e.detail)];
-      }}
-      @close-child-view=${(e: Event) => {
-        e.stopPropagation();
-        this.back();
-      }}
-      @entity-entry-updated=${(e: CustomEvent<unknown>) => (this.entry = e.detail)}
-    >
-      ${this.views.map(
-        (v, i) =>
-          html`<div ?hidden=${i < this.views.length - 1}>
-            ${renderView(v, hass, entity, this.entry, this.yaml, this.back)}
-          </div>`,
-      )}
-    </div>`;
-  }
-
-  private renderBody(p: CameraDialogParams, hass: HomeAssistant, entity: string) {
+    const entity = this.entity;
+    const source = this.source;
+    if (!hass || !entity || !source) return nothing;
     const events = this.events;
     return html`
       <div class="body" @keydown=${this.onKey}>
         <div class="layout">
           <div class="stage">
-            ${this.renderScreen(p.source, entity)}
+            ${this.renderScreen(source, entity)}
             <vitrine-camera-rail
               .hass=${hass}
               .now=${this.now}
@@ -604,7 +599,7 @@ export class CameraDialog extends LitElement {
           <div class="events">
             <div class="pane">
               ${this.renderFilter()}
-              <div class="list">${this.renderEvents(p.source, entity)}</div>
+              <div class="list">${this.renderEvents(source, entity)}</div>
             </div>
           </div>
         </div>
@@ -615,18 +610,20 @@ export class CameraDialog extends LitElement {
   static styles = [
     tokens,
     interactiveStyles,
-    headerStyles,
     css`
+      :host {
+        display: block;
+      }
       ha-icon {
         display: flex;
       }
       .body {
-        container-type: inline-size;
-        padding-top: 8px;
+        isolation: isolate;
+        padding: 8px ${PADDING_PX}px max(var(--safe-area-inset-bottom, 0px), ${PADDING_PX}px);
       }
       .layout {
         display: grid;
-        gap: 16px;
+        gap: ${GAP_PX}px;
       }
       .stage {
         position: sticky;
@@ -638,9 +635,10 @@ export class CameraDialog extends LitElement {
         padding-bottom: 8px;
         background: var(--ha-dialog-surface-background, var(--card-background-color));
       }
-      @container (min-width: 760px) {
+      /* Not a container query, or the layout would switch while the dialog's width animates. */
+      @media ${unsafeCSS(WIDE)} {
         .layout {
-          grid-template-columns: minmax(0, 1fr) 300px;
+          grid-template-columns: minmax(0, 1fr) ${LIST_PX}px;
         }
         .events {
           position: relative;
@@ -655,6 +653,7 @@ export class CameraDialog extends LitElement {
           flex: 1;
           min-height: 0;
           overflow-y: auto;
+          scrollbar-width: thin;
         }
       }
       .screen {
@@ -714,6 +713,7 @@ export class CameraDialog extends LitElement {
       }
       .transport {
         display: flex;
+        align-items: center;
         gap: 4px;
       }
       .control {
@@ -734,32 +734,36 @@ export class CameraDialog extends LitElement {
         width: 80px;
         accent-color: var(--primary-color);
       }
-      @container (max-width: 520px) {
-        .volume {
-          display: none;
-        }
-      }
-      .speed {
-        padding: 6px 10px;
-        border-radius: 16px;
-        font-variant-numeric: tabular-nums;
-      }
-      .speed:disabled {
-        color: var(--vitrine-disabled);
-        cursor: default;
-      }
-      .go-live {
+      .end {
         justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .option {
         display: flex;
         align-items: center;
         gap: 4px;
         padding: 6px 12px 6px 8px;
         border-radius: 16px;
-        color: var(--primary-color);
+        font-variant-numeric: tabular-nums;
         --mdc-icon-size: 18px;
       }
-      .go-live[hidden] {
-        display: none;
+      .go-live {
+        color: var(--primary-color);
+      }
+      @media (max-width: 600px) {
+        .volume {
+          display: none;
+        }
+        .controls {
+          grid-template-columns: 1fr 1fr;
+        }
+        .transport {
+          grid-row: 1;
+          grid-column: 1 / -1;
+          justify-content: center;
+        }
       }
       .chips {
         display: flex;
@@ -836,5 +840,4 @@ export class CameraDialog extends LitElement {
   ];
 }
 
-if (!customElements.get("vitrine-camera-dialog"))
-  customElements.define("vitrine-camera-dialog", CameraDialog);
+if (!customElements.get(VIEW_TAG)) customElements.define(VIEW_TAG, CameraView);

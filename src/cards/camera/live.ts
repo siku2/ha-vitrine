@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { HomeAssistant } from "~/ha/hass";
+import { WAITING_EVENT } from "./footage";
 
 // How often the dashboard picture updates, like HA's own camera cards.
 const STILL_MS = 10_000;
@@ -133,6 +134,16 @@ export class CameraLive extends LitElement {
     this.applyVolume();
   }
 
+  private onStatus = (e: CustomEvent<{ connecting: boolean }>): void => {
+    this.dispatchEvent(
+      new CustomEvent(WAITING_EVENT, {
+        detail: e.detail.connecting,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  };
+
   private applyVolume = (): void => {
     const video = videoIn(this.renderRoot);
     if (video && video.volume !== this.volume) video.volume = this.volume;
@@ -150,6 +161,7 @@ export class CameraLive extends LitElement {
       .hass=${hass}
       .stateObj=${hass.states[entity]}
       .fitMode=${"contain"}
+      @camera-stream-status-changed=${this.onStatus}
     ></ha-camera-stream>`;
   }
 

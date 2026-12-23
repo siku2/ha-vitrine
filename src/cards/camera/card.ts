@@ -6,10 +6,9 @@ import { entityName } from "~/ha/entity";
 import type { ConfigForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { type CameraConfig, parseConfig } from "./config";
-import type { CameraDialogParams } from "./dialog";
-import "./dialog";
 import { type FootageSource, KIND_ICONS, type Session, sessions } from "./footage";
 import { cameraForm } from "./form";
+import { openCamera } from "./more-info";
 import { ProtectSource } from "./protect";
 import { stubConfig } from "./stub";
 
@@ -113,29 +112,10 @@ export class CameraCard extends LitElement {
     this.requestUpdate();
   }
 
-  private open(entity: string): void {
-    const c = this.config;
-    if (!c) return;
-    const source = this.footage;
-    const dialogParams: CameraDialogParams = { entity, source };
-    this.dispatchEvent(
-      new CustomEvent("show-dialog", {
-        bubbles: true,
-        composed: true,
-        detail: {
-          dialogTag: "vitrine-camera-dialog",
-          dialogImport: () => customElements.whenDefined("ha-adaptive-dialog"),
-          dialogParams,
-          addHistory: true,
-        },
-      }),
-    );
-  }
-
   private renderTile(hass: HomeAssistant, source: FootageSource, entity: string) {
     const last = this.latest.get(entity);
     const kind = last?.kinds[0];
-    return html`<button class="tile interactive" @click=${() => this.open(entity)}>
+    return html`<button class="tile interactive" @click=${() => openCamera(this, entity, source)}>
       ${source.preview(entity)}
       <div class="caption">
         <span class="name">${entityName(hass, entity) ?? entity}</span>

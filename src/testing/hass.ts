@@ -5,37 +5,8 @@ import type { HaStringKey } from "~/ha/strings";
 
 // The few HA frontend strings that the cards use.
 const HA_STRINGS: Record<string, Record<HaStringKey, string>> = {
-  en: {
-    "state.default.unknown": "Unknown",
-    "state.default.unavailable": "Unavailable",
-    "ui.common.menu": "Menu",
-    "ui.dialogs.more_info_control.settings": "Settings",
-    "ui.dialogs.more_info_control.back_to_info": "Back to info",
-    "ui.dialogs.more_info_control.toggle_yaml_mode": "Toggle YAML mode",
-    "ui.dialogs.more_info_control.related": "Related",
-    "ui.dialogs.more_info_control.details": "Details",
-    "ui.dialogs.more_info_control.device_info": "Device info",
-    "ui.dialogs.more_info_control.service_info": "Service info",
-    "ui.dialogs.more_info_control.add_to.item": "Add to...",
-    "ui.dialogs.more_info_control.camera.download_snapshot": "Download snapshot",
-    "ui.dialogs.more_info_control.camera.failed_to_download": "Failed to download snapshot.",
-  },
-  de: {
-    "state.default.unknown": "Unbekannt",
-    "state.default.unavailable": "Nicht verfügbar",
-    "ui.common.menu": "Menü",
-    "ui.dialogs.more_info_control.settings": "Einstellungen",
-    "ui.dialogs.more_info_control.back_to_info": "Zurück",
-    "ui.dialogs.more_info_control.toggle_yaml_mode": "YAML-Modus umschalten",
-    "ui.dialogs.more_info_control.related": "Zugehörig",
-    "ui.dialogs.more_info_control.details": "Details",
-    "ui.dialogs.more_info_control.device_info": "Geräteinfo",
-    "ui.dialogs.more_info_control.service_info": "Dienstinfo",
-    "ui.dialogs.more_info_control.add_to.item": "Hinzufügen zu...",
-    "ui.dialogs.more_info_control.camera.download_snapshot": "Schnappschuss herunterladen",
-    "ui.dialogs.more_info_control.camera.failed_to_download":
-      "Schnappschuss konnte nicht heruntergeladen werden.",
-  },
+  en: { "state.default.unknown": "Unknown", "state.default.unavailable": "Unavailable" },
+  de: { "state.default.unknown": "Unbekannt", "state.default.unavailable": "Nicht verfügbar" },
 };
 
 // A simple stand-in for HA's state formatting. Only English leaves out the space before "%".
@@ -170,9 +141,6 @@ export const fakeHass = ({
         .join(""),
     formatEntityName: (stateObj, name) => {
       if (typeof name === "string") return name;
-      if (name?.type === "area" || name?.type === "floor" || name?.type === "parent_device") {
-        return "";
-      }
       if (name?.type === "device") {
         const device = byId.get(stateObj.entity_id)?.device;
         return device ? (devices[device] ?? "") : "";
@@ -189,8 +157,6 @@ export const fakeHass = ({
     ),
     devices: Object.fromEntries(Object.entries(devices).map(([id, name]) => [id, { id, name }])),
     callWS: async <T>(msg: { type: string; [key: string]: unknown }) => answer(msg) as T,
-    user: { is_admin: true },
-    callApiRaw: async () => new Response(null, { status: 404 }),
     hassUrl: (path = "") => path,
   };
 };
