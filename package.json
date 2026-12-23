@@ -29,6 +29,7 @@
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
     "home-assistant-js-websocket": "9.9.0",
+    "mediabunny": "1.66.8",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",

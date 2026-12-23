@@ -46,6 +46,8 @@ export interface FakeEntity {
   stateClass?: string;
   icon?: string;
   device?: string;
+  platform?: string;
+  translationKey?: string;
   category?: "diagnostic" | "config";
   attributes?: Record<string, unknown>;
   // Recorded values, oldest first. Served as both statistics and history.
@@ -152,7 +154,13 @@ export const fakeHass = ({
     entities: Object.fromEntries(
       entities.map((e) => [
         e.id,
-        { entity_id: e.id, device_id: e.device ?? null, entity_category: e.category ?? null },
+        {
+          entity_id: e.id,
+          device_id: e.device ?? null,
+          entity_category: e.category ?? null,
+          ...(e.platform && { platform: e.platform }),
+          ...(e.translationKey && { translation_key: e.translationKey }),
+        },
       ]),
     ),
     devices: Object.fromEntries(Object.entries(devices).map(([id, name]) => [id, { id, name }])),

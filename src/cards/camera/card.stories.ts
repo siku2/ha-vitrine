@@ -1,21 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { type Recording, SCENES, cameraHass, fakeSource } from "~/components/camera/fixtures";
-import type { FootageSource } from "~/components/camera/source";
+import { sourceFor } from "~/components/camera/protect-source";
 import { openCamera } from "~/components/camera/view";
 import type { HomeAssistant } from "~/ha/hass";
 import "~/index";
+import { SCENES } from "~/testing/cameras/scenes";
+import { type Network, type Recording, cameraHass } from "~/testing/cameras/server";
+import "~/testing/cameras/stream";
 import { cardEditor } from "~/testing/editor/editor";
 import { parseConfig } from "./config";
 
 type Card = HTMLElement & {
   hass?: HomeAssistant;
-  source?: FootageSource;
   setConfig(c: unknown): void;
 };
 
 const args = {
   entity: SCENES[0]!.id,
   recording: "events" as Recording,
+  network: "fast" as Network,
+  offline: false,
   left: 0,
   right: 0,
   top: 0,
@@ -32,20 +35,15 @@ const config = ({ entity, left, right, top, bottom }: typeof args) => ({
 
 const side = { control: { type: "range", min: 0, max: 90 } } as const;
 
-// Every change of a control renders the story again. The recordings stay the same.
-const sources = new Map<Recording, FootageSource>();
-
-const sourceOf = (recording: Recording): FootageSource => {
-  const source = sources.get(recording) ?? fakeSource(recording);
-  sources.set(recording, source);
-  return source;
-};
-
 const cameraCard = (a: typeof args, language: string): Card => {
   const card = document.createElement("vitrine-camera-card") as Card;
   card.setConfig(config(a));
-  card.source = sourceOf(a.recording);
-  card.hass = cameraHass(language);
+  const { recording, network, entity } = a;
+  card.hass = cameraHass(language, {
+    recording,
+    network,
+    ...(a.offline && { offline: entity }),
+  });
   return card;
 };
 
@@ -59,6 +57,12 @@ export default {
       options: ["events", "continuous"],
       description: "Record only around detections, or all the time",
     },
+    network: {
+      control: "inline-radio",
+      options: ["fast", "slow", "failing"],
+      description: "How the downloads of recorded video go",
+    },
+    offline: { description: "The camera has no live picture" },
     left: side,
     right: side,
     top: side,
@@ -79,7 +83,7 @@ export const Dialog: Story = {
       // An open dialog wouldn't load the other recordings.
       if (shown !== a.recording) document.querySelector("ha-more-info-dialog")?.remove();
       shown = a.recording;
-      openCamera(card, a.entity, card.source, parseConfig(config(a)).crop);
+      openCamera(card, a.entity, sourceFor(card.hass!, a.entity), parseConfig(config(a)).crop);
     });
     return card;
   },

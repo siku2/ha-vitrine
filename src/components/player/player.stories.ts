@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { LitElement, html } from "lit";
-import { SCENES, cameraHass } from "~/components/camera/fixtures";
+import { SCENES } from "~/testing/cameras/scenes";
+import { cameraHass } from "~/testing/cameras/server";
+import "~/testing/cameras/stream";
 import { epochMs, toEpochMs } from "~/design/epoch";
 import type { Audio } from "./audio";
 import { Playback } from "./playback";

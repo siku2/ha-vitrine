@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import { SCENES, cameraHass, fakeSource } from "~/components/camera/fixtures";
+import { sourceFor } from "~/components/camera/protect-source";
 import { recentFootage } from "~/components/camera/source";
 import { epochMs, toEpochMs } from "~/design/epoch";
 import { sessionAt } from "~/design/footage";
 import type { ScrubEvent, SeekEvent, SkipEvent, VitrineTimeline, ZoomEvent } from "./timeline";
 import "./timeline";
+import { SCENES } from "~/testing/cameras/scenes";
+import { cameraHass } from "~/testing/cameras/server";
 
 const MINUTE = 60_000;
 
@@ -21,7 +23,7 @@ export default {
   loaders: [
     async ({ args: a }) => ({
       footage: await recentFootage(
-        fakeSource(a.recording),
+        sourceFor(cameraHass("en", { recording: a.recording }), SCENES[0]!.id)!,
         SCENES[0]!.id,
         Temporal.Duration.from({ hours: 48 }),
       ).load(undefined),
