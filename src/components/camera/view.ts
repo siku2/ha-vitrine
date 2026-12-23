@@ -26,8 +26,9 @@ const RATIO = 16 / 9;
 const LIST_PX = 300;
 const GAP_PX = 16;
 const PADDING_PX = 24;
-// Room for the list next to the picture. HA uses a bottom sheet on smaller screens.
-const WIDE = "(min-width: 820px)";
+// The list is next to the picture in HA's dialog and on phones in landscape. HA's bottom sheet
+// is as high as the screen. There the list goes below the picture and fills it.
+const WIDE = "((min-width: 871px) or ((min-width: 600px) and (max-height: 500px)))";
 
 interface ViewState extends Position {
   entity: string;
@@ -71,6 +72,7 @@ export class VitrineCameraView extends LitElement {
   private entity?: string;
   private dialog?: Element;
   private playback = new Playback(this);
+  private wide = matchMedia(WIDE);
   private footage = new Loader<Footage>(this, REFRESH);
   private filtered: {
     footage?: Footage;
@@ -94,10 +96,12 @@ export class VitrineCameraView extends LitElement {
     super.connectedCallback();
     this.dialog = dialogOf(this);
     this.dialog?.addEventListener("closed", this.onClosed);
+    this.wide.addEventListener("change", this.fit);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.wide.removeEventListener("change", this.fit);
     this.save();
   }
 
@@ -162,22 +166,22 @@ export class VitrineCameraView extends LitElement {
   protected firstUpdated(): void {
     // The stage has its height once the timeline has rendered.
     const timeline = this.renderRoot.querySelector("vitrine-timeline");
-    void timeline?.updateComplete.then(() => this.fit());
+    void timeline?.updateComplete.then(this.fit);
   }
 
   // HA sizes the dialog for a picture that fills the width, with controls below. The list next
   // to the picture is given as less height for the controls.
-  private fit(): void {
+  private fit = (): void => {
     const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
     const player = this.renderRoot.querySelector("vitrine-camera-player");
     if (!stage || !player) return;
     const below = stage.offsetHeight - player.offsetHeight + PADDING_PX + 8;
-    const beside = matchMedia(WIDE).matches ? 2 * PADDING_PX + LIST_PX + GAP_PX : 0;
+    const beside = this.wide.matches ? 2 * PADDING_PX + LIST_PX + GAP_PX : 0;
     const tell = (type: string, detail: object) =>
       this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
     tell("camera-aspect-ratio-changed", { aspectRatio: RATIO });
     tell("camera-controls-height-changed", { height: `${Math.round(below - beside / RATIO)}px` });
-  }
+  };
 
   private onKey = (e: KeyboardEvent): void => {
     const inner = e.composedPath()[0] as Element;

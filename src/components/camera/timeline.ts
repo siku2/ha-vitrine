@@ -318,7 +318,7 @@ export class VitrineTimeline extends LitElement {
         --track-radius: calc(var(--track) / 2);
       }
       /* Larger targets for fingers. */
-      @media (max-width: 600px) {
+      @media (max-width: 870px), (max-height: 500px) {
         :host {
           --markers: 40px;
           --marker-icon: 24px;
