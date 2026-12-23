@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { HomeAssistant } from "~/ha/hass";
+import { learnRatio } from "./ratio";
 
 // How often the picture updates, like HA's own camera cards.
 const REFRESH_MS = 10_000;
@@ -53,13 +54,18 @@ export class VitrineCameraStill extends LitElement {
     };
   }
 
+  private onLoad = (e: Event): void => {
+    const { naturalWidth, naturalHeight } = e.target as HTMLImageElement;
+    if (this.entity) learnRatio(this, this.entity, naturalWidth / naturalHeight);
+  };
+
   protected render() {
     const { hass, entity, shot } = this;
     const picture = entity && hass?.states[entity]?.attributes.entity_picture;
     if (!hass || !shot || typeof picture !== "string") return nothing;
     const { time, width, height } = shot;
     const url = hass.hassUrl(`${picture}&time=${time}&width=${width}&height=${height}`);
-    return html`<img src=${url} alt="" />`;
+    return html`<img src=${url} alt="" @load=${this.onLoad} />`;
   }
 
   static styles = css`

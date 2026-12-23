@@ -1,4 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
+import "~/components/crop";
+import { type Crop, cropRatio } from "~/design/crop";
 import { toInstant } from "~/design/epoch";
 import { KIND_ICONS, type Session } from "~/design/footage";
 import { interactiveStyles } from "~/design/interactive";
@@ -6,7 +8,11 @@ import { tokens } from "~/design/tokens";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatAgo } from "~/ha/time";
 import { localize as t } from "~/i18n";
+import { DEFAULT_RATIO, cameraRatio } from "./ratio";
 import "./still";
+
+// A narrower crop gets black bars, or the card would be very high.
+const MIN_RATIO = 1 / 2;
 
 // A camera's current picture as a button, with its name and last event.
 export class VitrineCameraTile extends LitElement {
@@ -15,11 +21,21 @@ export class VitrineCameraTile extends LitElement {
     entity: {},
     name: {},
     last: { attribute: false },
+    crop: { attribute: false },
   };
   declare hass?: HomeAssistant;
   declare entity?: string;
   declare name?: string;
   declare last?: Session;
+  declare crop?: Crop;
+
+  // A cropped tile has the aspect ratio of what is left.
+  protected willUpdate(): void {
+    const { entity, crop } = this;
+    this.style.aspectRatio = String(
+      entity && crop ? Math.max(cropRatio(cameraRatio(entity), crop), MIN_RATIO) : DEFAULT_RATIO,
+    );
+  }
 
   private renderLast(hass: HomeAssistant, last: Session) {
     const [kind] = last.kinds;
@@ -33,7 +49,13 @@ export class VitrineCameraTile extends LitElement {
     const { hass, entity } = this;
     if (!hass || !entity) return nothing;
     return html`<button class="interactive">
-      <vitrine-camera-still .hass=${hass} .entity=${entity}></vitrine-camera-still>
+      <vitrine-crop
+        .crop=${this.crop}
+        .ratio=${cameraRatio(entity)}
+        @ratio-change=${() => this.requestUpdate()}
+      >
+        <vitrine-camera-still .hass=${hass} .entity=${entity}></vitrine-camera-still>
+      </vitrine-crop>
       <span class="caption">
         <span class="name">${this.name}</span>
         ${this.last ? this.renderLast(hass, this.last) : nothing}
@@ -47,7 +69,6 @@ export class VitrineCameraTile extends LitElement {
     css`
       :host {
         display: block;
-        aspect-ratio: 16 / 9;
       }
       button {
         position: relative;
@@ -56,6 +77,10 @@ export class VitrineCameraTile extends LitElement {
         height: 100%;
         overflow: hidden;
         background: #000;
+      }
+      vitrine-crop {
+        position: absolute;
+        inset: 0;
       }
       button:hover {
         background: #000;
