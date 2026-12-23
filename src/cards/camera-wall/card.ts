@@ -9,7 +9,7 @@ import type { SessionPickEvent } from "~/components/event-list";
 import "~/components/event-list";
 import type { FilterChangeEvent, FilterOption } from "~/components/filter-menu";
 import "~/components/filter-menu";
-import { kindOptions } from "~/components/kind-options";
+import { countEvents, kindOptions } from "~/components/kind-options";
 import { Loader } from "~/components/loader";
 import { type Mark, mark, markStyles } from "~/components/mark";
 import { type Audio, loadAudio, saveAudio } from "~/components/player/audio";
@@ -25,7 +25,6 @@ import type { Block, ScrubEvent, SeekEvent, SkipEvent, ZoomEvent } from "~/compo
 import "~/components/timeline";
 import { type Rect, arrange } from "~/design/arrange";
 import {
-  type CameraSession,
   cameraColors,
   filterFootage,
   joinFootage,
@@ -50,6 +49,7 @@ const HOUR = 3_600_000;
 const GAP_PX = 8;
 // Smaller tiles only show the name.
 const SMALL_PX = 240;
+const countCameras = (count: number): string => t("some_cameras", { count });
 const NO_FOOTAGE: Footage = { recordings: [], sessions: [] };
 
 type Sources = ReadonlyMap<string, FootageSource>;
@@ -64,11 +64,12 @@ const loadAll = async (
   const results = await Promise.allSettled(entries.map(([id, s]) => s.load(id, range)));
   if (results.length > 0 && results.every((r) => r.status === "rejected"))
     throw new Error("No camera could load its recordings");
-  // A camera that fails keeps what it had.
+  // A camera that fails keeps what it had. Without that, it's missing.
   return new Map(
-    entries.map(([id], i) => {
+    entries.flatMap(([id], i): [string, Footage][] => {
       const result = results[i]!;
-      return [id, result.status === "fulfilled" ? result.value : (previous?.get(id) ?? NO_FOOTAGE)];
+      const footage = result.status === "fulfilled" ? result.value : previous?.get(id);
+      return footage ? [[id, footage]] : [];
     }),
   );
 };
@@ -105,7 +106,9 @@ export class CameraWallCard extends LitElement {
   private large: ReadonlySet<string> = new Set();
   private observed?: Element;
   private observer = new ResizeObserver(([entry]) => {
-    if (entry) this.size = { width: entry.contentRect.width, height: entry.contentRect.height };
+    const { width, height } = entry!.contentRect;
+    // A hidden card has no size. The tiles stay until it shows again.
+    if (width > 0 && height > 0) this.size = { width, height };
   });
 
   static getConfigForm(): ConfigForm {
@@ -134,6 +137,9 @@ export class CameraWallCard extends LitElement {
     const { cameras } = this.config;
     const colors = cameraColors(cameras.map((c) => c.color));
     this.marks = new Map(cameras.map((c, i) => [c.entity, { color: colors[i]!, icon: c.icon }]));
+    // Removed cameras would still mute or hide the others.
+    if (this.pinned && !this.marks.has(this.pinned)) this.pinned = undefined;
+    this.shown = new Set([...this.shown].filter((id) => this.marks.has(id)));
     this.requestUpdate();
   }
 
@@ -142,7 +148,7 @@ export class CameraWallCard extends LitElement {
   }
 
   getGridOptions() {
-    return { columns: "full", rows: 10, min_columns: 6, min_rows: 6 };
+    return { columns: "full", rows: 10, min_columns: 6, min_rows: 9 };
   }
 
   set hass(hass: HomeAssistant) {
@@ -158,7 +164,6 @@ export class CameraWallCard extends LitElement {
     super.disconnectedCallback();
     this.observer.disconnect();
     this.observed = undefined;
-    for (const [id, source] of this.sources()) source.release(id);
   }
 
   connectedCallback(): void {
@@ -276,26 +281,23 @@ export class CameraWallCard extends LitElement {
   }
 
   private thumbnail = (s: Session) => {
-    const { camera } = s as CameraSession;
-    return this.sourceOf(camera)?.thumbnail(camera, s);
+    return s.camera && this.sourceOf(s.camera)?.thumbnail(s.camera, s);
   };
 
   private cameraOf = (s: Session) => {
-    const camera = this.cameras.find((c) => c.entity === (s as CameraSession).camera);
+    const camera = this.cameras.find((c) => c.entity === s.camera);
     return camera && { name: this.name(camera), mark: this.marks.get(camera.entity)! };
   };
-
-  private get activeColor(): string | undefined {
-    const active = this.playback.session as CameraSession | undefined;
-    return active && this.marks.get(active.camera)?.color;
-  }
 
   private renderCamera(hass: HomeAssistant, camera: CameraItem, rect: Rect) {
     const { entity, crop } = camera;
     const { playback, audio, leader } = this;
     const name = this.name(camera);
     const pinned = this.pinned === entity;
-    const footage = this.footage.value?.get(entity) ?? NO_FOOTAGE;
+    const source = this.sourceOf(entity);
+    const loaded = this.footage.value;
+    const footage = loaded?.get(entity) ?? NO_FOOTAGE;
+    const lost = !!source && (loaded ? !loaded.has(entity) : this.footage.failed);
     const idle = !playback.showsLive && !recordingAt(footage.recordings, playback.time);
     const small = rect.width < SMALL_PX;
     const place = {
@@ -310,13 +312,14 @@ export class CameraWallCard extends LitElement {
         hass.states[entity]
           ? html`<vitrine-camera-picture
               .hass=${hass}
-              .source=${this.sourceOf(entity)}
+              .source=${source}
               .entity=${entity}
               .footage=${footage}
               .playback=${playback}
               .audio=${entity === this.loud ? audio : { ...audio, muted: true }}
               .crop=${crop}
               .small=${small}
+              .lost=${lost}
               .follows=${entity !== leader}
               @frame-time=${(e: FrameTimeEvent) => entity === leader && playback.follow(e.at)}
               @waiting-change=${(e: WaitingEvent) => entity === leader && playback.wait(e.waiting)}
@@ -325,13 +328,7 @@ export class CameraWallCard extends LitElement {
           : html`<div class="missing">${t("entity.missing", { entity })}</div>`
       }
       ${entity === leader && playback.waiting ? html`<div class="spinner"></div>` : nothing}
-      <button
-        class="pin"
-        title=${label}
-        aria-label=${label}
-        aria-pressed=${pinned}
-        @click=${() => this.pin(entity)}
-      >
+      <button class="pin" title=${label} aria-label=${label} @click=${() => this.pin(entity)}>
         <span class="caption">
           ${mark(this.marks.get(entity)!)}
           <span class="name">${name}</span>
@@ -341,7 +338,8 @@ export class CameraWallCard extends LitElement {
     </div>`;
   }
 
-  private renderBar(hass: HomeAssistant) {
+  // Without `recorded`, there's only the live picture.
+  private renderBar(hass: HomeAssistant, recorded: boolean) {
     const { playback, audio } = this;
     const live = playback.live;
     return html`<div class="bar">
@@ -361,7 +359,7 @@ export class CameraWallCard extends LitElement {
                 </button>`
         }
       </div>
-      <div class="transport">${transportControls(playback)}</div>
+      <div class="transport">${recorded ? transportControls(playback) : nothing}</div>
       <div class="options">
         ${live ? nothing : speedControl(playback)}
         ${volumeControls(audio, (next) => this.setAudio(next), {
@@ -383,7 +381,7 @@ export class CameraWallCard extends LitElement {
                 .options=${this.cameraOptions}
                 .selected=${this.shown}
                 .all=${t("all_cameras")}
-                .count=${(count: number) => t("some_cameras", { count })}
+                .count=${countCameras}
                 @filter-change=${(e: FilterChangeEvent) => (this.shown = e.selected)}
               ></vitrine-filter-menu>`
             : nothing
@@ -392,7 +390,7 @@ export class CameraWallCard extends LitElement {
           .options=${this.kindOptions}
           .selected=${this.kinds}
           .all=${t("all_events")}
-          .count=${(count: number) => t("some_events", { count })}
+          .count=${countEvents}
           @filter-change=${(e: FilterChangeEvent<DetectionKind>) => (this.kinds = e.selected)}
         ></vitrine-filter-menu>
       </div>
@@ -402,7 +400,7 @@ export class CameraWallCard extends LitElement {
         .source=${this.cameraOf}
         .sessions=${this.playback.sessions}
         .active=${this.playback.session}
-        @session-pick=${(e: SessionPickEvent) => this.playback.play(e.session.start)}
+        @session-pick=${(e: SessionPickEvent) => this.playback.pick(e.session)}
       ></vitrine-event-list>
     `;
   }
@@ -411,42 +409,46 @@ export class CameraWallCard extends LitElement {
     const hass = this._hass;
     if (!hass || !this.config) return nothing;
     const { cameras, playback, size } = this;
-    const rects = arrange(
-      cameras.map((c) => this.large.has(c.entity)),
-      size,
-      GAP_PX,
-    );
+    const recorded = cameras.some((c) => this.sourceOf(c.entity));
+    const rects =
+      size.width > 0
+        ? arrange(
+            cameras.map((c) => this.large.has(c.entity)),
+            size,
+            GAP_PX,
+          )
+        : [];
     return html`<ha-card>
-      <div class="layout" @keydown=${this.onKey}>
+      <div class="layout ${recorded ? "" : "live-only"}" @keydown=${this.onKey}>
         <div class="stage">
+          ${repeat(
+            rects.length > 0 ? cameras : [],
+            (c) => c.entity,
+            (c, i) => this.renderCamera(hass, c, rects[i]!),
+          )}
+        </div>
+        <div class="controls">
+          ${this.renderBar(hass, recorded)}
           ${
-            size.width > 0
-              ? repeat(
-                  cameras,
-                  (c) => c.entity,
-                  (c, i) => this.renderCamera(hass, c, rects[i]!),
-                )
+            recorded
+              ? html`<vitrine-timeline
+                  .hass=${hass}
+                  .now=${playback.now}
+                  .at=${playback.time}
+                  .span=${this.span}
+                  .recordings=${this.blocks}
+                  .sessions=${playback.sessions}
+                  .active=${playback.session}
+                  .source=${this.cameraOf}
+                  @scrub=${(e: ScrubEvent) => playback.scrub(e.at)}
+                  @seek=${(e: SeekEvent) => playback.settle(e.at, e.grace, e.session)}
+                  @skip=${(e: SkipEvent) => playback.skip(e.direction)}
+                  @zoom=${(e: ZoomEvent) => (this.span = e.span)}
+                ></vitrine-timeline>`
               : nothing
           }
         </div>
-        <div class="controls">
-          ${this.renderBar(hass)}
-          <vitrine-timeline
-            .hass=${hass}
-            .now=${playback.now}
-            .at=${playback.time}
-            .span=${this.span}
-            .recordings=${this.blocks}
-            .sessions=${playback.sessions}
-            .active=${playback.session}
-            style=${styleMap({ "--active-marker": this.activeColor })}
-            @scrub=${(e: ScrubEvent) => playback.scrub(e.at)}
-            @seek=${(e: SeekEvent) => playback.settle(e.at, e.grace)}
-            @skip=${(e: SkipEvent) => playback.skip(e.direction)}
-            @zoom=${(e: ZoomEvent) => (this.span = e.span)}
-          ></vitrine-timeline>
-        </div>
-        <div class="events">${this.renderEvents(hass)}</div>
+        ${recorded ? html`<div class="events">${this.renderEvents(hass)}</div>` : nothing}
       </div>
     </ha-card>`;
   }
@@ -462,7 +464,8 @@ export class CameraWallCard extends LitElement {
         height: 100%;
       }
       ha-card {
-        container-type: inline-size;
+        /* The long list of events must not make the card higher. */
+        container-type: size;
         height: 100%;
         min-height: 560px;
         overflow: hidden;
@@ -479,9 +482,11 @@ export class CameraWallCard extends LitElement {
         display: grid;
         grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 300px;
         gap: 8px 16px;
-        height: 100%;
-        min-height: inherit;
+        height: 100cqh;
         padding: 12px;
+      }
+      .live-only {
+        grid-template-columns: minmax(0, 1fr);
       }
       .stage {
         position: relative;
@@ -632,7 +637,13 @@ export class CameraWallCard extends LitElement {
           padding: 8px;
         }
         .stage {
-          aspect-ratio: 4 / 3;
+          height: min(75cqw, 40cqh);
+        }
+        .live-only {
+          grid-template-rows: minmax(0, 1fr) auto;
+        }
+        .live-only .stage {
+          height: auto;
         }
         .events {
           grid-area: 3 / 1;

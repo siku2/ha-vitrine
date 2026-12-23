@@ -5,7 +5,7 @@ import type { SessionPickEvent } from "~/components/event-list";
 import "~/components/event-list";
 import type { FilterChangeEvent, FilterOption } from "~/components/filter-menu";
 import "~/components/filter-menu";
-import { kindOptions } from "~/components/kind-options";
+import { countEvents, kindOptions } from "~/components/kind-options";
 import { Loader } from "~/components/loader";
 import { type Audio, loadAudio, saveAudio } from "~/components/player/audio";
 import { playbackKey } from "~/components/player/controls";
@@ -133,7 +133,6 @@ export class VitrineCameraView extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     this.dialog = dialogOf(this);
-    this.dialog?.addEventListener("closed", this.onClosed);
     this.wide.addEventListener("change", this.fit);
   }
 
@@ -148,12 +147,6 @@ export class VitrineCameraView extends LitElement {
     if (dialog && entity)
       states.set(dialog, { ...this.playback.position, entity, span, filter, whole });
   }
-
-  private onClosed = (e: Event): void => {
-    if (e.target !== this.dialog) return;
-    this.dialog?.removeEventListener("closed", this.onClosed);
-    if (this.entity) this.source?.release(this.entity);
-  };
 
   protected willUpdate(changed: PropertyValues<this>): void {
     const entity = this.stateObj?.entity_id;
@@ -242,7 +235,7 @@ export class VitrineCameraView extends LitElement {
       .options=${this.kinds}
       .selected=${this.filter}
       .all=${t("all_events")}
-      .count=${(count: number) => t("some_events", { count })}
+      .count=${countEvents}
       @filter-change=${(e: FilterChangeEvent<DetectionKind>) => (this.filter = e.selected)}
     ></vitrine-filter-menu>`;
   }
@@ -256,7 +249,7 @@ export class VitrineCameraView extends LitElement {
         .thumbnail=${this.thumbnail}
         .sessions=${this.playback.sessions}
         .active=${this.playback.session}
-        @session-pick=${(e: SessionPickEvent) => this.playback.play(e.session.start)}
+        @session-pick=${(e: SessionPickEvent) => this.playback.pick(e.session)}
       ></vitrine-event-list>`;
   }
 
@@ -298,7 +291,7 @@ export class VitrineCameraView extends LitElement {
           .sessions=${playback.sessions}
           .active=${playback.session}
           @scrub=${(e: ScrubEvent) => playback.scrub(e.at)}
-          @seek=${(e: SeekEvent) => playback.settle(e.at, e.grace)}
+          @seek=${(e: SeekEvent) => playback.settle(e.at, e.grace, e.session)}
           @skip=${(e: SkipEvent) => playback.skip(e.direction)}
           @zoom=${(e: ZoomEvent) => (this.span = e.span)}
         ></vitrine-timeline>

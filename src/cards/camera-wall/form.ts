@@ -1,9 +1,9 @@
+import { CROP_SELECTOR } from "~/components/camera/crop-config";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import { localize as t } from "~/i18n";
 import { parseConfig } from "./config";
 
 const CAMERA = { entity: { filter: { domain: "camera" } } };
-const PERCENT = { number: { min: 0, max: 90, mode: "slider", unit_of_measurement: "%" } };
 
 const schema = (): Field[] => [
   field(
@@ -24,10 +24,10 @@ const schema = (): Field[] => [
             selector: {
               object: {
                 fields: {
-                  left: { label: t("editor.crop_left"), selector: PERCENT },
-                  right: { label: t("editor.crop_right"), selector: PERCENT },
-                  top: { label: t("editor.crop_top"), selector: PERCENT },
-                  bottom: { label: t("editor.crop_bottom"), selector: PERCENT },
+                  left: { label: t("editor.crop_left"), selector: CROP_SELECTOR },
+                  right: { label: t("editor.crop_right"), selector: CROP_SELECTOR },
+                  top: { label: t("editor.crop_top"), selector: CROP_SELECTOR },
+                  bottom: { label: t("editor.crop_bottom"), selector: CROP_SELECTOR },
                 },
               },
             },

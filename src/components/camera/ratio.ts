@@ -20,16 +20,22 @@ export const learnRatio = (node: HTMLElement, entity: string, ratio: number): vo
   node.dispatchEvent(new RatioEvent());
 };
 
-const measured = new Set<string>();
+// How long to wait after a failed try. Views ask with every render.
+const RETRY_MS = 60_000;
+
+// When each camera can be tried again.
+const tries = new Map<string, number>();
 
 // Takes the ratio from a small still, for views that don't show stills themselves.
 export const measureRatio = (node: HTMLElement, hass: HomeAssistant, entity: string): void => {
-  const picture = hass.states[entity]?.attributes.entity_picture;
-  if (ratios.has(entity) || measured.has(entity) || typeof picture !== "string") return;
-  measured.add(entity);
+  const now = Temporal.Now.instant().epochMilliseconds;
+  if (ratios.has(entity) || now < (tries.get(entity) ?? 0)) return;
+  const state = hass.states[entity];
+  const picture = state?.attributes.entity_picture;
+  if (state?.state === "unavailable" || typeof picture !== "string") return;
+  tries.set(entity, Infinity);
   const image = new Image();
   image.onload = () => learnRatio(node, entity, image.naturalWidth / image.naturalHeight);
-  // The next update tries again.
-  image.onerror = () => measured.delete(entity);
+  image.onerror = () => tries.set(entity, now + RETRY_MS);
   image.src = hass.hassUrl(`${picture}&width=320&height=180`);
 };

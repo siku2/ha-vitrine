@@ -5,8 +5,11 @@ import { type Span, recordingAt } from "~/design/footage";
 const CHUNK_MS = 60_000;
 // The smaller chunks close to live, where a full one isn't recorded yet.
 const LIVE_CHUNK_MS = 10_000;
-// Downloaded clips kept for going back and forth. Each is up to about 60 MB.
+// Downloaded clips that a player keeps for going back and forth. Each is up to about 60 MB.
 const KEEP = 4;
+// Several players share this many. Each one needs the current clip and the next one.
+const KEEP_ALL = 8;
+const KEEP_MIN = 2;
 
 const roundOut = (start: number, end: number): Span => ({
   start: epochMs(Math.floor(start / 1000) * 1000),
@@ -40,7 +43,11 @@ interface Clip {
   done: boolean;
 }
 
-// The downloaded video of one camera. The proxy can't serve ranges and the index comes last.
+const active = new Set<ProtectClips>();
+
+const limit = (): number => Math.min(KEEP, Math.max(KEEP_MIN, Math.floor(KEEP_ALL / active.size)));
+
+// The downloaded video of one player. The proxy can't serve ranges and the index comes last.
 // The video element can't stream that, and one download is quicker.
 export class ProtectClips {
   // The oldest ones come first.
@@ -67,15 +74,17 @@ export class ProtectClips {
 
   // Frees all clips.
   release(): void {
+    active.delete(this);
     for (const [key, clip] of this.clips) this.drop(key, clip);
   }
 
   private request(span: Span): Clip {
+    active.add(this);
     const key = `${span.start}-${span.end}`;
     const clip = this.clips.get(key) ?? this.start(key, span);
     this.clips.delete(key);
     this.clips.set(key, clip);
-    for (const [k, c] of [...this.clips].slice(0, -KEEP)) this.drop(k, c);
+    for (const [k, c] of [...this.clips].slice(0, -limit())) this.drop(k, c);
     return clip;
   }
 

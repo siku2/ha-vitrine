@@ -18,11 +18,13 @@ const grid = (count: number, box: Rect, gap: number): Rect[] => {
   let best: Rect[] = [];
   for (let columns = 1; columns <= count; columns++) {
     const rows = Math.ceil(count / columns);
-    const width = Math.min(
-      (box.width - gap * (columns - 1)) / columns,
-      ((box.height - gap * (rows - 1)) / rows) * RATIO,
+    const width = Math.max(
+      0,
+      Math.min(
+        (box.width - gap * (columns - 1)) / columns,
+        ((box.height - gap * (rows - 1)) / rows) * RATIO,
+      ),
     );
-    if (width <= 0) continue;
     const height = width / RATIO;
     const top = box.y + (box.height - rows * height - gap * (rows - 1)) / 2;
     const tiles = Array.from({ length: count }, (_, i) => {
@@ -36,7 +38,7 @@ const grid = (count: number, box: Rect, gap: number): Rect[] => {
         height,
       };
     });
-    if (area(tiles) > area(best)) best = tiles;
+    if (columns === 1 || area(tiles) > area(best)) best = tiles;
   }
   return best;
 };
@@ -101,6 +103,11 @@ const beside = (large: number, small: number, columns: number, box: Rect, gap: n
   };
 };
 
+interface Layout {
+  main: Rect[];
+  side: Rect[];
+}
+
 // Places camera tiles in a box. The large ones share most of it, with the others below or beside
 // them along the same edges. Without large ones, or with only large ones, all have the same size.
 export const arrange = (
@@ -112,10 +119,13 @@ export const arrange = (
   const count = large.filter(Boolean).length;
   const rest = large.length - count;
   if (count === 0 || rest === 0) return grid(large.length, box, gap);
-  const { main, side } = range(count)
+  const best = range(count)
     .flatMap((i) => [below, beside].map((place) => place(count, rest, i + 1, box, gap)))
     .filter((o) => o.side.every((r) => r.width > 0))
-    .reduce((a, b) => (area(b.main) > area(a.main) ? b : a));
+    .reduce<Layout | undefined>((a, b) => (a && area(a.main) >= area(b.main) ? a : b), undefined);
+  // Too small for that.
+  if (!best) return grid(large.length, box, gap);
+  const { main, side } = best;
   const next = { main: main.values(), side: side.values() };
   return large.map((l) => (l ? next.main : next.side).next().value!);
 };

@@ -2,9 +2,10 @@ import { LitElement, css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import type { CssColor } from "~/design/color";
 import { type EpochMs, epochMs, toInstant } from "~/design/epoch";
-import { KIND_ICONS, type Session, type Span, kindsText } from "~/design/footage";
+import { KIND_ICONS, type Session, type Span, kindsText, sameSession } from "~/design/footage";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
+import type { EventSource } from "./event-list";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime, timeZone } from "~/ha/time";
 import { localize as t } from "~/i18n";
@@ -48,6 +49,8 @@ export class SeekEvent extends Event {
   constructor(
     readonly at: number,
     readonly grace: number,
+    // The event that the user picked.
+    readonly session?: Session,
   ) {
     super("seek");
   }
@@ -94,6 +97,7 @@ export class VitrineTimeline extends LitElement {
     recordings: { attribute: false },
     sessions: { attribute: false },
     active: { attribute: false },
+    source: { attribute: false },
     width: { state: true },
   };
 
@@ -105,6 +109,8 @@ export class VitrineTimeline extends LitElement {
   declare sessions: readonly Session[];
   // The highlighted event.
   declare active?: Session;
+  // Marks the highlighted event with its camera's color.
+  declare source?: EventSource;
   declare width: number;
 
   private pointers = new Map<number, number>();
@@ -144,8 +150,8 @@ export class VitrineTimeline extends LitElement {
     return this.at + (x / this.width - PLAYHEAD) * this.span;
   }
 
-  private seek(at: number): void {
-    this.dispatchEvent(new SeekEvent(at, (GRACE_PX / (this.width || 1)) * this.span));
+  private seek(at: number, session?: Session): void {
+    this.dispatchEvent(new SeekEvent(at, (GRACE_PX / (this.width || 1)) * this.span, session));
   }
 
   private zoom(span: number): void {
@@ -263,11 +269,14 @@ export class VitrineTimeline extends LitElement {
         const x = this.x((start + end) / 2);
         if (x - last < MARKER_GAP_PX) return [];
         last = x;
+        const source = this.source?.(s);
+        const active = sameSession(s, this.active);
+        const title = source ? `${kindsText(s)}, ${source.name}` : kindsText(s);
         return html`<button
-          class="marker interactive ${s.start === this.active?.start ? "active" : ""}"
-          style="left: ${x}px"
-          title=${kindsText(s)}
-          @click=${() => this.seek(s.start)}
+          class="marker interactive ${active ? "active" : ""}"
+          style=${styleMap({ left: `${x}px`, color: active ? source?.mark.color : undefined })}
+          title=${title}
+          @click=${() => this.seek(s.start, s)}
         >
           <ha-icon .icon=${KIND_ICONS[s.kinds[0]]}></ha-icon>
         </button>`;
@@ -378,7 +387,7 @@ export class VitrineTimeline extends LitElement {
         --mdc-icon-size: var(--marker-icon);
       }
       .marker.active {
-        color: var(--active-marker, var(--primary-color));
+        color: var(--primary-color);
       }
       .track {
         position: absolute;

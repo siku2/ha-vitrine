@@ -151,3 +151,28 @@ test("plays when a paused scrub ends live", () => {
   p.settle(NOW);
   expect([p.live, p.playing]).toEqual([true, true]);
 });
+
+test("keeps the picked event active while another camera's event overlaps it", () => {
+  const p = playback();
+  const event = (camera: string, start: number, end: number) => ({
+    ...sessions([{ ...span(start, end), kind: "person" }])[0]!,
+    camera,
+  });
+  const list = () => [event("a", 110_000, 120_000), event("b", 110_000, 150_000)];
+  p.sessions = list();
+  p.pick(p.sessions[0]!);
+  expect(p.session?.camera).toBe("a");
+  p.sessions = list();
+  expect(p.session?.camera).toBe("a");
+  p.follow(epochMs(130_000));
+  expect(p.session?.camera).toBe("b");
+  p.seek(112_000);
+  expect(p.session?.camera).toBe("b");
+});
+
+test("ends a scrub when the player leaves the page", () => {
+  const p = playback();
+  p.scrub(150_000);
+  p.hostDisconnected();
+  expect(p.scrubbing).toBe(false);
+});

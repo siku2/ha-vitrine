@@ -1,6 +1,6 @@
 import { type CssColor, themeColor } from "./color";
 import type { EpochMs } from "./epoch";
-import { type DetectionKind, type Footage, type Session, mergeSpans, recordingAt } from "./footage";
+import { type DetectionKind, type Footage, mergeSpans, recordingAt } from "./footage";
 
 // Easy to tell apart, also for color-blind people. The names are always next to them.
 const COLORS = (
@@ -15,11 +15,6 @@ export const cameraColors = (picked: readonly (CssColor | undefined)[]): CssColo
   return picked.map((c) => c ?? colors[next++ % colors.length]!);
 };
 
-// An event with the camera that recorded it.
-export interface CameraSession extends Session {
-  camera: string;
-}
-
 // The part of a camera's footage that has one of `kinds`. No kinds means everything.
 export const filterFootage = (footage: Footage, kinds: ReadonlySet<DetectionKind>): Footage => {
   if (kinds.size === 0) return footage;
@@ -33,9 +28,7 @@ export const filterFootage = (footage: Footage, kinds: ReadonlySet<DetectionKind
 };
 
 // The footage of several cameras as one, for a shared clock.
-export const joinFootage = (
-  cameras: ReadonlyMap<string, Footage>,
-): Omit<Footage, "sessions"> & { sessions: CameraSession[] } => ({
+export const joinFootage = (cameras: ReadonlyMap<string, Footage>): Footage => ({
   recordings: mergeSpans([...cameras.values()].flatMap((f) => f.recordings)),
   sessions: [...cameras]
     .flatMap(([camera, f]) => f.sessions.map((s) => ({ ...s, camera })))

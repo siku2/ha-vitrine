@@ -18,7 +18,7 @@ class ProtectSource extends ProtectClient implements FootageSource {
     return html`<vitrine-clip-player
       .frame=${frame}
       .recordings=${footage?.recordings}
-      .clips=${this.clips(entity)}
+      .open=${this.opener(entity)}
       .poster=${session && this.thumbnail(entity, session)}
     ></vitrine-clip-player>`;
   }

@@ -84,4 +84,22 @@ describe("downloads", () => {
     await settled();
     expect(revoked).toHaveBeenCalledTimes(5);
   });
+
+  test("keeps fewer clips per player when there are many", async () => {
+    const players = [clips(), clips(), clips(), clips()];
+    for (const [n, c] of players.entries())
+      for (let i = 0; i < 3; i++) {
+        const at = n * 100_000 + i * 1000;
+        const url = c.load(span(at, at + 500));
+        await settled();
+        answers.get(String(at))!();
+        await url;
+      }
+    await settled();
+    expect(revoked.mock.calls.flat()).toContain("300000");
+    expect(revoked.mock.calls.flat()).not.toContain("301000");
+    for (const c of players) c.release();
+    await settled();
+    expect(revoked).toHaveBeenCalledTimes(12);
+  });
 });

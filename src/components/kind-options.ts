@@ -16,3 +16,6 @@ export const kindOptions = (
     icon: html`<ha-icon slot="icon" .icon=${KIND_ICONS[value]}></ha-icon>`,
   }));
 };
+
+// Always the same function, or the menu would render with every frame.
+export const countEvents = (count: number): string => t("some_events", { count });

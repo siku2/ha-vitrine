@@ -42,3 +42,12 @@ test("lines the small tiles up with the large one", () => {
   expect(c!.width).toBeCloseTo(a!.width);
   expect(b!.width).toBeGreaterThan(3 * a!.width);
 });
+
+test("places every tile in a box that is too small for them", () => {
+  for (const size of [
+    { width: 0, height: 0 },
+    { width: 300, height: 0 },
+    { width: 20, height: 20 },
+  ])
+    expect(arrange([true, false, false, false], size, 8)).toHaveLength(4);
+});

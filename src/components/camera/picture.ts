@@ -26,6 +26,7 @@ export class VitrineCameraPicture extends LitElement {
     crop: { attribute: false },
     small: { type: Boolean },
     follows: { type: Boolean },
+    lost: { type: Boolean },
     failed: { state: true },
   };
   declare hass?: HomeAssistant;
@@ -41,12 +42,15 @@ export class VitrineCameraPicture extends LitElement {
   declare small?: boolean;
   // Another camera runs the clock.
   declare follows?: boolean;
+  // The recordings couldn't be loaded.
+  declare lost?: boolean;
   // The live stream shows an error.
   declare failed?: boolean;
 
   private message(hass: HomeAssistant, entity: string, playback: Playback): string | undefined {
     if (playback.showsLive)
       return hass.states[entity]?.state === "unavailable" ? t("camera.offline") : undefined;
+    if (this.lost) return t("footage.failed");
     const gap = this.footage && !recordingAt(this.footage.recordings, playback.time);
     return gap && !playback.scrubbing ? t("no_recording") : undefined;
   }

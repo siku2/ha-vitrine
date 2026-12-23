@@ -16,8 +16,6 @@ export interface FootageSource {
     footage: Footage | undefined,
     cropped: boolean,
   ): TemplateResult;
-  // Frees the video of a camera that isn't shown anymore.
-  release(entity: string): void;
 }
 
 // The footage from `length` ago until now.

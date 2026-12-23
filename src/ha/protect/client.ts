@@ -57,7 +57,7 @@ export class ProtectClient {
   private modes = new Map<string, string>();
   private days = new Map<string, Day>();
   private urls = new SignedUrls();
-  private downloads = new Map<string, ProtectClips>();
+  private openers = new Map<string, () => ProtectClips>();
 
   constructor(hass: HomeAssistant) {
     this.hass = hass;
@@ -193,12 +193,12 @@ export class ProtectClient {
     return this.urls.get(this.hass, `/api/unifiprotect/thumbnail/${camera.nvr}/${id}?width=320`);
   }
 
-  // The camera's downloaded video.
-  protected clips(entity: string): ProtectClips {
-    const clips =
-      this.downloads.get(entity) ?? new ProtectClips((span) => this.signVideo(entity, span));
-    this.downloads.set(entity, clips);
-    return clips;
+  // Makes the downloads for a player. The function stays the same for a camera.
+  protected opener(entity: string): () => ProtectClips {
+    const open =
+      this.openers.get(entity) ?? (() => new ProtectClips((span) => this.signVideo(entity, span)));
+    this.openers.set(entity, open);
+    return open;
   }
 
   private async signVideo(entity: string, span: Span): Promise<string> {
@@ -206,11 +206,5 @@ export class ProtectClient {
     const from = toInstant(span.start).toString();
     const to = toInstant(span.end).toString();
     return this.urls.get(this.hass, `/api/unifiprotect/video/${nvr}/${id}/${from}/${to}`);
-  }
-
-  // Frees a camera's downloaded video.
-  release(entity: string): void {
-    this.downloads.get(entity)?.release();
-    this.downloads.delete(entity);
   }
 }

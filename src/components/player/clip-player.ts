@@ -32,6 +32,8 @@ export interface Clips {
   // Downloads a chunk and returns its URL.
   load(span: Span): Promise<string>;
   prefetch(span: Span): void;
+  // Frees all downloads.
+  release(): void;
 }
 
 interface Loaded {
@@ -46,7 +48,7 @@ export class VitrineClipPlayer extends LitElement {
   static properties = {
     frame: { attribute: false },
     recordings: { attribute: false },
-    clips: { attribute: false },
+    open: { attribute: false },
     poster: { attribute: false },
     chunk: { state: true },
     loaded: { state: true },
@@ -55,13 +57,15 @@ export class VitrineClipPlayer extends LitElement {
 
   declare frame?: Frame;
   declare recordings?: readonly Span[];
-  declare clips?: Clips;
+  // Makes the downloads. The player frees them when it leaves the page.
+  declare open?: () => Clips;
   // Shows until the video is there.
   declare poster?: AsyncUrl;
   // The chunk at the current time.
   declare chunk?: Span;
   declare loaded?: Loaded;
 
+  private clips?: Clips;
   private loading?: Span;
   declare failed?: Span;
   // The chunk in the video element.
@@ -69,6 +73,24 @@ export class VitrineClipPlayer extends LitElement {
   // The last one, so a failed download isn't tried again with every frame.
   private prefetched?: Span;
   private callback?: number;
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this.requestUpdate();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.close();
+  }
+
+  private close(): void {
+    this.clips?.release();
+    this.clips = undefined;
+    this.loading = this.source = this.prefetched = undefined;
+    this.chunk = this.loaded = this.failed = undefined;
+    this.video?.removeAttribute("src");
+  }
 
   private get video(): HTMLVideoElement | null {
     return this.renderRoot.querySelector("video");
@@ -78,7 +100,7 @@ export class VitrineClipPlayer extends LitElement {
     this.dispatchEvent(new WaitingEvent(waiting));
   }
 
-  private async open(clips: Clips, span: Span): Promise<void> {
+  private async download(clips: Clips, span: Span): Promise<void> {
     this.loading = span;
     try {
       const src = await clips.load(span);
@@ -143,13 +165,15 @@ export class VitrineClipPlayer extends LitElement {
   };
 
   protected willUpdate(changed: PropertyValues<this>): void {
-    const { frame, clips, chunk } = this;
-    if (!frame || !clips) return;
+    if (changed.has("open")) this.close();
+    const { frame, chunk } = this;
+    if (!frame || !this.open || !this.isConnected) return;
+    const clips = (this.clips ??= this.open());
     if (changed.has("frame") && changed.get("frame")?.seeks !== frame.seeks)
       this.failed = undefined;
     // Refreshed recordings can be cut differently. The current chunk stays.
     const stays = chunk && chunk.start <= frame.at && frame.at < chunk.end;
-    if (!stays || changed.has("clips")) this.chunk = clips.chunkAt(this.recordings ?? [], frame.at);
+    if (!stays) this.chunk = clips.chunkAt(this.recordings ?? [], frame.at);
   }
 
   protected updated(): void {
@@ -166,7 +190,7 @@ export class VitrineClipPlayer extends LitElement {
     if (!loaded || !sameSpan(loaded.span, chunk)) {
       video.pause();
       if (frame.scrubbing) return this.wait(false);
-      if (!sameSpan(this.loading, chunk)) void this.open(clips, chunk);
+      if (!sameSpan(this.loading, chunk)) void this.download(clips, chunk);
       this.wait(true);
       return;
     }

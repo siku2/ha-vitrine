@@ -157,6 +157,7 @@ const urlFor = (path: string): string => {
   if (url.pathname.startsWith(PICTURE)) {
     const scene = sceneBy((s) => s.id, url.pathname.slice(PICTURE.length));
     const time = Number(url.searchParams.get("time")) || Temporal.Now.instant().epochMilliseconds;
+    if (scene?.id === settings.offline) return path;
     // HA's player adds parameters to the end.
     return scene ? `${still(scene, time, [])}#` : path;
   }
@@ -183,7 +184,7 @@ const entitiesOf = (scene: Scene): FakeEntity[] => {
       platform: "unifiprotect",
       attributes: {
         supported_features: STREAM,
-        ...(!offline && { entity_picture: `${PICTURE}${scene.id}?token=fake` }),
+        entity_picture: `${PICTURE}${scene.id}?token=fake`,
       },
     },
     {

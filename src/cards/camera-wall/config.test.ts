@@ -18,3 +18,12 @@ test("takes a list of cameras", () => {
   expect(parseConfig({ type, cameras: [...cameras, {}] }).cameras).toEqual(cameras);
   expect(() => parseConfig({ type })).toThrow("cameras");
 });
+
+test("takes a list where no camera is picked yet", () => {
+  expect(parseConfig({ type, cameras: [{ name: "Garden" }] }).cameras).toEqual([]);
+});
+
+test("ignores a crop of 0", () => {
+  const cameras = [{ entity: "camera.garden", crop: { left: 0, top: 0 } }];
+  expect(parseConfig({ type, cameras }).cameras).toEqual([{ entity: "camera.garden" }]);
+});
