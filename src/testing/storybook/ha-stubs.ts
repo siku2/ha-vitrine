@@ -1,7 +1,8 @@
 import * as mdi from "@mdi/js";
 import { LitElement, css, html } from "lit";
-import "./ha-dropdown";
-import "./ha-more-info-dialog";
+import { provideContexts } from "~/testing/ha-frontend/contexts";
+import "~/testing/ha-frontend/dialog";
+import { fakeHass } from "~/testing/hass";
 
 const paths = mdi as Record<string, string>;
 
@@ -103,3 +104,6 @@ class HaCard extends LitElement {
 customElements.define("ha-icon", HaIcon);
 customElements.define("ha-card", HaCard);
 customElements.define("ha-state-icon", HaStateIcon);
+
+// The cards with cameras replace this one.
+provideContexts(fakeHass({ language: "en" }));

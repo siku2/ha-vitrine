@@ -16,7 +16,7 @@
     "build-storybook": "storybook build",
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
-    "update-ha-player": "node src/testing/ha-player/update.ts"
+    "update-ha-frontend": "node src/testing/ha-frontend/update.ts"
   },
   "dependencies": {
     "lit": "3.3.3"
@@ -29,6 +29,8 @@
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-docs": "11.0.2",
     "@storybook/web-components-vite": "11.0.2",
+    "@vvo/tzdb": "6.204.0",
+    "deep-clone-simple": "1.1.1",
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
     "hls.js": "1.7.4",
@@ -42,6 +44,7 @@
     "storybook": "11.0.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2",
+    "weekstart": "2.0.0",
     "yaml": "2.9.1"
   },
   "engines": {
