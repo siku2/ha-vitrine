@@ -10,7 +10,12 @@ export interface FootageSource {
   load(entity: string, range: Span): Promise<Footage>;
   thumbnail(entity: string, session: Session): AsyncUrl;
   // The recorded picture, with the events of `vitrine-clip-player`.
-  recorded(entity: string, frame: Frame, footage: Footage | undefined): TemplateResult;
+  recorded(
+    entity: string,
+    frame: Frame,
+    footage: Footage | undefined,
+    cropped: boolean,
+  ): TemplateResult;
   // Frees the video of a camera that isn't shown anymore.
   release(entity: string): void;
 }

@@ -28,6 +28,8 @@ interface Scene {
   kinds: Partial<Record<DetectionKind, number>>;
   // The last event was this many minutes ago.
   lastMinutes: number;
+  // A square picture with a round image in it.
+  fisheye?: true;
 }
 
 export const SCENES: Scene[] = [
@@ -54,6 +56,15 @@ export const SCENES: Scene[] = [
     hue: 210,
     kinds: { vehicle: 5, person: 3, motion: 2 },
     lastMinutes: 95,
+  },
+  {
+    id: "camera.carport",
+    name: "Carport",
+    seed: 31,
+    hue: 50,
+    kinds: { person: 4, vehicle: 3, motion: 2 },
+    lastMinutes: 12,
+    fisheye: true,
   },
 ];
 
@@ -125,6 +136,9 @@ const detectionsFor = (scene: Scene, now: number): Detection[] => {
   return out;
 };
 
+const sizeOf = (scene: Scene | undefined): [width: number, height: number] =>
+  scene?.fisheye ? [480, 480] : [640, 360];
+
 const PRE_MS = 3_000;
 const POST_MS = 5_000;
 
@@ -147,6 +161,14 @@ const draw = (
   detections: readonly Detection[],
 ): void => {
   const day = daylight(t);
+  ctx.save();
+  if (scene.fisheye) {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, w / 2, 0, 2 * Math.PI);
+    ctx.clip();
+  }
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
   const light = (l: number) =>
     day > 0.15 ? `hsl(${scene.hue} 30% ${l * day + 8}%)` : `hsl(0 0% ${l * 0.35}%)`;
@@ -178,6 +200,8 @@ const draw = (
     ctx.fill(new Path2D(icon));
     ctx.restore();
   }
+
+  ctx.restore();
 
   ctx.font = `${Math.round(h * 0.045)}px monospace`;
   ctx.fillStyle = "#fff";
@@ -230,7 +254,8 @@ class FakeCamera extends LitElement {
   }
 
   protected render() {
-    return html`<canvas width="640" height="360"></canvas>`;
+    const [width, height] = sizeOf(this.scene);
+    return html`<canvas width=${width} height=${height}></canvas>`;
   }
 
   static styles = css`
@@ -241,7 +266,7 @@ class FakeCamera extends LitElement {
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
   `;
 }
@@ -330,6 +355,8 @@ export const cameraHass = (language: string): HomeAssistant => ({
   hassUrl: (path = "") => {
     const url = new URL(path, "http://ha");
     const scene = SCENES.find((s) => url.pathname === PICTURE + s.id);
-    return scene ? picture(640, 360, scene, Number(url.searchParams.get("time")), []) : path;
+    return scene
+      ? picture(...sizeOf(scene), scene, Number(url.searchParams.get("time")), [])
+      : path;
   },
 });

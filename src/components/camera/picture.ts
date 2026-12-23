@@ -1,11 +1,14 @@
 import { LitElement, css, html, nothing } from "lit";
+import "~/components/crop";
 import type { Audio } from "~/components/player/audio";
 import { messageStyles } from "~/components/player/message";
 import type { Playback } from "~/components/player/playback";
+import type { Crop } from "~/design/crop";
 import { type Footage, recordingAt } from "~/design/footage";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
 import "./live";
+import { cameraRatio } from "./ratio";
 import type { FootageSource } from "./source";
 
 // One camera's live or recorded picture at the time of `playback`.
@@ -19,6 +22,7 @@ export class VitrineCameraPicture extends LitElement {
     // The object stays the same while its time moves, so every render of the host counts.
     playback: { attribute: false, hasChanged: () => true },
     audio: { attribute: false },
+    crop: { attribute: false },
   };
   declare hass?: HomeAssistant;
   declare source?: FootageSource;
@@ -27,6 +31,7 @@ export class VitrineCameraPicture extends LitElement {
   declare footage?: Footage;
   declare playback?: Playback;
   declare audio?: Audio;
+  declare crop?: Crop;
 
   private message(hass: HomeAssistant, entity: string, playback: Playback): string | undefined {
     if (playback.showsLive)
@@ -40,17 +45,26 @@ export class VitrineCameraPicture extends LitElement {
     if (!hass || !source || !entity || !playback || !audio) return nothing;
     const { time: at, playing, speed, scrubbing, seeks } = playback;
     const message = this.message(hass, entity, playback);
-    return html`${
-      playback.showsLive
-        ? html`<vitrine-camera-live
-            .hass=${hass}
-            .entity=${entity}
-            .muted=${audio.muted}
-            .volume=${audio.volume}
-            .paused=${playback.held}
-          ></vitrine-camera-live>`
-        : source.recorded(entity, { at, playing, speed, scrubbing, seeks, ...audio }, footage)
-    }${message ? html`<div class="message">${message}</div>` : nothing}`;
+    const picture = playback.showsLive
+      ? html`<vitrine-camera-live
+          .hass=${hass}
+          .entity=${entity}
+          .muted=${audio.muted}
+          .volume=${audio.volume}
+          .paused=${playback.held}
+        ></vitrine-camera-live>`
+      : source.recorded(
+          entity,
+          { at, playing, speed, scrubbing, seeks, ...audio },
+          footage,
+          !!this.crop,
+        );
+    return html`<vitrine-crop
+        .crop=${this.crop}
+        .ratio=${cameraRatio(entity)}
+        @ratio-change=${() => this.requestUpdate()}
+        >${picture}</vitrine-crop
+      >${message ? html`<div class="message">${message}</div>` : nothing}`;
   }
 
   static styles = [

@@ -262,7 +262,7 @@ class HaMoreInfoDialog extends LitElement {
 
 customElements.define("ha-more-info-dialog", HaMoreInfoDialog);
 
-// Opens it for every card, like HA. It goes next to the card for the story's theme.
+// Opens it for every card. Like in HA, there is only one, and it changes while it is open. It goes next to the card for the story's theme.
 window.addEventListener("hass-more-info", (e) => {
   const { entityId, data } = e.detail;
   const card = e
@@ -271,10 +271,12 @@ window.addEventListener("hass-more-info", (e) => {
       (n): n is HTMLElement & { hass: HomeAssistant } => n instanceof HTMLElement && "hass" in n,
     );
   if (!card) return;
-  const dialog = Object.assign(document.createElement("ha-more-info-dialog"), {
-    hass: card.hass,
-    entity: entityId,
-    data,
-  });
+  const props = { hass: card.hass, entity: entityId, data };
+  const open = document.querySelector("ha-more-info-dialog");
+  if (open) {
+    Object.assign(open, props);
+    return;
+  }
+  const dialog = Object.assign(document.createElement("ha-more-info-dialog"), props);
   document.querySelector(".theme")?.append(dialog);
 });

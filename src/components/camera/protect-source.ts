@@ -7,8 +7,14 @@ import { PRE_MS, ProtectClient, hasRecordings } from "~/ha/protect/client";
 import type { FootageSource } from "./source";
 
 class ProtectSource extends ProtectClient implements FootageSource {
-  recorded(entity: string, frame: Frame, footage: Footage | undefined): TemplateResult {
-    const session = sessionAt(footage?.sessions ?? [], frame.at, PRE_MS);
+  recorded(
+    entity: string,
+    frame: Frame,
+    footage: Footage | undefined,
+    cropped: boolean,
+  ): TemplateResult {
+    // Protect cuts its thumbnails around the detection. The crop is for the whole picture.
+    const session = cropped ? undefined : sessionAt(footage?.sessions ?? [], frame.at, PRE_MS);
     return html`<vitrine-clip-player
       .frame=${frame}
       .recordings=${footage?.recordings}

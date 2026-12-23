@@ -1,4 +1,5 @@
 import { LitElement, type PropertyValues, css, html, nothing, unsafeCSS } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
 import type { AsyncUrl } from "~/components/async-url";
 import type { SessionPickEvent } from "~/components/event-list";
 import "~/components/event-list";
@@ -12,7 +13,7 @@ import {
   type Position,
   type WaitingEvent,
 } from "~/components/player/playback";
-import type { AudioChangeEvent } from "~/components/player/player";
+import type { AudioChangeEvent, CropToggleEvent } from "~/components/player/player";
 import "~/components/player/player";
 import type { ScrubEvent, SeekEvent, SkipEvent, ZoomEvent } from "~/components/timeline";
 import "~/components/timeline";
@@ -23,11 +24,13 @@ import {
   KIND_ICONS,
   type Session,
 } from "~/design/footage";
+import { type Crop, cropRatio } from "~/design/crop";
 import { tokens } from "~/design/tokens";
 import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import { type MoreInfoData, MoreInfoFailedEvent, moreInfo } from "~/ha/more-info";
 import { localize as t } from "~/i18n";
 import "./picture";
+import { DEFAULT_RATIO, cameraRatio } from "./ratio";
 import { type FootageSource, recentFootage } from "./source";
 
 const VIEW_TAG = "vitrine-camera-view";
@@ -36,7 +39,9 @@ const HOUR = 3_600_000;
 const HISTORY = Temporal.Duration.from({ hours: 48 });
 const REFRESH = Temporal.Duration.from({ minutes: 1 });
 
-const RATIO = 16 / 9;
+// Other crops get black bars. The controls and the timeline need the space.
+const MIN_RATIO = 3 / 4;
+const MAX_RATIO = 5 / 2;
 const LIST_PX = 300;
 const GAP_PX = 16;
 const PADDING_PX = 24;
@@ -48,6 +53,12 @@ interface ViewState extends Position {
   entity: string;
   span: number;
   filter: ReadonlySet<DetectionKind>;
+  whole: boolean;
+}
+
+interface ViewInput {
+  source: FootageSource;
+  crop?: Crop;
 }
 
 // HA removes the view for its settings page. Kept per dialog, and HA makes a new one each time
@@ -61,9 +72,16 @@ const dialogOf = (node: Element): Element | undefined => {
   return root instanceof ShadowRoot ? dialogOf(root.host) : undefined;
 };
 
-// Opens a camera in HA's dialog. With a `source`, it shows the recordings too.
-export const openCamera = (node: HTMLElement, entity: string, source?: FootageSource): void =>
-  moreInfo(node, entity, source && { tag: VIEW_TAG, input: source });
+// Opens a camera in HA's dialog. With a `source`, it shows the recordings too and can be cropped.
+export const openCamera = (
+  node: HTMLElement,
+  entity: string,
+  source?: FootageSource,
+  crop?: Crop,
+): void => {
+  const input: ViewInput | undefined = source && { source, crop };
+  moreInfo(node, entity, input && { tag: VIEW_TAG, input });
+};
 
 // A camera with its recordings, for HA's more-info dialog.
 export class VitrineCameraView extends LitElement {
@@ -74,19 +92,25 @@ export class VitrineCameraView extends LitElement {
     span: { state: true },
     filter: { state: true },
     audio: { state: true },
+    whole: { state: true },
   };
 
   declare hass?: HomeAssistant;
   declare stateObj?: HassEntityState;
-  declare data?: MoreInfoData<FootageSource>;
+  declare data?: MoreInfoData<ViewInput>;
   // How much time the timeline covers, in ms.
   declare span: number;
   // The kinds of events to show. Empty shows all.
   declare filter: ReadonlySet<DetectionKind>;
   declare audio: Audio;
+  // Shows the whole picture instead of the cropped one.
+  declare whole: boolean;
 
   private entity?: string;
   private dialog?: Element;
+  private ratio = DEFAULT_RATIO;
+  // The ratio that HA sized the dialog for.
+  private fitted?: number;
   private playback = new Playback(this);
   private wide = matchMedia(WIDE);
   private footage = new Loader<Footage>(this, REFRESH);
@@ -99,10 +123,15 @@ export class VitrineCameraView extends LitElement {
     this.span = HOUR;
     this.filter = new Set();
     this.audio = loadAudio();
+    this.whole = false;
   }
 
   private get source(): FootageSource | undefined {
-    return this.data?.vitrine.input;
+    return this.data?.vitrine.input.source;
+  }
+
+  private get crop(): Crop | undefined {
+    return this.whole ? undefined : this.data?.vitrine.input.crop;
   }
 
   connectedCallback(): void {
@@ -119,8 +148,9 @@ export class VitrineCameraView extends LitElement {
   }
 
   private save(): void {
-    const { dialog, entity, span, filter } = this;
-    if (dialog && entity) states.set(dialog, { ...this.playback.position, entity, span, filter });
+    const { dialog, entity, span, filter, whole } = this;
+    if (dialog && entity)
+      states.set(dialog, { ...this.playback.position, entity, span, filter, whole });
   }
 
   private onClosed = (e: Event): void => {
@@ -134,6 +164,8 @@ export class VitrineCameraView extends LitElement {
     const source = this.source;
     if (changed.has("stateObj") && entity !== this.entity) this.select(entity);
     if (!entity || !source) return;
+    const ratio = this.crop ? cropRatio(cameraRatio(entity), this.crop) : DEFAULT_RATIO;
+    this.ratio = Math.min(Math.max(ratio, MIN_RATIO), MAX_RATIO);
     this.footage.set(recentFootage(source, entity, HISTORY));
     const footage = this.footage.value;
     if (footage !== this.playback.footage || changed.has("filter")) this.show(footage);
@@ -162,6 +194,7 @@ export class VitrineCameraView extends LitElement {
     this.playback.reset(same);
     this.span = same?.span ?? HOUR;
     this.filter = same?.filter ?? new Set();
+    this.whole = same?.whole ?? false;
   }
 
   protected performUpdate(): void {
@@ -179,18 +212,24 @@ export class VitrineCameraView extends LitElement {
     void timeline?.updateComplete.then(this.fit);
   }
 
+  protected updated(): void {
+    if (this.fitted !== undefined && this.fitted !== this.ratio) this.fit();
+  }
+
   // HA sizes the dialog for a picture that fills the width, with controls below. The list next
   // to the picture is given as less height for the controls.
   private fit = (): void => {
     const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
     const player = this.renderRoot.querySelector("vitrine-player");
     if (!stage || !player) return;
+    const ratio = this.ratio;
+    this.fitted = ratio;
     const below = stage.offsetHeight - player.offsetHeight + PADDING_PX + 8;
     const beside = this.wide.matches ? 2 * PADDING_PX + LIST_PX + GAP_PX : 0;
     const tell = (type: string, detail: object) =>
       this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
-    tell("camera-aspect-ratio-changed", { aspectRatio: RATIO });
-    tell("camera-controls-height-changed", { height: `${Math.round(below - beside / RATIO)}px` });
+    tell("camera-aspect-ratio-changed", { aspectRatio: ratio });
+    tell("camera-controls-height-changed", { height: `${Math.round(below - beside / ratio)}px` });
   };
 
   private onKey = (e: KeyboardEvent): void => {
@@ -261,7 +300,11 @@ export class VitrineCameraView extends LitElement {
           .hass=${hass}
           .playback=${playback}
           .audio=${this.audio}
+          .cropped=${this.data?.vitrine.input.crop ? !this.whole : undefined}
+          style=${styleMap({ aspectRatio: String(this.ratio) })}
           .offline=${hass.states[entity]?.state === "unavailable"}
+          @crop-toggle=${(e: CropToggleEvent) => (this.whole = !e.cropped)}
+          @ratio-change=${() => this.requestUpdate()}
           @audio-change=${(e: AudioChangeEvent) => this.setAudio(e.audio)}
         >
           <vitrine-camera-picture
@@ -271,6 +314,7 @@ export class VitrineCameraView extends LitElement {
             .footage=${this.footage.value}
             .playback=${playback}
             .audio=${this.audio}
+            .crop=${this.crop}
             @frame-time=${(e: FrameTimeEvent) => playback.follow(e.at)}
             @waiting-change=${(e: WaitingEvent) => playback.wait(e.waiting)}
             @sound-blocked=${this.onSoundBlocked}
