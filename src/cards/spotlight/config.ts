@@ -45,7 +45,7 @@ export type SpotlightConfig = ReturnType<typeof parse>;
 
 export const parseConfig = (config: unknown): SpotlightConfig => {
   const c = parse(config);
-  expect(c.device !== undefined || c.entity !== undefined, "config.required_any", {
+  expect(c.device !== undefined || c.entity !== undefined, "entity", "config.required_any", {
     options: ["entity", "device"],
   });
   return c;

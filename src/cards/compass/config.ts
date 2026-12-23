@@ -58,16 +58,22 @@ export const parseConfig = (config: unknown): CompassConfig => {
   const types = c.layers.map((l) => l.type);
   // The header and footer name layers by type.
   for (const layer of LAYER_TYPES)
-    expect(types.filter((t) => t === layer).length <= 1, "config.one_layer", { layer });
+    expect(types.filter((t) => t === layer).length <= 1, "layers", "config.one_layer", { layer });
   if (c.header && c.header !== "none")
-    expect(types.includes(c.header), "config.no_layer", { option: "header", layer: c.header });
+    expect(types.includes(c.header), "header", "config.no_layer", {
+      option: "header",
+      layer: c.header,
+    });
   // A name shows in the header, so it needs one.
-  expect(c.name === undefined || c.header !== "none", "config.name_without_header");
+  expect(c.name === undefined || c.header !== "none", "name", "config.name_without_header");
   if (c.footer !== "none")
     c.footer?.forEach((item, i) => {
       if (typeof item !== "string") return;
       const layer = statLayer(item);
-      expect(types.includes(layer), "config.no_layer", { option: `footer[${i}]`, layer });
+      expect(types.includes(layer), `footer[${i}]`, "config.no_layer", {
+        option: `footer[${i}]`,
+        layer,
+      });
     });
   return c;
 };

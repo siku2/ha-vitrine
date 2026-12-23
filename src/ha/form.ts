@@ -1,4 +1,5 @@
 import { type StringKey, localize } from "~/i18n";
+import { type ValueError, valueErrors } from "~/schema";
 
 // The subset of HA's `ha-form` schema that the config forms use.
 export interface Field {
@@ -48,8 +49,33 @@ export const formText = {
   computeHelper: (f: Field) => text(HELPERS, f),
 };
 
-export const configForm = (schema: Field[], parse: (config: unknown) => unknown): ConfigForm => ({
-  schema,
-  assertConfig: parse,
-  ...formText,
-});
+// Where each field's value is in the config.
+const pathsOf = (schema: Field[], parent = ""): [Field, string][] =>
+  schema.flatMap((f): [Field, string][] => {
+    const path = parent && f.name ? `${parent}.${f.name}` : parent || f.name;
+    return f.schema ? pathsOf(f.schema, f.flatten ? parent : path) : [[f, path]];
+  });
+
+// HA closes the visual editor when `assertConfig` throws. It only throws for configs that the form
+// can't show. Other errors replace the helper of their field, and the preview shows them too.
+export const configForm = (schema: Field[], parse: (config: unknown) => unknown): ConfigForm => {
+  const paths = new Map(pathsOf(schema));
+  let errors: ValueError[] = [];
+  const errorText = (f: Field): string | undefined => {
+    const path = paths.get(f);
+    if (path === undefined) return undefined;
+    const own = errors.find((e) => e.option === path);
+    if (own) return own.describe(formText.computeLabel(f) ?? path);
+    // Lists are one field.
+    return errors.find((e) => e.option.startsWith(`${path}[`))?.message;
+  };
+  return {
+    schema,
+    // HA calls this before it renders the form with a changed config.
+    assertConfig: (config) => {
+      errors = valueErrors(parse, config);
+    },
+    computeLabel: formText.computeLabel,
+    computeHelper: (f) => errorText(f) ?? formText.computeHelper(f),
+  };
+};
