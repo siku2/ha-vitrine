@@ -2,7 +2,7 @@ import { LitElement, css, html } from "lit";
 import type { EpochMs } from "~/design/epoch";
 import type { Detection } from "~/design/footage";
 import { FrameLoop } from "~/design/motion";
-import "~/testing/ha-player/player.js";
+import "~/testing/ha-frontend/frontend.js";
 import { type Scene, draw, sizeOf } from "./scenes";
 
 // The fake camera's video, drawn from the made-up scene.

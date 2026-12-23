@@ -3,6 +3,7 @@ import addonDocs from "@storybook/addon-docs";
 import { definePreview } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
 import "roboto-fontface/css/roboto/roboto-fontface.css";
+import "~/testing/ha-frontend/theme.css";
 import "~/testing/storybook/ha-stubs";
 
 export default definePreview({

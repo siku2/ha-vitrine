@@ -2,7 +2,7 @@ import { epochMs } from "~/design/epoch";
 import type { Detection, DetectionKind, Span } from "~/design/footage";
 import type { HomeAssistant } from "~/ha/hass";
 import type { MediaItem } from "~/ha/media";
-import { provideContexts } from "~/testing/ha-player/contexts";
+import { provideContexts } from "~/testing/ha-frontend/contexts";
 import { type FakeEntity, fakeHass } from "~/testing/hass";
 import {
   HISTORY,

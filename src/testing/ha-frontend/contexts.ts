@@ -1,4 +1,5 @@
 import type { HomeAssistant } from "~/ha/hass";
+import strings from "./strings.json" with { type: "json" };
 
 type Callback = (value: unknown, unsubscribe: () => void) => void;
 
@@ -9,14 +10,29 @@ interface ContextRequest extends Event {
   subscribe?: boolean;
 }
 
-// The strings that HA's player shows.
-const STRINGS: Record<string, string> = {
-  "ui.components.web-rtc-player.start_failed": "Failed to start the WebRTC stream: {message}",
-  "ui.components.web-rtc-player.no_connection": "Could not connect the WebRTC stream.",
-};
+const AREA = { area_id: "outside", name: "Outside", floor_id: null };
 
 const localize = (key: string, values: Record<string, string> = {}): string =>
-  (STRINGS[key] ?? key).replaceAll(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
+  ((strings as Record<string, string>)[key] ?? "").replaceAll(
+    /\{(\w+)\}/g,
+    (_, name: string) => values[name] ?? "",
+  );
+
+// The rest of the `hass` object, which only HA's own components use.
+export const frontendHass = (hass: HomeAssistant) => ({
+  ...hass,
+  localize,
+  language: hass.locale.language,
+  translationMetadata: { fragments: [], translations: {} },
+  user: { is_admin: true },
+  auth: {},
+  areas: { [AREA.area_id]: AREA },
+  floors: {},
+  devices: Object.fromEntries(
+    Object.entries(hass.devices).map(([id, d]) => [id, { ...d, area_id: AREA.area_id }]),
+  ),
+  config: { ...hass.config, components: ["stream"], state: "RUNNING" },
+});
 
 let contexts: Record<string, unknown> = {};
 const subscribers = new Map<Callback, string>();
@@ -31,15 +47,16 @@ document.addEventListener("context-request", (e) => {
 });
 
 // HA's own components get their data from contexts of the page instead of a `hass` property.
-export const provideContexts = (hass: HomeAssistant, connection: object): void => {
-  const { locale } = hass;
+export const provideContexts = (hass: HomeAssistant, connection: object = {}): void => {
+  const full = frontendHass(hass);
+  const { locale, language, translationMetadata, auth, config, user } = full;
   const hassUrl = (path?: string) => hass.hassUrl(path);
   contexts = {
-    hassApi: hass,
+    hassApi: full,
     hassConnection: { connected: true, connection, hassUrl },
-    hassConfig: { auth: {}, config: { components: ["stream"], state: "RUNNING" } },
-    hassFormatters: hass,
-    hassInternationalization: { localize, locale, language: locale.language },
+    hassConfig: { auth, config, user },
+    hassFormatters: full,
+    hassInternationalization: { localize, locale, language, translationMetadata },
   };
   for (const [callback, context] of subscribers)
     callback(contexts[context], () => subscribers.delete(callback));

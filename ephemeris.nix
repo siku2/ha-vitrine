@@ -2,7 +2,10 @@
 
 let
   # Bundled from Home Assistant.
-  haPlayer = "src/testing/ha-player/player.js";
+  haFrontend = [
+    "src/testing/ha-frontend/frontend.js"
+    "src/testing/ha-frontend/theme.css"
+  ];
   repositoryAdmin = {
     actorType = "RepositoryRole";
     actorId = 5;
@@ -152,7 +155,9 @@ in
       enable = true;
       formatter.enable = true;
     };
-    paths.${haPlayer}.format = false;
+    paths = lib.genAttrs haFrontend (_: {
+      format = false;
+    });
     typos = {
       enable = true;
       default.extendWords.hass = "hass";
@@ -161,13 +166,13 @@ in
         "src/i18n/*.ts"
         "!src/i18n/en.ts"
         "!src/i18n/index.ts"
-        haPlayer
-      ];
+      ]
+      ++ haFrontend;
     };
     vale = {
       enable = true;
       basedOnStyles = [ "ai-tells" ];
-      exclude = [ haPlayer ];
+      exclude = haFrontend;
     };
 
     commitMessage = {

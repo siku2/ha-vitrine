@@ -1,49 +1,4 @@
-import { LitElement, css, html } from "lit";
-import "~/testing/storybook/ha-dropdown";
-import "~/testing/storybook/ha-icon-button";
-
-// Stand-ins for the HA controls that custom card editors use. HA's card editor loads the real ones.
-
-const buttonStyles = css`
-  button {
-    all: unset;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    cursor: pointer;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--primary-color);
-  }
-`;
-
-class MockHaButton extends LitElement {
-  static styles = [
-    buttonStyles,
-    css`
-      button {
-        height: 32px;
-        padding: 0 12px;
-        border-radius: 9999px;
-        font-weight: 500;
-        color: var(--primary-color);
-        background: color-mix(in srgb, var(--primary-color) 12%, transparent);
-      }
-      button:hover {
-        background: color-mix(in srgb, var(--primary-color) 20%, transparent);
-      }
-      ::slotted([slot="start"]) {
-        --mdc-icon-size: 18px;
-      }
-    `,
-  ];
-
-  protected render() {
-    return html`<button><slot name="start"></slot><slot></slot></button>`;
-  }
-}
-
+// Stand-in for the HA control that custom card editors use. HA's card editor loads the real one.
 // Drags the children of its first child by the element matching `handle-selector`. Sends `item-moved` like HA's.
 class MockHaSortable extends HTMLElement {
   private from?: number;
@@ -97,5 +52,4 @@ class MockHaSortable extends HTMLElement {
   }
 }
 
-customElements.define("ha-button", MockHaButton);
 customElements.define("ha-sortable", MockHaSortable);
