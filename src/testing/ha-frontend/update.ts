@@ -10,22 +10,52 @@ const ENTRIES = [
   "components/ha-camera-stream",
   "components/ha-dropdown",
   "components/ha-dropdown-item",
+  "components/ha-form/ha-form",
   "components/ha-icon-button",
+  "components/ha-sortable",
   "components/ha-svg-icon",
+  "dialogs/form/dialog-form",
   "dialogs/more-info/controls/more-info-camera",
   "dialogs/more-info/ha-more-info-dialog",
+  "panels/lovelace/editor/card-editor/hui-card-element-editor",
 ];
 
-// Replaced files: parts of the dialog that cameras don't need, and what doesn't fit in Storybook.
+// HA loads most parts when they're needed. These are the ones that the cards need.
+const LOADED = [
+  /\/ha-selector-(attribute|boolean|device|entity|icon|media|number|object|select|text|ui-color)$/,
+  /\/ha-form-expandable$/,
+  /\/hui-form-editor$/,
+  /\/resources\/(sortable|virtualizer)$/,
+  /\/iconList\.json$/,
+  /^@lit-labs\/virtualizer/,
+];
+
+// Replaced files: parts that the cards don't need, and what doesn't fit in Storybook.
 const REPLACED: [file: RegExp, contents: string][] = [
   [/\/ha-more-info-(history|logbook|history-and-logbook|settings|related|details|add-to)\.ts$/, ""],
   [/\/(state-card-content|hui-section|hui-.*-card-feature|more-info-default|ha-badge)\.ts$/, ""],
+  [/\/hui-(card-layout-editor|card-visibility-editor)\.ts$/, ""],
+  // The code editor and the media browser are large.
+  [/\/(ha-code-editor|dialog-media-player-browse|show-media-browser-dialog)\.ts$/, ""],
+  // Storybook has its own.
+  [/\/components\/ha-(card|icon|state-icon)\.ts$/, ""],
+  // The real one imports all of HA's cards.
+  [
+    /\/create-card-element\.ts$/,
+    `export const getCardElementClass = (type) => customElements.get(type.replace("custom:", ""));`,
+  ],
   [/\/show-dialog-box\.ts$/, ""],
   [/\/more-info\/favorites\.ts$/, "export const getFavoritesDialogHandler = () => undefined;"],
   // HA looks for its window by name. Stories are in a frame.
   [/\/get_main_window\.ts$/, "export const mainWindow = window;"],
   [/\/custom-card-helpers\.ts$/, "export const importMoreInfoControl = () => undefined;"],
 ];
+
+const ICON_LIST = `
+  import * as icons from "@mdi/js";
+  const kebab = (name) => name.replace(/([A-Z]|\\d+)/g, "-$1").toLowerCase();
+  export default Object.keys(icons).map((name) => ({ name: kebab(name.slice(3)).slice(1), keywords: [] }));
+`;
 
 const OUT = join(import.meta.dirname, "frontend.js");
 const THEME = join(import.meta.dirname, "theme.css");
@@ -42,16 +72,20 @@ const parts: Plugin = {
       namespace: "built",
     }));
     b.onLoad({ filter: /.*/, namespace: "built" }, () => ({ contents: "{}", loader: "json" }));
-    // HA loads these when they're needed, like the editor for favorites.
-    b.onResolve({ filter: /.*/ }, ({ kind }) =>
-      kind === "dynamic-import" ? { path: "later", namespace: "later" } : undefined,
+    b.onResolve({ filter: /\/iconList\.json$/ }, ({ path }) => ({ path, namespace: "icons" }));
+    b.onLoad({ filter: /.*/, namespace: "icons" }, () => ({ contents: ICON_LIST }));
+    b.onResolve({ filter: /.*/ }, ({ kind, path }) =>
+      kind === "dynamic-import" && !LOADED.some((part) => part.test(path))
+        ? { path: "later", namespace: "later" }
+        : undefined,
     );
     b.onLoad({ filter: /.*/, namespace: "later" }, () => ({ contents: "" }));
     // Keeps the npm packages as imports. HA leaves out some of their file extensions.
     b.onResolve({ filter: /^[a-z@]/ }, ({ path }) => {
       if (path.startsWith("@home-assistant/components/")) return undefined;
       const inPackage = path.split("/").length > (path.startsWith("@") ? 2 : 1);
-      const file = inPackage && !/\.m?js$/.test(path) ? `${path}.js` : path;
+      const file =
+        inPackage && !/\.(m?js|esm)$/.test(path) ? `${path}.js` : path.replace(/\.esm$/, ".esm.js");
       return { path: file, external: true };
     });
   },
@@ -146,7 +180,7 @@ try {
     format: "esm",
     target: "es2022",
     legalComments: "none",
-    // Cameras don't call the functions that are missing.
+    // The cards don't call the functions that are missing.
     logOverride: { "import-is-undefined": "silent" },
     plugins: [parts],
     alias: {

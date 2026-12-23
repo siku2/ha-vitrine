@@ -100,6 +100,8 @@ export const fakeHass = ({
   };
   const answer = (msg: { type: string; [key: string]: unknown }): unknown => {
     switch (msg.type) {
+      case "config_entries/get":
+        return [];
       case "energy/get_prefs":
         if (!energy) throw { code: "not_found", message: "No prefs" };
         return energy;
