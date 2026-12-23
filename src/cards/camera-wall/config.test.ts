@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { themeColor } from "~/design/color";
 import { parseConfig } from "./config";
 
-const type = "custom:vitrine-cameras-card";
+const type = "custom:vitrine-camera-wall-card";
 
 test("reads theme colors", () => {
   const cameras = [{ entity: "camera.garden", color: "teal", icon: "mdi:flower" }];

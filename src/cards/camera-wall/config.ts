@@ -23,4 +23,4 @@ export type CameraItem = Infer<typeof camera>;
 
 export const parseConfig = cardConfig({ cameras: list(camera, { pending: "entity" }) });
 
-export type CamerasConfig = ReturnType<typeof parseConfig>;
+export type CameraWallConfig = ReturnType<typeof parseConfig>;

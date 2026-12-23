@@ -41,8 +41,8 @@ import type { ConfigForm } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime } from "~/ha/time";
 import { localize as t } from "~/i18n";
-import { type CameraItem, type CamerasConfig, parseConfig } from "./config";
-import { camerasForm } from "./form";
+import { type CameraItem, type CameraWallConfig, parseConfig } from "./config";
+import { cameraWallForm } from "./form";
 
 const REFRESH = Temporal.Duration.from({ minutes: 1 });
 const HISTORY = Temporal.Duration.from({ hours: 48 });
@@ -73,7 +73,7 @@ const loadAll = async (
   );
 };
 
-export class CamerasCard extends LitElement {
+export class CameraWallCard extends LitElement {
   static properties = {
     pinned: { state: true },
     kinds: { state: true },
@@ -91,7 +91,7 @@ export class CamerasCard extends LitElement {
   declare audio: Audio;
   declare size: { width: number; height: number };
 
-  private config?: CamerasConfig;
+  private config?: CameraWallConfig;
   private _hass?: HomeAssistant;
   private playback = new Playback(this);
   private footage = new Loader<ReadonlyMap<string, Footage>>(this, REFRESH);
@@ -109,10 +109,10 @@ export class CamerasCard extends LitElement {
   });
 
   static getConfigForm(): ConfigForm {
-    return camerasForm();
+    return cameraWallForm();
   }
 
-  static getStubConfig(hass: HomeAssistant): Omit<CamerasConfig, "type"> {
+  static getStubConfig(hass: HomeAssistant): Omit<CameraWallConfig, "type"> {
     const all = Object.keys(hass.states).filter((id) => id.startsWith("camera."));
     const recorded = all.filter((id) => sourceFor(hass, id));
     const cameras = (recorded.length > 0 ? recorded : all).slice(0, 4);

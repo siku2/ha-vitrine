@@ -28,7 +28,7 @@ const FISHEYE = { left: 8, right: 8, top: 36, bottom: 17 };
 const ICONS = ["mdi:door", "mdi:flower", "mdi:garage", "mdi:car"];
 
 const config = ({ count, icons }: typeof args) => ({
-  type: "custom:vitrine-cameras-card",
+  type: "custom:vitrine-camera-wall-card",
   cameras: SCENES.slice(0, count).map((s, i) => ({
     entity: s.id,
     ...(icons && ICONS[i] && { icon: ICONS[i] }),
@@ -40,10 +40,10 @@ const config = ({ count, icons }: typeof args) => ({
 let card: Card | undefined;
 let shown: Recording | undefined;
 
-const camerasCard = (a: typeof args, language: string): Card => {
+const wallCard = (a: typeof args, language: string): Card => {
   // The card wouldn't load the other recordings right away.
   if (!card?.isConnected || shown !== a.recording)
-    card = document.createElement("vitrine-cameras-card") as Card;
+    card = document.createElement("vitrine-camera-wall-card") as Card;
   shown = a.recording;
   card.setConfig(config(a));
   const { recording, network } = a;
@@ -56,7 +56,7 @@ const camerasCard = (a: typeof args, language: string): Card => {
 };
 
 export default {
-  title: "Cards/Cameras",
+  title: "Cards/Camera wall",
   args,
   argTypes: {
     count: { control: { type: "range", min: 1, max: SCENES.length } },
@@ -67,9 +67,7 @@ export default {
   },
   parameters: { fullWidth: true },
   render: (a, { globals }) =>
-    html`<div style="height: ${a.height}px">
-      ${camerasCard(a, String(globals.language ?? "en"))}
-    </div>`,
+    html`<div style="height: ${a.height}px">${wallCard(a, String(globals.language ?? "en"))}</div>`,
 } satisfies Meta<typeof args>;
 
 // Like in a panel view, where the card fills the page.
@@ -78,7 +76,7 @@ export const Default: Story = {};
 export const Editor: Story = {
   parameters: { controls: { disable: true } },
   render: (a, { globals }) => {
-    const preview = camerasCard(a, String(globals.language ?? "en"));
+    const preview = wallCard(a, String(globals.language ?? "en"));
     return cardEditor({
       card: preview,
       hass: preview.hass!,

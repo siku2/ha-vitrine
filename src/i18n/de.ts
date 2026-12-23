@@ -13,8 +13,9 @@ export const de: Strings = {
   "card.camera.name": "Vitrine Kamera",
   "card.camera.description":
     "Kamerabild, das eine Zeitleiste mit Aufnahmen und Erkennungen öffnet.",
-  "card.cameras.name": "Vitrine Kameras",
-  "card.cameras.description": "Mehrere Kameras mit einer gemeinsamen Zeitleiste ihrer Aufnahmen.",
+  "card.camera-wall.name": "Vitrine Kamerawand",
+  "card.camera-wall.description":
+    "Mehrere Kameras mit einer gemeinsamen Zeitleiste ihrer Aufnahmen.",
   grid: "Netz",
   battery: "Batterie",
   house: "Haus",

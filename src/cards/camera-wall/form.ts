@@ -39,4 +39,4 @@ const schema = (): Field[] => [
   ),
 ];
 
-export const camerasForm = (): ConfigForm => configForm(schema(), parseConfig);
+export const cameraWallForm = (): ConfigForm => configForm(schema(), parseConfig);
