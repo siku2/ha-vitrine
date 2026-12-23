@@ -87,3 +87,11 @@ test("counts everything until now as recorded for a camera that always records",
   expect(recording!.start).toBe(range.start);
   expect(recording!.end).toBeGreaterThan(range.end);
 });
+
+test("remembers that a camera always records while it's offline", async () => {
+  const client = new ProtectClient(hass("always"));
+  await client.load(CAMERA, range);
+  client.hass = hass("unavailable");
+  const { recordings } = await client.load(CAMERA, range);
+  expect(recordings[0]!.start).toBe(range.start);
+});

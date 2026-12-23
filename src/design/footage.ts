@@ -95,7 +95,7 @@ export const nextRecording = (recordings: readonly Span[], at: number): Span | u
   recordings.find((r) => r.start > at);
 
 // A time in a gap moves to a recording within `grace`. Else it moves to the recording
-// closest to it on the side of `from` it moved to, or live. Overshooting an event or
+// closest to it on the side of `from` it moved to, or live. Before the first one, it moves there. Overshooting an event or
 // stopping before it both select that event.
 export const snap = (
   recordings: readonly Span[],
@@ -115,7 +115,7 @@ export const snap = (
     if (!best || distance(r) < distance(best)) best = r;
   }
   if (forward && (!best || now - to < distance(best))) return null;
-  return best?.start ?? null;
+  return (best ?? recordings[0])?.start ?? null;
 };
 
 // Joins spans that touch or overlap.

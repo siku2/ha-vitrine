@@ -55,6 +55,11 @@ describe("recordings", () => {
     expect(snap(recordings, 33, 5, 34)).toBeNull();
   });
 
+  it("stops at the first recording", () => {
+    expect(snap(recordings, -50, 5, 100)).toBe(0);
+    expect(snap([], -50, 5, 100)).toBeNull();
+  });
+
   it("keeps small moves on the recording within the grace", () => {
     expect(snap(recordings, 18, 25, 100, 3)).toBe(20);
     expect(snap(recordings, 12, 5, 100, 3)).toBe(0);

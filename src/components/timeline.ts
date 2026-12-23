@@ -70,6 +70,8 @@ interface Gesture {
   x: number;
   dist?: number;
   moved: boolean;
+  // Whether it moved the time. Pinching only zooms.
+  scrubbed: boolean;
 }
 
 // A horizontal timeline under a fixed playhead. Dragging moves the footage under it.
@@ -151,16 +153,16 @@ export class VitrineTimeline extends LitElement {
     };
   }
 
-  private snapshot(moved: boolean): Gesture {
-    return { at: this.at, span: this.span, ...this.fingers(), moved };
+  private snapshot(moved = false, scrubbed = false): Gesture {
+    return { at: this.at, span: this.span, ...this.fingers(), moved, scrubbed };
   }
 
   private onDown = (e: PointerEvent): void => {
-    if ((e.target as Element).closest("button")) return;
+    if (e.button !== 0 || (e.target as Element).closest("button")) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     if (this.pointers.size === 0) holdSheet(this, true);
     this.pointers.set(e.pointerId, e.clientX);
-    this.gesture = this.snapshot(this.gesture?.moved ?? false);
+    this.gesture = this.snapshot(this.gesture?.moved, this.gesture?.scrubbed);
   };
 
   private onMove = (e: PointerEvent): void => {
@@ -175,21 +177,23 @@ export class VitrineTimeline extends LitElement {
     }
     const dx = x - g.x;
     if (Math.abs(dx) > TAP_PX) g.moved = true;
-    if (g.moved) this.dispatchEvent(new ScrubEvent(g.at - (dx / this.width) * g.span));
+    if (!g.moved) return;
+    g.scrubbed = true;
+    this.dispatchEvent(new ScrubEvent(g.at - (dx / this.width) * g.span));
   };
 
   private onUp = (e: PointerEvent): void => {
     const g = this.gesture;
     if (!this.pointers.delete(e.pointerId) || !g) return;
     if (this.pointers.size > 0) {
-      this.gesture = this.snapshot(true);
+      this.gesture = this.snapshot(true, g.scrubbed);
       return;
     }
     this.gesture = undefined;
     holdSheet(this, false);
-    if (g.moved) this.seek(this.at);
+    if (g.scrubbed) this.seek(this.at);
     // The system can take over a touch. That isn't a tap.
-    else if (e.type !== "pointercancel")
+    else if (!g.moved && e.type === "pointerup")
       this.seek(this.timeAt(e.clientX - this.getBoundingClientRect().left));
   };
 
@@ -205,6 +209,7 @@ export class VitrineTimeline extends LitElement {
   };
 
   private onKey = (e: KeyboardEvent): void => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const zoom = { "+": 0.5, "-": 2 }[e.key];
     if (e.key === "ArrowLeft") this.dispatchEvent(new SkipEvent(-1));
     else if (e.key === "ArrowRight") this.dispatchEvent(new SkipEvent(1));
@@ -282,6 +287,7 @@ export class VitrineTimeline extends LitElement {
       @pointermove=${this.onMove}
       @pointerup=${this.onUp}
       @pointercancel=${this.onUp}
+      @lostpointercapture=${this.onUp}
       @wheel=${this.onWheel}
     >
       <div

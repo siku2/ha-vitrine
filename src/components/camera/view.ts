@@ -195,7 +195,9 @@ export class VitrineCameraView extends LitElement {
 
   private onKey = (e: KeyboardEvent): void => {
     const inner = e.composedPath()[0] as Element;
-    if (inner.closest("input, ha-dropdown") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (inner.closest("ha-dropdown") || e.ctrlKey || e.metaKey || e.altKey) return;
+    // The arrow keys move the volume slider.
+    if (e.key.startsWith("Arrow") && inner.closest("input")) return;
     // Space presses the focused button.
     if (e.key === " " && inner.closest("button")) return;
     switch (e.key) {

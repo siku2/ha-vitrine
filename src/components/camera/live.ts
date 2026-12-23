@@ -21,6 +21,8 @@ const loadStream = (): Promise<unknown> => {
     }
     return customElements.whenDefined("ha-camera-stream");
   })();
+  // The next camera tries again.
+  stream.catch(() => (stream = undefined));
   return stream;
 };
 
@@ -29,8 +31,8 @@ const EDGE_S = 3;
 
 interface StreamStatus {
   connecting: boolean;
-  disconnected?: boolean;
-  unavailable?: boolean;
+  // HA connects again after `home_assistant`. After `stream_failed`, its player shows the reason.
+  disconnected?: "home_assistant" | "stream_failed";
 }
 
 // HA's players only take `muted`. The volume is set on their video directly.
@@ -74,7 +76,11 @@ export class VitrineCameraLive extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    if (!this.ready) void loadStream().then(() => (this.ready = true));
+    if (!this.ready)
+      void loadStream().then(
+        () => (this.ready = true),
+        () => undefined,
+      );
     // The players make a new video when they reconnect.
     this.timer = setInterval(this.apply, 1000);
   }
@@ -99,8 +105,8 @@ export class VitrineCameraLive extends LitElement {
   }
 
   private onStatus = (e: CustomEvent<StreamStatus>): void => {
-    const { connecting, disconnected, unavailable } = e.detail;
-    this.dispatchEvent(new WaitingEvent((connecting || !!disconnected) && !unavailable));
+    const { connecting, disconnected } = e.detail;
+    this.dispatchEvent(new WaitingEvent(connecting || disconnected === "home_assistant"));
   };
 
   private apply = (): void => {
@@ -121,7 +127,6 @@ export class VitrineCameraLive extends LitElement {
       return html`<vitrine-camera-still .hass=${hass} .entity=${entity}></vitrine-camera-still>`;
     return html`<ha-camera-stream
       .muted=${this.muted}
-      allow-exoplayer
       .hass=${hass}
       .stateObj=${hass.states[entity]}
       .fitMode=${"contain"}

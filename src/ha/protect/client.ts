@@ -33,8 +33,13 @@ const MIN_EVENT_MS = 1_000;
 const DAY_MS = 86_400_000;
 const KEEP_DAYS_MS = 7 * DAY_MS;
 
-export const isProtectCamera = (hass: HomeAssistant, entity: string): boolean =>
-  hass.entities[entity]?.platform === "unifiprotect";
+// A doorbell's second camera. HA's media source only has the recordings of the first one.
+const PACKAGE_CHANNEL = 3;
+
+// Whether HA has the recordings of a camera.
+export const hasRecordings = (hass: HomeAssistant, entity: string): boolean =>
+  hass.entities[entity]?.platform === "unifiprotect" &&
+  hass.states[entity]?.attributes.channel_id !== PACKAGE_CHANNEL;
 
 // Recordings from HA's UniFi Protect integration, through its media source and video proxy.
 export class ProtectClient {
@@ -42,6 +47,7 @@ export class ProtectClient {
 
   private cameras?: Promise<Map<string, Camera>>;
   private known = new Map<string, Camera>();
+  private modes = new Map<string, string>();
   private days = new Map<string, Day>();
   private urls = new SignedUrls();
   private downloads = new Map<string, ProtectClips>();
@@ -79,7 +85,7 @@ export class ProtectClient {
   private deviceNamed(name: string): string | undefined {
     const { entities, devices } = this.hass;
     const found = Object.keys(entities)
-      .filter((id) => id.startsWith("camera.") && isProtectCamera(this.hass, id))
+      .filter((id) => id.startsWith("camera.") && hasRecordings(this.hass, id))
       .map((id) => entities[id]?.device_id)
       .find((id) => typeof id === "string" && devices[id]?.name === name);
     return found ?? undefined;
@@ -103,7 +109,10 @@ export class ProtectClient {
     const select = Object.values(this.hass.entities).find(
       (e) => e?.device_id === device && e?.translation_key === "recording_mode",
     );
-    return !!select && this.hass.states[select.entity_id]?.state === "always";
+    const mode = select && this.hass.states[select.entity_id]?.state;
+    // The mode is unavailable while the camera is offline. Its recordings are still there.
+    if (mode && mode !== "unavailable" && mode !== "unknown") this.modes.set(entity, mode);
+    return this.modes.get(entity) === "always";
   }
 
   private day(camera: Camera, date: Temporal.PlainDate): Promise<ProtectEvent[]> {

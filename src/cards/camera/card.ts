@@ -97,13 +97,14 @@ export class CameraCard extends LitElement {
     css`
       :host {
         display: block;
+        height: 100%;
       }
       ha-card {
         height: 100%;
         overflow: hidden;
       }
       vitrine-camera-tile {
-        min-height: 100%;
+        height: 100%;
       }
       .warning {
         margin: 8px;

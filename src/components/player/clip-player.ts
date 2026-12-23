@@ -153,7 +153,9 @@ export class VitrineClipPlayer extends LitElement {
     if (!frame || !video || !clips) return;
     if (!chunk || sameSpan(chunk, this.failed)) {
       video.pause();
-      this.wait(false);
+      // Close to live, the chunk may not be complete yet.
+      const soon = !chunk && !!recordingAt(this.recordings ?? [], frame.at);
+      this.wait(soon && frame.playing && !frame.scrubbing);
       return;
     }
     const loaded = this.loaded;
@@ -164,6 +166,8 @@ export class VitrineClipPlayer extends LitElement {
       this.wait(true);
       return;
     }
+    // A download that is no longer wanted must not replace the video.
+    this.loading = undefined;
     const playing = frame.playing && !frame.scrubbing;
     if (playing && frame.at > (chunk.start + chunk.end) / 2) this.prefetch(clips, chunk);
     const target = (frame.at - loaded.start) / 1000;

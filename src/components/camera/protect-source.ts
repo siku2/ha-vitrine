@@ -3,7 +3,7 @@ import type { Frame } from "~/components/player/clip-player";
 import "~/components/player/clip-player";
 import { type Footage, sessionAt } from "~/design/footage";
 import type { HomeAssistant } from "~/ha/hass";
-import { PRE_MS, ProtectClient, isProtectCamera } from "~/ha/protect/client";
+import { PRE_MS, ProtectClient, hasRecordings } from "~/ha/protect/client";
 import type { FootageSource } from "./source";
 
 class ProtectSource extends ProtectClient implements FootageSource {
@@ -23,7 +23,7 @@ let protect: ProtectSource | undefined;
 
 // The recordings of a camera. Undefined for cameras that we can't show recordings of.
 export const sourceFor = (hass: HomeAssistant, entity: string): FootageSource | undefined => {
-  if (!isProtectCamera(hass, entity)) return undefined;
+  if (!hasRecordings(hass, entity)) return undefined;
   protect ??= new ProtectSource(hass);
   protect.hass = hass;
   return protect;
