@@ -6,8 +6,9 @@ export const messageStyles = css`
     position: absolute;
     inset: 0;
     display: grid;
-    place-items: end center;
-    padding-bottom: 20%;
+    place-items: var(--message-place, end center);
+    padding: 0 8px var(--message-bottom, 20%);
+    text-align: center;
     color: #fff;
     background: rgb(0 0 0 / 60%);
   }

@@ -1,10 +1,10 @@
+import { CROP_SELECTOR } from "~/components/camera/crop-config";
 import { type ConfigForm, type Field, configForm, field } from "~/ha/form";
 import type { EditorKey } from "~/ha/form";
 import { localize } from "~/i18n";
 import { parseConfig } from "./config";
 
-const side = (name: string, label: EditorKey): Field =>
-  field(name, { number: { min: 0, max: 90, mode: "slider", unit_of_measurement: "%" } }, label);
+const side = (name: string, label: EditorKey): Field => field(name, CROP_SELECTOR, label);
 
 const schema = (): Field[] => [
   field("entity", { entity: { filter: { domain: "camera" } } }, "editor.camera"),

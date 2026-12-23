@@ -1,7 +1,7 @@
 import "@home-assistant/webawesome/dist/components/divider/divider.js";
 import Dropdown from "@home-assistant/webawesome/dist/components/dropdown/dropdown.js";
 import DropdownItem from "@home-assistant/webawesome/dist/components/dropdown-item/dropdown-item.js";
-import { css } from "lit";
+import { css, html } from "lit";
 
 class HaDropdown extends Dropdown {
   constructor() {
@@ -42,6 +42,14 @@ class HaDropdownItem extends DropdownItem {
         min-height: var(--ha-space-10);
         overflow-wrap: break-word;
       }
+      #check {
+        visibility: visible;
+        flex-shrink: 0;
+        color: var(--ha-color-border-neutral-normal);
+      }
+      #check.checked {
+        color: var(--ha-color-fill-primary-loud-resting);
+      }
       #icon ::slotted(*) {
         color: var(--ha-color-on-neutral-normal);
       }
@@ -58,6 +66,15 @@ class HaDropdownItem extends DropdownItem {
 
   static properties = { selected: { type: Boolean, reflect: true } };
   declare selected: boolean;
+
+  protected renderCheckboxIcon() {
+    return html`<ha-icon
+      id="check"
+      part="checkmark"
+      class=${this.checked ? "checked" : ""}
+      icon=${this.checked ? "mdi:checkbox-marked" : "mdi:checkbox-blank-outline"}
+    ></ha-icon>`;
+  }
 }
 
 customElements.define("ha-dropdown", HaDropdown);

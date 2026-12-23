@@ -166,7 +166,8 @@ export const mapping = <S extends Shape>(shape: S): Schema<InferShape<S>> => ({
         continue;
       }
       const checked = schema.check(value[key], child(option, key));
-      if (!isEmpty(checked)) out[key] = checked;
+      // A required list can end up empty when all its rows are pending.
+      if (!isEmpty(checked) || !schema.optional) out[key] = checked;
     }
     return out as InferShape<S>;
   },

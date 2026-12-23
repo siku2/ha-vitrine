@@ -1,8 +1,11 @@
 import { LitElement, css, html, nothing } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import type { CssColor } from "~/design/color";
 import { type EpochMs, epochMs, toInstant } from "~/design/epoch";
-import { KIND_ICONS, type Session, type Span, kindsText } from "~/design/footage";
+import { KIND_ICONS, type Session, type Span, kindsText, sameSession } from "~/design/footage";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
+import type { EventSource } from "./event-list";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime, timeZone } from "~/ha/time";
 import { localize as t } from "~/i18n";
@@ -23,6 +26,13 @@ const GRACE_PX = 32;
 // Scrolling sideways ends after this long without a wheel event.
 const WHEEL_MS = 150;
 
+// Recordings can have a color. Overlapping ones share the height in rows.
+export interface Block extends Span {
+  color?: CssColor;
+  row?: number;
+  rows?: number;
+}
+
 const clampSpan = (span: number): number => Math.min(MAX_SPAN, Math.max(MIN_SPAN, span));
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -39,6 +49,8 @@ export class SeekEvent extends Event {
   constructor(
     readonly at: number,
     readonly grace: number,
+    // The event that the user picked.
+    readonly session?: Session,
   ) {
     super("seek");
   }
@@ -85,6 +97,7 @@ export class VitrineTimeline extends LitElement {
     recordings: { attribute: false },
     sessions: { attribute: false },
     active: { attribute: false },
+    source: { attribute: false },
     width: { state: true },
   };
 
@@ -92,10 +105,12 @@ export class VitrineTimeline extends LitElement {
   declare now: EpochMs;
   declare at: EpochMs;
   declare span: number;
-  declare recordings: readonly Span[];
+  declare recordings: readonly Block[];
   declare sessions: readonly Session[];
   // The highlighted event.
   declare active?: Session;
+  // Marks the highlighted event with its camera's color.
+  declare source?: EventSource;
   declare width: number;
 
   private pointers = new Map<number, number>();
@@ -135,8 +150,8 @@ export class VitrineTimeline extends LitElement {
     return this.at + (x / this.width - PLAYHEAD) * this.span;
   }
 
-  private seek(at: number): void {
-    this.dispatchEvent(new SeekEvent(at, (GRACE_PX / (this.width || 1)) * this.span));
+  private seek(at: number, session?: Session): void {
+    this.dispatchEvent(new SeekEvent(at, (GRACE_PX / (this.width || 1)) * this.span, session));
   }
 
   private zoom(span: number): void {
@@ -250,18 +265,36 @@ export class VitrineTimeline extends LitElement {
     return this.sessions
       .filter((s) => s.end >= from && s.start <= to)
       .flatMap((s) => {
-        const x = this.x((s.start + s.end) / 2);
+        const { start, end } = s.recording ?? s;
+        const x = this.x((start + end) / 2);
         if (x - last < MARKER_GAP_PX) return [];
         last = x;
+        const source = this.source?.(s);
+        const active = sameSession(s, this.active);
+        const title = source ? `${kindsText(s)}, ${source.name}` : kindsText(s);
         return html`<button
-          class="marker interactive ${s.start === this.active?.start ? "active" : ""}"
-          style="left: ${x}px"
-          title=${kindsText(s)}
-          @click=${() => this.seek(s.start)}
+          class="marker interactive ${active ? "active" : ""}"
+          style=${styleMap({ left: `${x}px`, color: active ? source?.mark.color : undefined })}
+          title=${title}
+          @click=${() => this.seek(s.start, s)}
         >
           <ha-icon .icon=${KIND_ICONS[s.kinds[0]]}></ha-icon>
         </button>`;
       });
+  }
+
+  private block({ start, end, color, row = 0, rows = 1 }: Block, nowX: number) {
+    const left = Math.max(0, this.x(start));
+    const right = Math.min(nowX, this.x(end));
+    if (right <= left) return nothing;
+    const place = {
+      left: `${left}px`,
+      width: `${Math.max(2, right - left)}px`,
+      top: `${(row / rows) * 100}%`,
+      height: `${100 / rows}%`,
+      background: color,
+    };
+    return html`<div class="recording" style=${styleMap(place)}></div>`;
   }
 
   protected render() {
@@ -269,18 +302,6 @@ export class VitrineTimeline extends LitElement {
     const from = this.timeAt(0);
     const to = this.timeAt(this.width);
     const nowX = Math.min(this.width, this.x(this.now));
-    const recordings = this.recordings
-      .filter((r) => r.end > from && r.start < to)
-      .map((r) => {
-        const left = Math.max(0, this.x(r.start));
-        const right = Math.min(nowX, this.x(r.end));
-        return right > left
-          ? html`<div
-              class="recording"
-              style="left: ${left}px; width: ${Math.max(2, right - left)}px"
-            ></div>`
-          : nothing;
-      });
     return html`<div
       class="rail"
       @pointerdown=${this.onDown}
@@ -304,7 +325,7 @@ export class VitrineTimeline extends LitElement {
       <div class="markers">${this.markers(from, to)}</div>
       <div class="track">
         <div class="past" style="width: ${Math.max(0, nowX)}px"></div>
-        ${recordings}
+        ${this.recordings.filter((r) => r.end > from && r.start < to).map((r) => this.block(r, nowX))}
       </div>
       <div class="ticks">${this.ticks(this.hass, from, to)}</div>
       <div class="playhead" style="left: ${PLAYHEAD * this.width}px"></div>
@@ -385,8 +406,6 @@ export class VitrineTimeline extends LitElement {
       }
       .recording {
         position: absolute;
-        top: 0;
-        bottom: 0;
         border-radius: calc(var(--track) / 2);
         background: var(--primary-color);
       }

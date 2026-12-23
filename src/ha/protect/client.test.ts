@@ -68,6 +68,7 @@ test("reads events and their recordings", async () => {
   expect(footage.sessions).toMatchObject([
     { start: at("10:00:00"), end: at("10:00:20"), kinds: ["person", "motion"] },
   ]);
+  expect(footage.sessions[0]!.recording).toEqual(footage.recordings[0]);
 });
 
 test("shares a day between loads", async () => {
@@ -83,7 +84,9 @@ test("finds a camera without a picture by its name", async () => {
 });
 
 test("counts everything until now as recorded for a camera that always records", async () => {
-  const [recording] = (await new ProtectClient(hass("always")).load(CAMERA, range)).recordings;
+  const footage = await new ProtectClient(hass("always")).load(CAMERA, range);
+  const [recording] = footage.recordings;
+  expect(footage.sessions[0]!.recording).toBeUndefined();
   expect(recording!.start).toBe(range.start);
   expect(recording!.end).toBeGreaterThan(range.end);
 });

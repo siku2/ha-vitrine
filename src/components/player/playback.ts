@@ -5,6 +5,7 @@ import {
   type Session,
   nextRecording,
   recordingAt,
+  sameSession,
   sessionAt,
   snap,
 } from "~/design/footage";
@@ -63,6 +64,8 @@ export class Playback implements ReactiveController {
   // The events that `jump` stops at.
   sessions: readonly Session[] = [];
 
+  // The event that the user picked. Others can overlap it.
+  private picked?: Session;
   private scrubbedFrom?: number;
   private glide?: { from: number; to: number | null; elapsed: number };
   private sinceFrame = Infinity;
@@ -76,6 +79,11 @@ export class Playback implements ReactiveController {
 
   hostConnected(): void {
     this.loop.start();
+  }
+
+  // The end of a gesture never arrives then.
+  hostDisconnected(): void {
+    this.scrubbedFrom = undefined;
   }
 
   get live(): boolean {
@@ -111,6 +119,7 @@ export class Playback implements ReactiveController {
 
   seek(to: number | null): void {
     this.glide = undefined;
+    this.picked = undefined;
     this.seeks++;
     this.move(to);
   }
@@ -119,6 +128,13 @@ export class Playback implements ReactiveController {
   play(from: number): void {
     this.playing = true;
     this.seek(from);
+  }
+
+  // Shows an event from its start.
+  pick(session: Session): void {
+    this.scrubbedFrom = undefined;
+    this.play(session.start);
+    this.picked = session;
   }
 
   goLive(): void {
@@ -167,8 +183,10 @@ export class Playback implements ReactiveController {
       direction < 0
         ? this.sessions.findLast((s) => s.start < at - PAD_MS)
         : this.sessions.find((s) => s.start > at + 1_000);
-    if (target) this.seek(target.start);
-    else if (direction > 0) this.goLive();
+    if (target) {
+      this.seek(target.start);
+      this.picked = target;
+    } else if (direction > 0) this.goLive();
   }
 
   scrub(to: number): void {
@@ -177,12 +195,14 @@ export class Playback implements ReactiveController {
   }
 
   // Ends a scrub or picks a time. A time in a gap glides to a recording, so the jump is easy to follow.
-  settle(to: number, grace = 0): void {
+  // `session` is the event that the user picked, if any.
+  settle(to: number, grace = 0, session?: Session): void {
     const from = this.scrubbedFrom ?? this.time;
     this.scrubbedFrom = undefined;
     const recordings = this.footage?.recordings;
     const target = recordings ? snap(recordings, to, from, this.now, grace) : to;
     this.seek(to);
+    this.picked = session;
     if (this.live) return;
     if (target !== to) this.glide = { from: to, to: target, elapsed: 0 };
   }
@@ -203,7 +223,12 @@ export class Playback implements ReactiveController {
 
   // The event at the current time.
   get session(): Session | undefined {
-    return sessionAt(this.sessions, this.time, PAD_MS, PAD_MS);
+    // Loading the footage again makes new objects.
+    const picked = this.sessions.filter((s) => sameSession(s, this.picked));
+    return (
+      sessionAt(picked, this.time, PAD_MS, PAD_MS) ??
+      sessionAt(this.sessions, this.time, PAD_MS, PAD_MS)
+    );
   }
 
   private move(to: number | null): void {

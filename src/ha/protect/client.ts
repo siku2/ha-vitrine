@@ -1,5 +1,12 @@
 import { type EpochMs, epochMs, toEpochMs, toInstant } from "~/design/epoch";
-import { type Footage, type Session, type Span, mergeSpans, sessions } from "~/design/footage";
+import {
+  type Footage,
+  type Session,
+  type Span,
+  mergeSpans,
+  recordingAt,
+  sessions,
+} from "~/design/footage";
 import type { HomeAssistant } from "~/ha/hass";
 import { type MediaItem, SignedUrls, browseMedia } from "~/ha/media";
 import { ProtectClips } from "./clips";
@@ -50,7 +57,7 @@ export class ProtectClient {
   private modes = new Map<string, string>();
   private days = new Map<string, Day>();
   private urls = new SignedUrls();
-  private downloads = new Map<string, ProtectClips>();
+  private openers = new Map<string, () => ProtectClips>();
 
   constructor(hass: HomeAssistant) {
     this.hass = hass;
@@ -154,20 +161,25 @@ export class ProtectClient {
     const events = (await Promise.all(days))
       .flat()
       .filter((e) => e.end >= range.start && e.start <= range.end);
-    return {
-      recordings: this.alwaysRecords(entity)
-        ? [{ start: range.start, end: epochMs(range.end + DAY_MS) }]
-        : mergeSpans(
-            events.map((e) => ({
-              start: epochMs(e.start - PRE_MS),
-              end: epochMs(Math.max(e.end, e.start + MIN_EVENT_MS)),
-            })),
-          ),
-      sessions: sessions(
-        events.flatMap((e) =>
-          e.kinds.map((kind) => ({ start: e.start, end: e.end, kind, id: e.id })),
-        ),
+    const found = sessions(
+      events.flatMap((e) =>
+        e.kinds.map((kind) => ({ start: e.start, end: e.end, kind, id: e.id })),
       ),
+    );
+    if (this.alwaysRecords(entity))
+      return {
+        recordings: [{ start: range.start, end: epochMs(range.end + DAY_MS) }],
+        sessions: found,
+      };
+    const recordings = mergeSpans(
+      events.map((e) => ({
+        start: epochMs(e.start - PRE_MS),
+        end: epochMs(Math.max(e.end, e.start + MIN_EVENT_MS)),
+      })),
+    );
+    return {
+      recordings,
+      sessions: found.map((s) => ({ ...s, recording: recordingAt(recordings, s.start) })),
     };
   }
 
@@ -181,12 +193,12 @@ export class ProtectClient {
     return this.urls.get(this.hass, `/api/unifiprotect/thumbnail/${camera.nvr}/${id}?width=320`);
   }
 
-  // The camera's downloaded video.
-  protected clips(entity: string): ProtectClips {
-    const clips =
-      this.downloads.get(entity) ?? new ProtectClips((span) => this.signVideo(entity, span));
-    this.downloads.set(entity, clips);
-    return clips;
+  // Makes the downloads for a player. The function stays the same for a camera.
+  protected opener(entity: string): () => ProtectClips {
+    const open =
+      this.openers.get(entity) ?? (() => new ProtectClips((span) => this.signVideo(entity, span)));
+    this.openers.set(entity, open);
+    return open;
   }
 
   private async signVideo(entity: string, span: Span): Promise<string> {
@@ -194,11 +206,5 @@ export class ProtectClient {
     const from = toInstant(span.start).toString();
     const to = toInstant(span.end).toString();
     return this.urls.get(this.hass, `/api/unifiprotect/video/${nvr}/${id}/${from}/${to}`);
-  }
-
-  // Frees a camera's downloaded video.
-  release(entity: string): void {
-    this.downloads.get(entity)?.release();
-    this.downloads.delete(entity);
   }
 }

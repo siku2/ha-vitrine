@@ -38,6 +38,10 @@ export interface Session extends Span {
   // Most specific first. Plain motion comes last.
   kinds: [DetectionKind, ...DetectionKind[]];
   detections: Detection[];
+  // Its recording, for cameras that only record events. Starts a bit earlier than the event.
+  recording?: Span;
+  // The camera, for events of several ones.
+  camera?: string;
 }
 
 // What a camera recorded. Both lists are sorted by start time.
@@ -56,6 +60,9 @@ export const shownKinds = (session: Session): DetectionKind[] => {
   const specific = session.kinds.filter((k) => k !== "motion");
   return specific.length > 0 ? specific : session.kinds;
 };
+
+export const sameSession = (a: Session | undefined, b: Session | undefined): boolean =>
+  !!a && !!b && a.start === b.start && a.camera === b.camera;
 
 export const kindsText = (session: Session): string =>
   shownKinds(session)

@@ -1,12 +1,16 @@
 import { LitElement, type PropertyValues, css, html, nothing } from "lit";
 import { toInstant } from "~/design/epoch";
-import { KIND_ICONS, type Session, kindsText, shownKinds } from "~/design/footage";
+import { KIND_ICONS, type Session, kindsText, sameSession, shownKinds } from "~/design/footage";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatDay, formatDuration, formatTime } from "~/ha/time";
 import { localize as t } from "~/i18n";
 import { type AsyncUrl, asyncUrl } from "./async-url";
+import { type Mark, mark, markStyles } from "./mark";
+
+// Names where an event comes from, like its camera.
+export type EventSource = (session: Session) => { name: string; mark: Mark } | undefined;
 
 export class SessionPickEvent extends Event {
   constructor(readonly session: Session) {
@@ -27,12 +31,14 @@ export class VitrineEventList extends LitElement {
     thumbnail: { attribute: false },
     sessions: { attribute: false },
     active: { attribute: false },
+    source: { attribute: false },
   };
   declare hass?: HomeAssistant;
   declare thumbnail?: (session: Session) => AsyncUrl;
   // Oldest first.
   declare sessions: readonly Session[];
   declare active?: Session;
+  declare source?: EventSource;
 
   constructor() {
     super();
@@ -41,7 +47,7 @@ export class VitrineEventList extends LitElement {
 
   // Only when another event becomes active, so the user can scroll away.
   protected updated(changed: PropertyValues<this>): void {
-    if (!changed.has("active") || changed.get("active")?.start === this.active?.start) return;
+    if (!changed.has("active") || sameSession(changed.get("active"), this.active)) return;
     const row = this.renderRoot.querySelector<HTMLElement>("[aria-current]");
     if (!row || this.scrollHeight <= this.clientHeight) return;
     const offset = row.getBoundingClientRect().top - this.getBoundingClientRect().top;
@@ -49,10 +55,16 @@ export class VitrineEventList extends LitElement {
     this.scrollTo({ top, behavior: "smooth" });
   }
 
+  private renderSource(s: Session) {
+    const source = this.source?.(s);
+    if (!source) return nothing;
+    return html`<div class="secondary source">${mark(source.mark)}${source.name}</div>`;
+  }
+
   private renderEvent(hass: HomeAssistant, s: Session) {
     return html`<button
       class="event interactive"
-      aria-current=${s.start === this.active?.start ? "true" : nothing}
+      aria-current=${sameSession(s, this.active) ? "true" : nothing}
       @click=${() => this.dispatchEvent(new SessionPickEvent(s))}
     >
       <img src=${asyncUrl(this.thumbnail?.(s)) ?? nothing} alt="" loading="lazy" />
@@ -67,6 +79,7 @@ export class VitrineEventList extends LitElement {
           >
           <span>${formatDuration(hass, s.end - s.start)}</span>
         </div>
+        ${this.renderSource(s)}
       </div>
     </button>`;
   }
@@ -87,6 +100,7 @@ export class VitrineEventList extends LitElement {
   static styles = [
     tokens,
     interactiveStyles,
+    markStyles,
     css`
       :host {
         display: block;
@@ -140,6 +154,10 @@ export class VitrineEventList extends LitElement {
         font-size: var(--ha-font-size-s);
         color: var(--vitrine-text-secondary);
         font-variant-numeric: tabular-nums;
+      }
+      .source {
+        gap: 4px;
+        align-items: center;
       }
       .empty {
         margin: 0;

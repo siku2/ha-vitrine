@@ -13,6 +13,9 @@ export const de: Strings = {
   "card.camera.name": "Vitrine Kamera",
   "card.camera.description":
     "Kamerabild, das eine Zeitleiste mit Aufnahmen und Erkennungen öffnet.",
+  "card.camera-wall.name": "Vitrine Kamerawand",
+  "card.camera-wall.description":
+    "Mehrere Kameras mit einer gemeinsamen Zeitleiste ihrer Aufnahmen.",
   grid: "Netz",
   battery: "Batterie",
   house: "Haus",
@@ -213,6 +216,13 @@ export const de: Strings = {
   "tendency.rising": "Steigend",
   "tendency.rising_quickly": "Stark steigend",
   "tendency.rising_very_quickly": "Sehr stark steigend",
+  "editor.cameras": "Kameras",
+  pin_camera: ({ name }) => `${name} vergrößern`,
+  unpin_camera: ({ name }) => `${name} nicht mehr vergrößern`,
+  all_cameras: "Alle Kameras",
+  some_cameras: ({ count }) => `${count} Kameras`,
+  all_events: "Alle Ereignisse",
+  some_events: ({ count }) => `${count} Ereignistypen`,
   "editor.camera": "Kamera",
   "editor.crop": "Zuschnitt",
   "editor.crop_left": "Links",

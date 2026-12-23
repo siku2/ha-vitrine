@@ -46,6 +46,13 @@ const videoIn = (root: ParentNode | null | undefined): HTMLVideoElement | undefi
   return undefined;
 };
 
+// HA's player shows an error instead of the picture, or no longer does.
+export class StreamFailedEvent extends Event {
+  constructor(readonly failed: boolean) {
+    super("stream-failed");
+  }
+}
+
 // The live stream through HA's own player, with a still until that is ready.
 export class VitrineCameraLive extends LitElement {
   static properties = {
@@ -107,6 +114,7 @@ export class VitrineCameraLive extends LitElement {
   private onStatus = (e: CustomEvent<StreamStatus>): void => {
     const { connecting, disconnected } = e.detail;
     this.dispatchEvent(new WaitingEvent(connecting || disconnected === "home_assistant"));
+    this.dispatchEvent(new StreamFailedEvent(disconnected === "stream_failed"));
   };
 
   private apply = (): void => {
