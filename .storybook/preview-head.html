@@ -1,4 +1,7 @@
 <style>
+  html {
+    font-size: 14px;
+  }
   body {
     margin: 0;
     font-family: Roboto, Noto, sans-serif;
@@ -8,7 +11,7 @@
     box-sizing: border-box;
     min-height: 100vh;
     padding: 24px;
-    --primary-color: #03a9f4;
+    --primary-color: #009ac7;
     --red-color: #f44336;
     --pink-color: #e91e63;
     --purple-color: #926bc7;
@@ -49,12 +52,41 @@
     --ha-border-radius-sm: 4px;
     --ha-border-radius-md: 8px;
     --ha-border-radius-lg: 12px;
+    --ha-border-radius-2xl: 20px;
+    --ha-border-radius-3xl: 24px;
     --ha-border-radius-pill: 9999px;
     --ha-space-1: 4px;
     --ha-space-2: 8px;
     --ha-space-3: 12px;
     --ha-space-4: 16px;
+    --ha-space-5: 20px;
     --ha-space-6: 24px;
+    --ha-space-10: 40px;
+    --ha-space-12: 48px;
+    --ha-space-20: 80px;
+    --ha-animation-duration-instant: 75ms;
+    --ha-animation-duration-fast: 150ms;
+    --ha-animation-duration-normal: 250ms;
+    --ha-color-focus: #989898;
+    --ha-color-shadow-scrollable-fade: rgba(0, 0, 0, 0.08);
+    --rgb-secondary-text-color: 114, 114, 114;
+    --safe-width: 100vw;
+    --safe-height: 100vh;
+    --ha-dialog-scrim-backdrop-filter: brightness(68%);
+    --wa-focus-ring: solid 2px var(--ha-color-focus);
+    --wa-focus-ring-offset: 2px;
+    --wa-space-m: var(--ha-space-4);
+    --wa-transition-normal: var(--ha-animation-duration-fast);
+    --wa-transition-fast: var(--ha-animation-duration-instant);
+    --wa-transition-easing: ease;
+    --wa-border-style: solid;
+    --wa-border-width-s: 1px;
+    --wa-border-radius-s: var(--ha-border-radius-sm);
+    --wa-border-radius-m: var(--ha-border-radius-md);
+    --wa-color-text-normal: var(--primary-text-color);
+    --wa-color-surface-raised: var(--card-background-color);
+    --wa-color-neutral-fill-normal: var(--ha-color-fill-neutral-normal-resting);
+    --wa-line-height-condensed: var(--ha-line-height-condensed);
     --text-primary-color: #ffffff;
     --success-color: #43a047;
     --ha-color-fill-primary-loud-resting: #009ac7;
@@ -70,11 +102,11 @@
   }
   .light {
     background: #fafafa;
-    color: #212121;
+    color: #141414;
     --primary-background-color: #fafafa;
     --card-background-color: #ffffff;
-    --primary-text-color: #212121;
-    --secondary-text-color: #727272;
+    --primary-text-color: #141414;
+    --secondary-text-color: #5e5e5e;
     --disabled-text-color: #bdbdbd;
     --divider-color: rgba(0, 0, 0, 0.12);
     --outline-color: rgba(0, 0, 0, 0.12);
@@ -83,6 +115,12 @@
     --ha-color-on-neutral-normal: #5e5e5e;
     --secondary-background-color: #e5e5e5;
     --input-fill-color: #f5f5f5;
+    --scrollbar-thumb-color: #c2c2c2;
+    --ha-color-fill-primary-quiet-resting: #eff9fe;
+    --ha-color-fill-primary-quiet-hover: #dff3fc;
+    --wa-color-surface-border: #e6e6e6;
+    --wa-shadow-m: 0 3px 6px -1px rgba(0, 0, 0, 0.1), 0 8px 16px -2px rgba(0, 0, 0, 0.15);
+    --wa-shadow-l: 0 6px 12px -3px rgba(0, 0, 0, 0.12), 0 16px 32px -6px rgba(0, 0, 0, 0.2);
     color-scheme: light;
   }
   .dark {
@@ -99,7 +137,13 @@
     --ha-color-fill-neutral-normal-hover: #363636;
     --ha-color-on-neutral-normal: #989898;
     --secondary-background-color: #282828;
-    --input-fill-color: #2a2a2a;
+    --input-fill-color: rgba(255, 255, 255, 0.05);
+    --scrollbar-thumb-color: #6e6e6e;
+    --ha-color-fill-primary-quiet-resting: #001721;
+    --ha-color-fill-primary-quiet-hover: #002e3e;
+    --wa-color-surface-border: #5e5e5e;
+    --wa-shadow-m: 0 3px 6px -1px rgba(0, 0, 0, 0.35), 0 8px 16px -2px rgba(0, 0, 0, 0.45);
+    --wa-shadow-l: 0 6px 12px -3px rgba(0, 0, 0, 0.4), 0 16px 32px -6px rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
 </style>

@@ -1,5 +1,7 @@
 import * as mdi from "@mdi/js";
 import { LitElement, css, html } from "lit";
+import "./ha-dropdown";
+import "./ha-more-info-dialog";
 
 const paths = mdi as Record<string, string>;
 

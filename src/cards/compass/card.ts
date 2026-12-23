@@ -6,7 +6,7 @@ import { missingValue, quantity } from "~/components/quantity";
 import { headerStyles } from "~/design/header";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
-import { moreInfo } from "~/ha/actions";
+import { moreInfo } from "~/ha/more-info";
 import { entityName } from "~/ha/entity";
 import { formatEntity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";

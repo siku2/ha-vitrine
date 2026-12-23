@@ -24,7 +24,7 @@ import { FrameLoop, approach, easeFactor } from "~/design/motion";
 import { PERCENT, POWER } from "~/design/units";
 import { visuallyHiddenStyles } from "~/design/a11y";
 import { tokens } from "~/design/tokens";
-import { moreInfo } from "~/ha/actions";
+import { moreInfo } from "~/ha/more-info";
 import type { ConfigForm } from "~/ha/form";
 import { type EnergyPrefs, fetchEnergyPrefs } from "~/ha/energy";
 import { entityName, readNumber, readQuantity } from "~/ha/entity";
