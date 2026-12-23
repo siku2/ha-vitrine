@@ -15,21 +15,26 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "lint": "oxlint --deny-warnings",
-    "test": "vitest run"
+    "test": "vitest run",
+    "update-ha-player": "node src/testing/ha-player/update.ts"
   },
   "dependencies": {
     "lit": "3.3.3"
   },
   "devDependencies": {
     "@home-assistant/webawesome": "3.14.0-ha.2",
+    "@lit-labs/observers": "2.1.0",
+    "@lit/context": "1.1.6",
     "@mdi/js": "7.4.47",
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-docs": "11.0.2",
     "@storybook/web-components-vite": "11.0.2",
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
+    "hls.js": "1.7.4",
     "home-assistant-js-websocket": "9.9.0",
     "mediabunny": "1.66.8",
+    "memoize-one": "6.0.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",

@@ -2,6 +2,7 @@ import { epochMs } from "~/design/epoch";
 import type { Detection, DetectionKind, Span } from "~/design/footage";
 import type { HomeAssistant } from "~/ha/hass";
 import type { MediaItem } from "~/ha/media";
+import { provideContexts } from "~/testing/ha-player/contexts";
 import { type FakeEntity, fakeHass } from "~/testing/hass";
 import {
   HISTORY,
@@ -12,6 +13,7 @@ import {
   still,
   thumbnail,
 } from "./scenes";
+import { type OfferEvent, addCandidate, answerOffer } from "./live";
 import { encode } from "./video";
 
 export type Recording = "events" | "continuous";
@@ -34,6 +36,8 @@ const PICTURE = "/api/camera_proxy/";
 const THUMBNAIL = `/api/unifiprotect/thumbnail/${NVR}/`;
 const VIDEO = `/api/unifiprotect/video/${NVR}/`;
 const SLOW_MS = 8_000;
+// The feature flag of cameras with a live stream.
+const STREAM = 2;
 // Exports start at the keyframe before the requested time.
 const KEYFRAME_MS = 4_000;
 
@@ -153,7 +157,8 @@ const urlFor = (path: string): string => {
   if (url.pathname.startsWith(PICTURE)) {
     const scene = sceneBy((s) => s.id, url.pathname.slice(PICTURE.length));
     const time = Number(url.searchParams.get("time")) || Temporal.Now.instant().epochMilliseconds;
-    return scene ? still(scene, time, []) : path;
+    // HA's player adds parameters to the end.
+    return scene ? `${still(scene, time, [])}#` : path;
   }
   if (url.pathname.startsWith(THUMBNAIL)) {
     const id = url.pathname.slice(THUMBNAIL.length);
@@ -176,7 +181,10 @@ const entitiesOf = (scene: Scene): FakeEntity[] => {
       name: scene.name,
       device,
       platform: "unifiprotect",
-      attributes: offline ? {} : { entity_picture: `${PICTURE}${scene.id}?token=fake` },
+      attributes: {
+        supported_features: STREAM,
+        ...(!offline && { entity_picture: `${PICTURE}${scene.id}?token=fake` }),
+      },
     },
     {
       id: `select.${scene.id.split(".")[1]}_recording_mode`,
@@ -204,11 +212,36 @@ export const cameraHass = (language: string, change: Partial<Settings> = {}): Ho
       const path = String(msg.path);
       return { path: `${path}${path.includes("?") ? "&" : "?"}authSig=fake` };
     }
-    return hass.callWS(msg);
+    switch (msg.type) {
+      case "camera/capabilities":
+        return { frontend_stream_types: ["web_rtc"] };
+      case "camera/webrtc/get_client_config":
+        return { configuration: {} };
+      case "camera/webrtc/candidate":
+        return addCandidate(String(msg.session_id), msg.candidate as RTCIceCandidateInit);
+      default:
+        return hass.callWS(msg);
+    }
   };
-  return {
+  const subscribeMessage = async (
+    callback: (event: OfferEvent) => void,
+    msg: { type: string; entity_id: string; offer: string },
+  ) => {
+    const scene = sceneBy((s) => s.id, msg.entity_id);
+    if (msg.type !== "camera/webrtc/offer" || !scene)
+      throw { code: "unknown_command", message: `The fake HA has no "${msg.type}" command` };
+    if (settings.network === "slow") await wait(SLOW_MS);
+    if (settings.network === "failing") {
+      callback({ type: "error", code: "webrtc_offer_failed", message: "The camera is busy" });
+      return () => undefined;
+    }
+    return answerOffer(scene, msg.offer, callback);
+  };
+  const fake: HomeAssistant = {
     ...hass,
     callWS: async <T>(msg: { type: string; [key: string]: unknown }) => (await answer(msg)) as T,
     hassUrl: (path = "") => urlFor(path),
   };
+  provideContexts(fake, { subscribeMessage });
+  return fake;
 };

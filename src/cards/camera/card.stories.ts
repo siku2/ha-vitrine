@@ -60,7 +60,7 @@ export default {
     network: {
       control: "inline-radio",
       options: ["fast", "slow", "failing"],
-      description: "How the downloads of recorded video go",
+      description: "How loading live and recorded video goes",
     },
     offline: { description: "The camera has no live picture" },
     left: side,
