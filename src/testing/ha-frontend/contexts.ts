@@ -23,9 +23,11 @@ export const frontendHass = (hass: HomeAssistant) => ({
   ...hass,
   localize,
   language: hass.locale.language,
+  loadBackendTranslation: async () => localize,
+  loadFragmentTranslation: async () => localize,
   translationMetadata: { fragments: [], translations: {} },
   user: { is_admin: true },
-  auth: {},
+  auth: { data: { hassUrl: "" } },
   areas: { [AREA.area_id]: AREA },
   floors: {},
   devices: Object.fromEntries(
@@ -35,6 +37,7 @@ export const frontendHass = (hass: HomeAssistant) => ({
 });
 
 let contexts: Record<string, unknown> = {};
+let lastConnection: object = {};
 const subscribers = new Map<Callback, string>();
 
 document.addEventListener("context-request", (e) => {
@@ -47,16 +50,24 @@ document.addEventListener("context-request", (e) => {
 });
 
 // HA's own components get their data from contexts of the page instead of a `hass` property.
-export const provideContexts = (hass: HomeAssistant, connection: object = {}): void => {
+export const provideContexts = (hass: HomeAssistant, connection = lastConnection): void => {
+  lastConnection = connection;
   const full = frontendHass(hass);
-  const { locale, language, translationMetadata, auth, config, user } = full;
+  const { auth, config, user } = full;
   const hassUrl = (path?: string) => hass.hassUrl(path);
   contexts = {
     hassApi: full,
+    hassRegistries: full,
+    states: full.states,
+    entities: full.entities,
+    devices: full.devices,
+    areas: full.areas,
+    floors: full.floors,
+    narrowViewport: false,
     hassConnection: { connected: true, connection, hassUrl },
     hassConfig: { auth, config, user },
     hassFormatters: full,
-    hassInternationalization: { localize, locale, language, translationMetadata },
+    hassInternationalization: full,
   };
   for (const [callback, context] of subscribers)
     callback(contexts[context], () => subscribers.delete(callback));

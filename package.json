@@ -24,7 +24,9 @@
   "devDependencies": {
     "@home-assistant/webawesome": "3.14.0-ha.2",
     "@lit-labs/observers": "2.1.0",
+    "@lit-labs/virtualizer": "2.1.1",
     "@lit/context": "1.1.6",
+    "@lit/task": "1.0.3",
     "@mdi/js": "7.4.47",
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-docs": "11.0.2",
@@ -32,20 +34,24 @@
     "@vvo/tzdb": "6.204.0",
     "deep-clone-simple": "1.1.1",
     "esbuild": "0.28.2",
+    "fuse.js": "7.5.0",
     "happy-dom": "21.0.4",
     "hls.js": "1.7.4",
     "home-assistant-js-websocket": "9.9.0",
+    "js-yaml": "5.5.0",
     "mediabunny": "1.66.8",
     "memoize-one": "6.0.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "roboto-fontface": "0.10.0",
+    "sortablejs": "1.15.7",
     "storybook": "11.0.2",
+    "superstruct": "2.0.2",
+    "tinykeys": "4.0.1",
     "typescript": "7.0.2",
     "vitest": "5.1.2",
-    "weekstart": "2.0.0",
-    "yaml": "2.9.1"
+    "weekstart": "2.0.0"
   },
   "engines": {
     "node": "26"

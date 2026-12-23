@@ -10,6 +10,14 @@ interface MoreInfoDialog extends HTMLElement {
   showDialog(params: MoreInfoDetail): void;
 }
 
+// What HA's elements ask for a dialog with.
+interface ShowDialog {
+  dialogTag: string;
+  dialogParams: unknown;
+}
+
+type Dialog = HTMLElement & { hass: unknown; showDialog(params: unknown): void };
+
 // The pages of the dialog that aren't in the bundle.
 for (const page of ["settings", "related", "details", "add-to"])
   customElements.define(
@@ -45,4 +53,16 @@ window.addEventListener("hass-more-info", (e) => {
   dialog.hass = frontendHass(card.hass);
   if (!dialog.isConnected) document.querySelector(".theme")?.append(dialog);
   dialog.showDialog(e.detail);
+});
+
+// Dialogs that HA's own elements open, like the one for an item of a list. Each one gets a new element.
+window.addEventListener("show-dialog", (e) => {
+  const { dialogTag, dialogParams } = (e as CustomEvent<ShowDialog>).detail;
+  if (!customElements.get(dialogTag)) return;
+  const from = e.composedPath().find((n): n is Dialog => n instanceof HTMLElement && "hass" in n);
+  const dialog = document.createElement(dialogTag) as Dialog;
+  dialog.hass = from?.hass;
+  dialog.addEventListener("dialog-closed", () => dialog.remove());
+  document.querySelector(".theme")?.append(dialog);
+  dialog.showDialog(dialogParams);
 });
