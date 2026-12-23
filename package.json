@@ -21,6 +21,7 @@
     "lit": "3.3.3"
   },
   "devDependencies": {
+    "@home-assistant/webawesome": "3.14.0-ha.2",
     "@mdi/js": "7.4.47",
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-docs": "11.0.2",
@@ -31,6 +32,7 @@
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
+    "roboto-fontface": "0.10.0",
     "storybook": "11.0.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2",

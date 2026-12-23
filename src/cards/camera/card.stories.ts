@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
 import { entityName } from "~/ha/entity";
 import type { HomeAssistant } from "~/ha/hass";
 import "~/index";
+import type { HaMoreInfoDialog } from "~/testing/storybook/ha-more-info-dialog";
 import type { FootageSource } from "./footage";
 import { type Recording, SCENES, cameraHass, fakeSource } from "./fixtures";
 import type { MoreInfoData } from "./more-info";
-import { CameraView, VIEW_TAG } from "./view";
 
 type Card = HTMLElement & {
   hass?: HomeAssistant;
@@ -22,34 +23,17 @@ type Story = StoryObj<typeof args>;
 
 const entities = (count: number) => SCENES.slice(0, count).map((s) => s.id);
 
-// HA's more-info dialog around the view, sized by the same rule.
-const openDialog = (hass: HomeAssistant, entity: string, data: MoreInfoData): HTMLElement => {
-  const dialog = Object.assign(document.createElement("ha-adaptive-dialog"), {
-    open: true,
-    width: "large",
-    headerTitle: entityName(hass, entity) ?? entity,
+const openDialog = (hass: HomeAssistant, entity: string, data: MoreInfoData): HaMoreInfoDialog =>
+  Object.assign(document.createElement("ha-more-info-dialog") as HaMoreInfoDialog, {
+    name: entityName(hass, entity) ?? entity,
+    breadcrumb: ["Outside"],
+    content: () =>
+      html`<vitrine-camera-view
+        .hass=${hass}
+        .stateObj=${hass.states[entity]}
+        .data=${data}
+      ></vitrine-camera-view>`,
   });
-  let ratio = 16 / 9;
-  let controls = "0px";
-  const resize = () =>
-    dialog.style.setProperty(
-      "--ha-dialog-width-lg",
-      `clamp(580px, calc((100vh - 148px - ${controls}) * ${ratio}), 1920px)`,
-    );
-  dialog.addEventListener("camera-aspect-ratio-changed", (e) => {
-    ratio = (e as CustomEvent<{ aspectRatio: number }>).detail.aspectRatio;
-    resize();
-  });
-  dialog.addEventListener("camera-controls-height-changed", (e) => {
-    controls = (e as CustomEvent<{ height: string }>).detail.height;
-    resize();
-  });
-  dialog.addEventListener("closed", () => dialog.remove(), { once: true });
-  const view = document.createElement(VIEW_TAG) as CameraView;
-  Object.assign(view, { hass, stateObj: hass.states[entity], data });
-  dialog.append(view);
-  return dialog;
-};
 
 const card = (a: typeof args, language: string): Card => {
   const el = document.createElement("vitrine-camera-card") as Card;
