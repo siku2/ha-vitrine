@@ -14,6 +14,6 @@ export type BarometerConfig = ReturnType<typeof parse>;
 
 export const parseConfig = (config: unknown): BarometerConfig => {
   const c = parse(config);
-  expect(c.min === undefined || c.max === undefined || c.min < c.max, "config.min_max");
+  expect(c.min === undefined || c.max === undefined || c.min < c.max, "max", "config.min_max");
   return c;
 };

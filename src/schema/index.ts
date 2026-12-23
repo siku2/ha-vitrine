@@ -14,13 +14,45 @@ const fail = <K extends ConfigKey>(message: K, ...args: StringArgs<K>): never =>
   throw new Error(localize(message, ...args));
 };
 
-// For rules that span several options.
+// The config form can show the option, but the card can't use its value.
+export class ValueError extends Error {
+  constructor(
+    readonly option: string,
+    // The message with another name for the option, like its label in the form.
+    readonly describe: (name: string) => string,
+  ) {
+    super(describe(option));
+  }
+}
+
+let collected: ValueError[] | undefined;
+
+const reject = (option: string, describe: (name: string) => string): void => {
+  const error = new ValueError(option, describe);
+  if (!collected) throw error;
+  collected.push(error);
+};
+
+// Runs a parser and returns the value errors. It still throws the others.
+export const valueErrors = (parse: (config: unknown) => unknown, config: unknown): ValueError[] => {
+  const errors: ValueError[] = [];
+  collected = errors;
+  try {
+    parse(config);
+  } finally {
+    collected = undefined;
+  }
+  return errors;
+};
+
+// For rules that span several options. The form shows the message at `option`.
 export const expect = <K extends ConfigKey>(
   ok: boolean,
+  option: string,
   message: K,
   ...args: StringArgs<K>
 ): void => {
-  if (!ok) fail(message, ...args);
+  if (!ok) reject(option, () => localize(message, ...args));
 };
 
 // Checks a value and returns it typed. `option` is the value's path in the config, for error messages.
@@ -46,9 +78,12 @@ export const number = ({
 }: { min?: number; max?: number; integer?: boolean } = {}): Schema<number> => ({
   check: (value, option) => {
     const n = primitive<number>("number").check(value, option);
-    if (integer && !Number.isInteger(n)) fail("config.integer", { option });
-    if (min !== undefined && n < min) fail("config.min", { option, min });
-    if (max !== undefined && n > max) fail("config.max", { option, max });
+    if (integer && !Number.isInteger(n))
+      reject(option, (name) => localize("config.integer", { option: name }));
+    if (min !== undefined && n < min)
+      reject(option, (name) => localize("config.min", { option: name, min }));
+    if (max !== undefined && n > max)
+      reject(option, (name) => localize("config.max", { option: name, max }));
     return n;
   },
 });
@@ -126,8 +161,10 @@ export const mapping = <S extends Shape>(shape: S): Schema<InferShape<S>> => ({
     if (unknown !== undefined) fail("config.unknown", { option: child(option, unknown) });
     const out: Mapping = {};
     for (const [key, schema] of Object.entries(shape)) {
-      if (value[key] === undefined && !schema.optional)
-        fail("config.required", { option: child(option, key) });
+      if (value[key] === undefined && !schema.optional) {
+        reject(child(option, key), (name) => localize("config.required", { option: name }));
+        continue;
+      }
       const checked = schema.check(value[key], child(option, key));
       if (!isEmpty(checked)) out[key] = checked;
     }
