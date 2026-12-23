@@ -1,12 +1,12 @@
 import { LitElement, css, html, nothing } from "lit";
 import { toInstant } from "~/design/epoch";
-import { KIND_ICONS, type Session, shownKinds } from "~/design/footage";
+import { KIND_ICONS, type Session } from "~/design/footage";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatAgo } from "~/ha/time";
 import { localize as t } from "~/i18n";
-import "./live";
+import "./still";
 
 // A camera's current picture as a button, with its name and last event.
 export class VitrineCameraTile extends LitElement {
@@ -22,7 +22,7 @@ export class VitrineCameraTile extends LitElement {
   declare last?: Session;
 
   private renderLast(hass: HomeAssistant, last: Session) {
-    const kind = shownKinds(last)[0] ?? "motion";
+    const [kind] = last.kinds;
     return html`<span class="last">
       <ha-icon .icon=${KIND_ICONS[kind]} role="img" aria-label=${t(`detection.${kind}`)}></ha-icon>
       ${formatAgo(hass, toInstant(last.start))}

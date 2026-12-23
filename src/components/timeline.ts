@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { type EpochMs, epochMs, toInstant } from "~/design/epoch";
-import { KIND_ICONS, type Session, type Span } from "~/design/footage";
+import { KIND_ICONS, type Session, type Span, kindsText } from "~/design/footage";
+import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime, timeZone } from "~/ha/time";
@@ -37,7 +38,7 @@ export class ScrubEvent extends Event {
 export class SeekEvent extends Event {
   constructor(
     readonly at: number,
-    readonly grace = 0,
+    readonly grace: number,
   ) {
     super("seek");
   }
@@ -81,6 +82,7 @@ export class VitrineTimeline extends LitElement {
     span: { attribute: false },
     recordings: { attribute: false },
     sessions: { attribute: false },
+    active: { attribute: false },
     width: { state: true },
   };
 
@@ -90,6 +92,8 @@ export class VitrineTimeline extends LitElement {
   declare span: number;
   declare recordings: readonly Span[];
   declare sessions: readonly Session[];
+  // The highlighted event.
+  declare active?: Session;
   declare width: number;
 
   private pointers = new Map<number, number>();
@@ -137,16 +141,18 @@ export class VitrineTimeline extends LitElement {
     this.dispatchEvent(new ZoomEvent(clampSpan(span)));
   }
 
-  private snapshot(moved: boolean): Gesture {
+  // Their middle, and how far two of them are apart.
+  private fingers(): { x: number; dist?: number } {
     const xs = [...this.pointers.values()];
     const [a, b] = xs;
     return {
-      at: this.at,
-      span: this.span,
       x: mean(xs),
-      dist: a !== undefined && b !== undefined ? Math.abs(a - b) : undefined,
-      moved,
+      ...(a !== undefined && b !== undefined && { dist: Math.max(1, Math.abs(a - b)) }),
     };
+  }
+
+  private snapshot(moved: boolean): Gesture {
+    return { at: this.at, span: this.span, ...this.fingers(), moved };
   }
 
   private onDown = (e: PointerEvent): void => {
@@ -161,14 +167,13 @@ export class VitrineTimeline extends LitElement {
     const g = this.gesture;
     if (!g || !this.pointers.has(e.pointerId)) return;
     this.pointers.set(e.pointerId, e.clientX);
-    const xs = [...this.pointers.values()];
-    const [a, b] = xs;
-    if (g.dist && a !== undefined && b !== undefined) {
+    const { x, dist } = this.fingers();
+    if (g.dist && dist) {
       g.moved = true;
-      this.zoom((g.span * g.dist) / Math.max(1, Math.abs(a - b)));
+      this.zoom((g.span * g.dist) / dist);
       return;
     }
-    const dx = mean(xs) - g.x;
+    const dx = x - g.x;
     if (Math.abs(dx) > TAP_PX) g.moved = true;
     if (g.moved) this.dispatchEvent(new ScrubEvent(g.at - (dx / this.width) * g.span));
   };
@@ -209,9 +214,7 @@ export class VitrineTimeline extends LitElement {
     e.stopPropagation();
   };
 
-  private label(time: number): string {
-    const hass = this.hass;
-    if (!hass) return "";
+  private label(hass: HomeAssistant, time: number): string {
     const at = toInstant(epochMs(time));
     const local = at.toZonedDateTimeISO(timeZone(hass));
     const midnight = local.hour === 0 && local.minute === 0;
@@ -222,9 +225,7 @@ export class VitrineTimeline extends LitElement {
     );
   }
 
-  private ticks(from: number, to: number) {
-    const hass = this.hass;
-    if (!hass) return nothing;
+  private ticks(hass: HomeAssistant, from: number, to: number) {
     const step = TICK_STEPS.find((s) => (s / this.span) * this.width >= TICK_GAP_PX) ?? MAX_SPAN;
     const offset =
       toInstant(epochMs(this.at)).toZonedDateTimeISO(timeZone(hass)).offsetNanoseconds / 1e6;
@@ -232,7 +233,7 @@ export class VitrineTimeline extends LitElement {
     for (let time = Math.ceil((from + offset) / step) * step - offset; time < to; time += step) {
       out.push(
         html`<span class="tick ${time > this.now ? "future" : ""}" style="left: ${this.x(time)}px"
-          >${this.label(time)}</span
+          >${this.label(hass, time)}</span
         >`,
       );
     }
@@ -247,15 +248,13 @@ export class VitrineTimeline extends LitElement {
         const x = this.x((s.start + s.end) / 2);
         if (x - last < MARKER_GAP_PX) return [];
         last = x;
-        const kind = s.kinds[0] ?? "motion";
-        const active = s.start <= this.at && this.at <= s.end;
         return html`<button
-          class="marker ${active ? "active" : ""}"
+          class="marker interactive ${s.start === this.active?.start ? "active" : ""}"
           style="left: ${x}px"
-          title=${s.kinds.map((k) => t(`detection.${k}`)).join(", ")}
+          title=${kindsText(s)}
           @click=${() => this.seek(s.start)}
         >
-          <ha-icon .icon=${KIND_ICONS[kind]}></ha-icon>
+          <ha-icon .icon=${KIND_ICONS[s.kinds[0]]}></ha-icon>
         </button>`;
       });
   }
@@ -301,13 +300,14 @@ export class VitrineTimeline extends LitElement {
         <div class="past" style="width: ${Math.max(0, nowX)}px"></div>
         ${recordings}
       </div>
-      <div class="ticks">${this.ticks(from, to)}</div>
+      <div class="ticks">${this.ticks(this.hass, from, to)}</div>
       <div class="playhead" style="left: ${PLAYHEAD * this.width}px"></div>
     </div>`;
   }
 
   static styles = [
     tokens,
+    interactiveStyles,
     css`
       :host {
         display: block;
@@ -355,11 +355,8 @@ export class VitrineTimeline extends LitElement {
         transform: translate(-50%, -50%);
         display: flex;
         padding: 2px;
-        border: none;
         border-radius: 50%;
-        background: none;
         color: var(--vitrine-text-secondary);
-        cursor: pointer;
         --mdc-icon-size: var(--marker-icon);
       }
       .marker.active {
@@ -371,11 +368,6 @@ export class VitrineTimeline extends LitElement {
         right: 0;
         top: calc(var(--markers) + 4px);
         height: var(--track);
-      }
-      .track::before {
-        content: "";
-        position: absolute;
-        inset: 0;
         border-radius: var(--track-radius);
         background: color-mix(in srgb, var(--vitrine-text) 8%, transparent);
       }

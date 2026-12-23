@@ -19,7 +19,7 @@ export interface MoreInfoDetail {
 }
 
 declare global {
-  interface HTMLElementEventMap {
+  interface WindowEventMap {
     "hass-more-info": CustomEvent<MoreInfoDetail>;
   }
 }

@@ -1,4 +1,8 @@
-import type { Audio } from "./source";
+export interface Audio {
+  muted: boolean;
+  // From 0 to 1.
+  volume: number;
+}
 
 const KEY = "vitrine-camera-audio";
 
@@ -26,12 +30,6 @@ export const saveAudio = (audio: Audio): void => {
 export class SoundBlockedEvent extends Event {
   constructor() {
     super("sound-blocked", { bubbles: true, composed: true });
-  }
-}
-
-declare global {
-  interface HTMLElementEventMap {
-    "sound-blocked": SoundBlockedEvent;
   }
 }
 

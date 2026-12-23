@@ -1,6 +1,13 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { type EpochMs, epochMs, toEpochMs } from "~/design/epoch";
-import { type Footage, type Session, nextRecording, recordingAt, snap } from "~/design/footage";
+import {
+  type Footage,
+  type Session,
+  nextRecording,
+  recordingAt,
+  sessionAt,
+  snap,
+} from "~/design/footage";
 import { FrameLoop } from "~/design/motion";
 
 export const SPEEDS = [1, 2, 4, 8] as const;
@@ -15,7 +22,7 @@ const PAD_MS = 3_000;
 const DRIVEN_MS = 300;
 const GLIDE_MS = 250;
 // How often the time moves on while the picture is live or paused.
-const IDLE_MS = 250;
+const IDLE_MS = 1_000;
 // The longest step of the clock. It would jump ahead after a hidden tab shows again otherwise.
 const MAX_STEP_MS = 250;
 
@@ -30,13 +37,6 @@ export class FrameTimeEvent extends Event {
 export class WaitingEvent extends Event {
   constructor(readonly waiting: boolean) {
     super("waiting-change", { bubbles: true, composed: true });
-  }
-}
-
-declare global {
-  interface HTMLElementEventMap {
-    "frame-time": FrameTimeEvent;
-    "waiting-change": WaitingEvent;
   }
 }
 
@@ -94,12 +94,6 @@ export class Playback implements ReactiveController {
   // The time jumps around, so only quick previews make sense.
   get scrubbing(): boolean {
     return this.scrubbedFrom !== undefined || this.glide !== undefined;
-  }
-
-  // Whether nothing was recorded at the current time.
-  get inGap(): boolean {
-    const recordings = this.footage?.recordings;
-    return this.at !== null && !this.held && !!recordings && !recordingAt(recordings, this.at);
   }
 
   get position(): Position {
@@ -171,7 +165,7 @@ export class Playback implements ReactiveController {
     const at = this.time;
     const target =
       direction < 0
-        ? this.sessions.filter((s) => s.start < at - PAD_MS).at(-1)
+        ? this.sessions.findLast((s) => s.start < at - PAD_MS)
         : this.sessions.find((s) => s.start > at + 1_000);
     if (target) this.seek(target.start);
     else if (direction > 0) this.goLive();
@@ -209,8 +203,7 @@ export class Playback implements ReactiveController {
 
   // The event at the current time.
   get session(): Session | undefined {
-    const at = this.time;
-    return this.sessions.filter((s) => s.start - PAD_MS <= at && at <= s.end + PAD_MS).at(-1);
+    return sessionAt(this.sessions, this.time, PAD_MS, PAD_MS);
   }
 
   private move(to: number | null): void {
@@ -218,6 +211,8 @@ export class Playback implements ReactiveController {
     // Live and recorded pictures each report for themselves whether they wait.
     if ((at === null) !== this.showsLive) this.waiting = false;
     this.held = false;
+    // The live picture always plays, except while it's held.
+    if (at === null && this.scrubbedFrom === undefined) this.playing = true;
     this.at = at;
     this.host.requestUpdate();
   }

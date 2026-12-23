@@ -1,5 +1,28 @@
 import type { HomeAssistant } from "./hass";
 
+// Creating an Intl formatter is slow, and the cards use the same few all the time.
+const reuse = <A extends unknown[], F>(create: (...args: A) => F): ((...args: A) => F) => {
+  const created = new Map<string, F>();
+  return (...args) => {
+    const key = JSON.stringify(args);
+    const format = created.get(key) ?? create(...args);
+    created.set(key, format);
+    return format;
+  };
+};
+
+const timeFormat = reuse(
+  (language: string | undefined, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(language, options),
+);
+const relativeFormat = reuse(
+  (language: string, style: Intl.RelativeTimeFormatStyle) =>
+    new Intl.RelativeTimeFormat(language, { numeric: "auto", style }),
+);
+const durationFormat = reuse(
+  (language: string) => new Intl.DurationFormat(language, { style: "narrow" }),
+);
+
 // The user profile picks the browser's or the server's time zone.
 export const timeZone = (hass: HomeAssistant): string =>
   hass.locale.time_zone === "server" ? hass.config.time_zone : Temporal.Now.timeZoneId();
@@ -12,7 +35,7 @@ const hourCycle = (hass: HomeAssistant): Intl.DateTimeFormatOptions["hourCycle"]
     case "24":
       return "h23";
     case "system":
-      return new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle;
+      return timeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle;
     case "language":
       return undefined;
   }
@@ -24,11 +47,11 @@ export const formatTime = (
   at: Temporal.Instant,
   options: Intl.DateTimeFormatOptions,
 ): string =>
-  at.toLocaleString(hass.locale.language, {
+  timeFormat(hass.locale.language, {
     ...options,
     hourCycle: hourCycle(hass),
     timeZone: timeZone(hass),
-  });
+  }).format(at.epochMilliseconds);
 
 const NEAR = Temporal.Duration.from({ hours: 12 });
 
@@ -53,10 +76,7 @@ const AGO_UNITS = [
 export const formatAgo = (hass: HomeAssistant, at: Temporal.Instant): string => {
   const ms = Math.max(0, at.until(Temporal.Now.instant()).total("milliseconds"));
   const [unit, size] = AGO_UNITS.find(([, size]) => ms >= size) ?? AGO_UNITS[3];
-  return new Intl.RelativeTimeFormat(hass.locale.language, {
-    numeric: "auto",
-    style: "narrow",
-  }).format(-Math.floor(ms / size), unit);
+  return relativeFormat(hass.locale.language, "narrow").format(-Math.floor(ms / size), unit);
 };
 
 // A day as a heading: "Today", "Yesterday" or the date.
@@ -68,18 +88,14 @@ export const formatDay = (hass: HomeAssistant, at: Temporal.Instant): string => 
     .until(Temporal.Now.plainDateISO(zone)).days;
   if (days < 0 || days > 1)
     return formatTime(hass, at, { weekday: "long", day: "numeric", month: "long" });
-  const text = new Intl.RelativeTimeFormat(hass.locale.language, { numeric: "auto" }).format(
-    -days,
-    "day",
-  );
+  const text = relativeFormat(hass.locale.language, "long").format(-days, "day");
   return text.charAt(0).toLocaleUpperCase(hass.locale.language) + text.slice(1);
 };
 
 // A short length of time, like "1m 20s".
 export const formatDuration = (hass: HomeAssistant, ms: number): string => {
-  const total = Math.max(1, Math.round(ms / 1000));
-  const minutes = Math.floor(total / 60);
-  return new Intl.DurationFormat(hass.locale.language, { style: "narrow" }).format(
-    minutes ? { minutes, seconds: total % 60 } : { seconds: total },
+  const duration = Temporal.Duration.from({ milliseconds: Math.max(1000, Math.round(ms)) });
+  return durationFormat(hass.locale.language).format(
+    duration.round({ largestUnit: "minutes", smallestUnit: "seconds" }),
   );
 };

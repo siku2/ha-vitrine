@@ -16,10 +16,6 @@ const buttonStyles = css`
   button:focus-visible {
     outline: 2px solid var(--primary-color);
   }
-  button[disabled] {
-    cursor: default;
-    opacity: 0.38;
-  }
 `;
 
 class MockHaButton extends LitElement {

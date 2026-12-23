@@ -1,4 +1,6 @@
+import { localize as t } from "~/i18n";
 import { type EpochMs, epochMs } from "./epoch";
+import type { Icon } from "./icon";
 
 export const DETECTION_KINDS = [
   "person",
@@ -11,7 +13,7 @@ export const DETECTION_KINDS = [
 
 export type DetectionKind = (typeof DETECTION_KINDS)[number];
 
-export const KIND_ICONS: Record<DetectionKind, string> = {
+export const KIND_ICONS: Record<DetectionKind, Icon> = {
   person: "mdi:walk",
   vehicle: "mdi:car",
   animal: "mdi:paw",
@@ -34,7 +36,7 @@ export interface Detection extends Span {
 // Detections close together in time, like a cat that walks past. Shown as one event.
 export interface Session extends Span {
   // Most specific first. Plain motion comes last.
-  kinds: DetectionKind[];
+  kinds: [DetectionKind, ...DetectionKind[]];
   detections: Detection[];
 }
 
@@ -55,6 +57,11 @@ export const shownKinds = (session: Session): DetectionKind[] => {
   return specific.length > 0 ? specific : session.kinds;
 };
 
+export const kindsText = (session: Session): string =>
+  shownKinds(session)
+    .map((k) => t(`detection.${k}`))
+    .join(", ");
+
 export const sessions = (detections: readonly Detection[]): Session[] => {
   const sorted = [...detections].sort((a, b) => a.start - b.start);
   const out: Session[] = [];
@@ -71,6 +78,15 @@ export const sessions = (detections: readonly Detection[]): Session[] => {
   for (const s of out) s.kinds.sort((a, b) => rank(a) - rank(b));
   return out;
 };
+
+// The latest event at a time. It counts from `before` ms before its start to `after` ms after its
+// end.
+export const sessionAt = (
+  list: readonly Session[],
+  at: number,
+  before: number,
+  after = 0,
+): Session | undefined => list.findLast((s) => s.start - before <= at && at <= s.end + after);
 
 export const recordingAt = (recordings: readonly Span[], at: number): Span | undefined =>
   recordings.find((r) => r.start <= at && at < r.end);

@@ -30,6 +30,8 @@ export class SignedUrls {
     const now = Temporal.Now.instant();
     const cached = this.signatures.get(path);
     if (cached && Temporal.Instant.compare(now, cached.renew) < 0) return cached.url;
+    for (const [p, s] of this.signatures)
+      if (Temporal.Instant.compare(now, s.renew) >= 0) this.signatures.delete(p);
     const url = callWS<{ path: string }>(hass, {
       type: "auth/sign_path",
       path,
@@ -39,7 +41,9 @@ export class SignedUrls {
     this.signatures.set(path, signature);
     url.then(
       (u) => (signature.url = u),
-      () => this.signatures.delete(path),
+      () => {
+        if (this.signatures.get(path) === signature) this.signatures.delete(path);
+      },
     );
     return url;
   }

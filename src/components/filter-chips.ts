@@ -1,15 +1,17 @@
 import { LitElement, type PropertyValues, css, html } from "lit";
+import { visuallyHidden } from "~/design/a11y";
+import type { Icon } from "~/design/icon";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 
-export interface Chip {
-  value: string;
+export interface Chip<T extends string = string> {
+  value: T;
   label: string;
-  icon: string;
+  icon: Icon;
 }
 
-export class FilterChangeEvent extends Event {
-  constructor(readonly selected: ReadonlySet<string>) {
+export class FilterChangeEvent<T extends string = string> extends Event {
+  constructor(readonly selected: ReadonlySet<T>) {
     super("filter-change", { bubbles: true, composed: true });
   }
 }
@@ -21,10 +23,8 @@ export class VitrineFilterChips extends LitElement {
   declare chips: readonly Chip[];
   declare selected: ReadonlySet<string>;
 
-  private width = 0;
-  private observer = new ResizeObserver(() => {
-    if (this.clientWidth !== this.width) this.fit();
-  });
+  // The chips also grow when their icons load.
+  private observer = new ResizeObserver(() => this.fit());
 
   constructor() {
     super();
@@ -62,13 +62,8 @@ export class VitrineFilterChips extends LitElement {
       :host([compact]) .chip {
         --mdc-icon-size: 20px;
       }
-      /* Still there for screen readers. */
       :host([compact]) span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
+        ${visuallyHidden}
       }
     `,
   ];
@@ -89,7 +84,6 @@ export class VitrineFilterChips extends LitElement {
 
   // Measures with the labels shown. The browser paints only the result.
   private fit(): void {
-    this.width = this.clientWidth;
     this.removeAttribute("compact");
     const buttons = [...this.renderRoot.querySelectorAll("button")];
     const compact = buttons.some((b) => b.offsetTop !== buttons[0]?.offsetTop);

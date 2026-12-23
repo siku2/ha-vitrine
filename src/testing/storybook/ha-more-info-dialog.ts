@@ -11,10 +11,11 @@ import {
 } from "@mdi/js";
 import { LitElement, type TemplateResult, css, html, nothing } from "lit";
 import type { HomeAssistant } from "~/ha/hass";
-import type { MoreInfoData, MoreInfoDetail } from "~/ha/more-info";
+import type { MoreInfoData } from "~/ha/more-info";
 import { styleMap } from "lit/directives/style-map.js";
 import "./ha-adaptive-dialog";
 import "./ha-dropdown";
+import "./ha-more-info-content";
 
 const AREA = "Outside";
 
@@ -56,7 +57,6 @@ class HaMoreInfoDialog extends LitElement {
   declare above: boolean;
   declare below: boolean;
 
-  private view?: HTMLElement;
   private resize = new ResizeObserver(() => this.onScroll());
 
   constructor() {
@@ -184,11 +184,11 @@ class HaMoreInfoDialog extends LitElement {
   `;
 
   private renderView() {
-    const tag = this.data?.vitrine.tag;
-    if (!tag) return html`<div class="page">Home Assistant shows its own content here.</div>`;
-    const { hass, data } = this;
-    this.view ??= document.createElement(tag);
-    return Object.assign(this.view, { hass, data, stateObj: hass.states[this.entity] });
+    return html`<more-info-content
+      .hass=${this.hass}
+      .stateObj=${this.hass.states[this.entity]}
+      .data=${this.data}
+    ></more-info-content>`;
   }
 
   private renderActions() {
@@ -214,8 +214,6 @@ class HaMoreInfoDialog extends LitElement {
     const ratio = info ? this.ratio : undefined;
     const name = this.hass.states[this.entity]?.attributes.friendly_name ?? this.entity;
     const breadcrumb = info ? [AREA] : [AREA, name];
-    // Like HA, the view is made again after another page.
-    if (!info) this.view = undefined;
     return html`<ha-adaptive-dialog
       .open=${this.open}
       .width=${this.fill ? "full" : ratio ? "large" : "medium"}
@@ -266,7 +264,7 @@ customElements.define("ha-more-info-dialog", HaMoreInfoDialog);
 
 // Opens it for every card, like HA. It goes next to the card for the story's theme.
 window.addEventListener("hass-more-info", (e) => {
-  const { entityId, data } = (e as CustomEvent<MoreInfoDetail>).detail;
+  const { entityId, data } = e.detail;
   const card = e
     .composedPath()
     .find(

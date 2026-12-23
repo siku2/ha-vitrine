@@ -41,7 +41,7 @@ test("starts live and pauses at the current time", () => {
   const p = playback();
   expect(p.live).toBe(true);
   p.toggle();
-  expect([p.at, p.playing, p.showsLive, p.inGap]).toEqual([NOW, false, true, false]);
+  expect([p.at, p.playing, p.showsLive]).toEqual([NOW, false, true]);
   p.toggle();
   expect(p.live).toBe(true);
 });
@@ -140,4 +140,14 @@ test("stops waiting when the held live picture changes to a recording", () => {
   vi.advanceTimersByTime(3_000);
   p.toggle();
   expect([p.showsLive, p.waiting]).toEqual([false, false]);
+});
+
+test("plays when a paused scrub ends live", () => {
+  const p = playback();
+  p.play(150_000);
+  p.toggle();
+  p.scrub(NOW);
+  expect(p.playing).toBe(false);
+  p.settle(NOW);
+  expect([p.live, p.playing]).toEqual([true, true]);
 });

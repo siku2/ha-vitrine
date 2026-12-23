@@ -1,12 +1,12 @@
 import { LitElement, type PropertyValues, css, html, nothing } from "lit";
 import { toInstant } from "~/design/epoch";
-import { KIND_ICONS, type Session, shownKinds } from "~/design/footage";
+import { KIND_ICONS, type Session, kindsText, shownKinds } from "~/design/footage";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatDay, formatDuration, formatTime } from "~/ha/time";
 import { localize as t } from "~/i18n";
-import { type FootageSource, picture } from "./source";
+import { type AsyncUrl, asyncUrl } from "./async-url";
 
 export class SessionPickEvent extends Event {
   constructor(readonly session: Session) {
@@ -14,19 +14,22 @@ export class SessionPickEvent extends Event {
   }
 }
 
-// A camera's events by day, newest first. Fires `session-pick`.
+// Events by day, newest first. Fires `session-pick`.
 // When the element itself scrolls, it keeps the `active` event in view.
 export class VitrineEventList extends LitElement {
   static properties = {
-    hass: { attribute: false },
-    source: { attribute: false },
-    entity: {},
+    // HA replaces `hass` many times per second. The list only needs its time formats.
+    hass: {
+      attribute: false,
+      hasChanged: (now?: HomeAssistant, old?: HomeAssistant) =>
+        now?.locale !== old?.locale || now?.config !== old?.config,
+    },
+    thumbnail: { attribute: false },
     sessions: { attribute: false },
     active: { attribute: false },
   };
   declare hass?: HomeAssistant;
-  declare source?: FootageSource;
-  declare entity?: string;
+  declare thumbnail?: (session: Session) => AsyncUrl;
   // Oldest first.
   declare sessions: readonly Session[];
   declare active?: Session;
@@ -46,18 +49,17 @@ export class VitrineEventList extends LitElement {
     this.scrollTo({ top, behavior: "smooth" });
   }
 
-  private renderEvent(hass: HomeAssistant, source: FootageSource, entity: string, s: Session) {
-    const kinds = shownKinds(s);
+  private renderEvent(hass: HomeAssistant, s: Session) {
     return html`<button
       class="event interactive"
       aria-current=${s.start === this.active?.start ? "true" : nothing}
       @click=${() => this.dispatchEvent(new SessionPickEvent(s))}
     >
-      <img src=${picture(source, entity, s) ?? nothing} alt="" loading="lazy" />
+      <img src=${asyncUrl(this.thumbnail?.(s)) ?? nothing} alt="" loading="lazy" />
       <div class="text">
         <div class="kinds">
-          ${kinds.map((k) => html`<ha-icon .icon=${KIND_ICONS[k]}></ha-icon>`)}
-          <span>${kinds.map((k) => t(`detection.${k}`)).join(", ")}</span>
+          ${shownKinds(s).map((k) => html`<ha-icon .icon=${KIND_ICONS[k]}></ha-icon>`)}
+          <span>${kindsText(s)}</span>
         </div>
         <div class="secondary">
           <span
@@ -70,15 +72,15 @@ export class VitrineEventList extends LitElement {
   }
 
   protected render() {
-    const { hass, source, entity } = this;
-    if (!hass || !source || !entity) return nothing;
+    const { hass } = this;
+    if (!hass) return nothing;
     if (this.sessions.length === 0) return html`<p class="empty">${t("no_events")}</p>`;
     let last = "";
     return [...this.sessions].reverse().map((s) => {
       const day = formatDay(hass, toInstant(s.start));
       const heading = day === last ? nothing : html`<h3>${day}</h3>`;
       last = day;
-      return html`${heading}${this.renderEvent(hass, source, entity, s)}`;
+      return html`${heading}${this.renderEvent(hass, s)}`;
     });
   }
 

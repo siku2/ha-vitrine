@@ -1,6 +1,7 @@
 import { mdiCar, mdiCat, mdiPackageVariantClosed, mdiWalk } from "@mdi/js";
 import { LitElement, css, html } from "lit";
 import { type EpochMs, epochMs } from "~/design/epoch";
+import { FrameLoop } from "~/design/motion";
 import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import { fakeHass } from "~/testing/hass";
 import {
@@ -121,7 +122,7 @@ const detectionsFor = (scene: Scene, now: number): Detection[] => {
     if (t < last - 10 * MINUTE) event(t);
   }
   event(last);
-  return out.sort((a, b) => a.start - b.start);
+  return out;
 };
 
 const PRE_MS = 3_000;
@@ -133,12 +134,8 @@ const eventRecordings = (detections: readonly Detection[]): Span[] =>
     detections.map((d) => ({ start: epochMs(d.start - PRE_MS), end: epochMs(d.end + POST_MS) })),
   );
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-const stamp = (t: number): string => {
-  const d = local(t);
-  return `${d.toPlainDate().toString()} ${pad(d.hour)}:${pad(d.minute)}:${pad(d.second)}`;
-};
+const stamp = (t: number): string =>
+  local(t).toPlainDateTime().toString({ smallestUnit: "second" }).replace("T", " ");
 
 // One frame of a made-up camera picture: sky, ground, a few shapes and whatever was detected.
 const draw = (
@@ -202,7 +199,10 @@ class FakeCamera extends LitElement {
   declare at: EpochMs | null;
   declare detections: readonly Detection[];
 
-  private frame?: number;
+  private loop = new FrameLoop(this, () => {
+    this.paint();
+    return true;
+  });
 
   constructor() {
     super();
@@ -212,16 +212,7 @@ class FakeCamera extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    const loop = () => {
-      this.paint();
-      this.frame = requestAnimationFrame(loop);
-    };
-    this.frame = requestAnimationFrame(loop);
-  }
-
-  disconnectedCallback(): void {
-    super.disconnectedCallback();
-    if (this.frame) cancelAnimationFrame(this.frame);
+    this.loop.start();
   }
 
   private paint(): void {

@@ -1,25 +1,39 @@
 import { LitElement, type PropertyValues, css, html, nothing, unsafeCSS } from "lit";
-import { Loader } from "~/components/loader";
-import type { FilterChangeEvent } from "~/components/filter-chips";
+import type { AsyncUrl } from "~/components/async-url";
+import type { SessionPickEvent } from "~/components/event-list";
+import "~/components/event-list";
+import type { Chip, FilterChangeEvent } from "~/components/filter-chips";
 import "~/components/filter-chips";
-import { epochMs, toEpochMs } from "~/design/epoch";
-import { type DetectionKind, type Footage, KIND_ICONS, type Session } from "~/design/footage";
+import { Loader } from "~/components/loader";
+import { type Audio, loadAudio, saveAudio } from "~/components/player/audio";
+import {
+  type FrameTimeEvent,
+  Playback,
+  type Position,
+  type WaitingEvent,
+} from "~/components/player/playback";
+import type { AudioChangeEvent } from "~/components/player/player";
+import "~/components/player/player";
+import type { ScrubEvent, SeekEvent, SkipEvent, ZoomEvent } from "~/components/timeline";
+import "~/components/timeline";
+import {
+  DETECTION_KINDS,
+  type DetectionKind,
+  type Footage,
+  KIND_ICONS,
+  type Session,
+} from "~/design/footage";
 import { tokens } from "~/design/tokens";
 import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import { type MoreInfoData, MoreInfoFailedEvent, moreInfo } from "~/ha/more-info";
 import { localize as t } from "~/i18n";
-import type { SessionPickEvent } from "./event-list";
-import "./event-list";
-import { Playback, type Position } from "./playback";
-import "./player";
-import type { FootageSource } from "./source";
-import type { ScrubEvent, SeekEvent, SkipEvent, ZoomEvent } from "./timeline";
-import "./timeline";
+import "./picture";
+import { type FootageSource, recentFootage } from "./source";
 
 const VIEW_TAG = "vitrine-camera-view";
 
 const HOUR = 3_600_000;
-const HISTORY_MS = 48 * HOUR;
+const HISTORY = Temporal.Duration.from({ hours: 48 });
 const REFRESH = Temporal.Duration.from({ minutes: 1 });
 
 const RATIO = 16 / 9;
@@ -59,6 +73,7 @@ export class VitrineCameraView extends LitElement {
     data: { attribute: false },
     span: { state: true },
     filter: { state: true },
+    audio: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -68,24 +83,22 @@ export class VitrineCameraView extends LitElement {
   declare span: number;
   // The kinds of events to show. Empty shows all.
   declare filter: ReadonlySet<DetectionKind>;
+  declare audio: Audio;
 
   private entity?: string;
   private dialog?: Element;
   private playback = new Playback(this);
   private wide = matchMedia(WIDE);
   private footage = new Loader<Footage>(this, REFRESH);
-  private filtered: {
-    footage?: Footage;
-    filter?: ReadonlySet<DetectionKind>;
-    sessions: Session[];
-  } = {
-    sessions: [],
-  };
+  // Made only when something changes. New objects would render the parts below with every frame.
+  private chips: Chip<DetectionKind>[] = [];
+  private thumbnail?: (session: Session) => AsyncUrl;
 
   constructor() {
     super();
     this.span = HOUR;
     this.filter = new Set();
+    this.audio = loadAudio();
   }
 
   private get source(): FootageSource | undefined {
@@ -113,7 +126,7 @@ export class VitrineCameraView extends LitElement {
   private onClosed = (e: Event): void => {
     if (e.target !== this.dialog) return;
     this.dialog?.removeEventListener("closed", this.onClosed);
-    this.source?.release();
+    if (this.entity) this.source?.release(this.entity);
   };
 
   protected willUpdate(changed: PropertyValues<this>): void {
@@ -121,37 +134,34 @@ export class VitrineCameraView extends LitElement {
     const source = this.source;
     if (changed.has("stateObj") && entity !== this.entity) this.select(entity);
     if (!entity || !source) return;
-    this.footage.set({
-      key: entity,
-      load: () => {
-        const now = toEpochMs(Temporal.Now.instant());
-        return source.load(entity, { start: epochMs(now - HISTORY_MS), end: now });
-      },
-    });
-    this.playback.footage = this.footage.value;
-    this.playback.sessions = this.sessions();
+    this.footage.set(recentFootage(source, entity, HISTORY));
+    const footage = this.footage.value;
+    if (footage !== this.playback.footage || changed.has("filter")) this.show(footage);
+  }
+
+  private show(footage: Footage | undefined): void {
+    const { filter, playback } = this;
+    const all = footage?.sessions ?? [];
+    playback.footage = footage;
+    playback.sessions =
+      filter.size === 0 ? all : all.filter((s) => s.kinds.some((k) => filter.has(k)));
+    // Selected kinds always show, or the user couldn't turn them off.
+    const kinds = new Set([...all.flatMap((s) => s.kinds), ...filter]);
+    this.chips = DETECTION_KINDS.filter((k) => kinds.has(k)).map((value) => ({
+      value,
+      label: t(`detection.${value}`),
+      icon: KIND_ICONS[value],
+    }));
   }
 
   private select(entity: string | undefined): void {
     this.entity = entity;
+    this.thumbnail = (session) => entity && this.source?.thumbnail(entity, session);
     const last = this.dialog && states.get(this.dialog);
     const same = last?.entity === entity ? last : undefined;
     this.playback.reset(same);
     this.span = same?.span ?? HOUR;
     this.filter = same?.filter ?? new Set();
-  }
-
-  // The same list until something changes, so the event list doesn't render with every frame.
-  private sessions(): Session[] {
-    const footage = this.footage.value;
-    const { filter, filtered } = this;
-    if (filtered.footage !== footage || filtered.filter !== filter) {
-      const all = footage?.sessions ?? [];
-      const sessions =
-        filter.size === 0 ? all : all.filter((s) => s.kinds.some((k) => filter.has(k)));
-      this.filtered = { footage, filter, sessions };
-    }
-    return this.filtered.sessions;
   }
 
   protected performUpdate(): void {
@@ -173,7 +183,7 @@ export class VitrineCameraView extends LitElement {
   // to the picture is given as less height for the controls.
   private fit = (): void => {
     const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
-    const player = this.renderRoot.querySelector("vitrine-camera-player");
+    const player = this.renderRoot.querySelector("vitrine-player");
     if (!stage || !player) return;
     const below = stage.offsetHeight - player.offsetHeight + PADDING_PX + 8;
     const beside = this.wide.matches ? 2 * PADDING_PX + LIST_PX + GAP_PX : 0;
@@ -194,7 +204,7 @@ export class VitrineCameraView extends LitElement {
         this.playback.toggle();
         break;
       case "m":
-        this.renderRoot.querySelector("vitrine-camera-player")?.toggleMute();
+        this.setAudio({ ...this.audio, muted: !this.audio.muted });
         break;
       case "ArrowLeft":
         this.playback.skip(-1);
@@ -208,31 +218,32 @@ export class VitrineCameraView extends LitElement {
     e.preventDefault();
   };
 
+  private setAudio(audio: Audio): void {
+    this.audio = audio;
+    saveAudio(audio);
+  }
+
+  // Not saved, so the sound is back the next time.
+  private onSoundBlocked = (): void => {
+    this.audio = { ...this.audio, muted: true };
+  };
+
   private renderFilter() {
-    // Selected kinds always show, or the user couldn't turn them off.
-    const found = this.footage.value?.sessions.flatMap((s) => s.kinds) ?? [];
-    const kinds = new Set([...found, ...this.filter]);
-    if (kinds.size < 2 && this.filter.size === 0) return nothing;
-    const chip = (kind: DetectionKind) => ({
-      value: kind,
-      label: t(`detection.${kind}`),
-      icon: KIND_ICONS[kind],
-    });
+    if (this.chips.length < 2 && this.filter.size === 0) return nothing;
     return html`<vitrine-filter-chips
-      .chips=${[...kinds].sort().map(chip)}
+      .chips=${this.chips}
       .selected=${this.filter}
-      @filter-change=${(e: FilterChangeEvent) => (this.filter = e.selected as ReadonlySet<DetectionKind>)}
+      @filter-change=${(e: FilterChangeEvent<DetectionKind>) => (this.filter = e.selected)}
     ></vitrine-filter-chips>`;
   }
 
-  private renderEvents(hass: HomeAssistant, source: FootageSource, entity: string) {
+  private renderEvents(hass: HomeAssistant) {
     if (!this.footage.value)
       return this.footage.failed ? html`<p>${t("footage.failed")}</p>` : nothing;
     return html`${this.renderFilter()}
       <vitrine-event-list
         .hass=${hass}
-        .source=${source}
-        .entity=${entity}
+        .thumbnail=${this.thumbnail}
         .sessions=${this.playback.sessions}
         .active=${this.playback.session}
         @session-pick=${(e: SessionPickEvent) => this.playback.play(e.session.start)}
@@ -244,12 +255,25 @@ export class VitrineCameraView extends LitElement {
     if (!hass || !entity || !source) return nothing;
     return html`<div class="layout" @keydown=${this.onKey}>
       <div class="stage">
-        <vitrine-camera-player
+        <vitrine-player
           .hass=${hass}
-          .source=${source}
-          .entity=${entity}
           .playback=${playback}
-        ></vitrine-camera-player>
+          .audio=${this.audio}
+          .offline=${hass.states[entity]?.state === "unavailable"}
+          @audio-change=${(e: AudioChangeEvent) => this.setAudio(e.audio)}
+        >
+          <vitrine-camera-picture
+            .hass=${hass}
+            .source=${source}
+            .entity=${entity}
+            .footage=${this.footage.value}
+            .playback=${playback}
+            .audio=${this.audio}
+            @frame-time=${(e: FrameTimeEvent) => playback.follow(e.at)}
+            @waiting-change=${(e: WaitingEvent) => playback.wait(e.waiting)}
+            @sound-blocked=${this.onSoundBlocked}
+          ></vitrine-camera-picture>
+        </vitrine-player>
         <vitrine-timeline
           .hass=${hass}
           .now=${playback.now}
@@ -257,13 +281,14 @@ export class VitrineCameraView extends LitElement {
           .span=${this.span}
           .recordings=${playback.footage?.recordings ?? []}
           .sessions=${playback.sessions}
+          .active=${playback.session}
           @scrub=${(e: ScrubEvent) => playback.scrub(e.at)}
           @seek=${(e: SeekEvent) => playback.settle(e.at, e.grace)}
           @skip=${(e: SkipEvent) => playback.skip(e.direction)}
           @zoom=${(e: ZoomEvent) => (this.span = e.span)}
         ></vitrine-timeline>
       </div>
-      <div class="side"><div class="pane">${this.renderEvents(hass, source, entity)}</div></div>
+      <div class="side"><div class="pane">${this.renderEvents(hass)}</div></div>
     </div>`;
   }
 
@@ -307,7 +332,7 @@ export class VitrineCameraView extends LitElement {
         .side {
           padding-inline: ${PADDING_PX}px;
         }
-        vitrine-camera-player {
+        vitrine-player {
           --player-radius: 0;
         }
         vitrine-timeline {
@@ -339,3 +364,9 @@ export class VitrineCameraView extends LitElement {
 }
 
 if (!customElements.get(VIEW_TAG)) customElements.define(VIEW_TAG, VitrineCameraView);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    [VIEW_TAG]: VitrineCameraView;
+  }
+}

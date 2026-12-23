@@ -1,4 +1,5 @@
 import { LitElement, type TemplateResult, css, html, nothing } from "lit";
+import type { Icon } from "~/design/icon";
 import { entityName } from "~/ha/entity";
 import { formText } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
@@ -253,7 +254,7 @@ export class CompassEditor extends LitElement {
     );
   }
 
-  private iconButton(label: string, icon: string, click: () => void, disabled = false) {
+  private iconButton(label: string, icon: Icon, click: () => void, disabled = false) {
     return html`<ha-icon-button .label=${label} ?disabled=${disabled} @click=${click}>
       <ha-icon icon=${icon}></ha-icon>
     </ha-icon-button>`;

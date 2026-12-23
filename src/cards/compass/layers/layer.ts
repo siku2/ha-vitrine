@@ -1,4 +1,5 @@
 import type { CSSResult, ReactiveControllerHost } from "lit";
+import type { Icon } from "~/design/icon";
 import type { Field } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import type { Shape } from "~/schema";
@@ -61,7 +62,7 @@ export type LayerHost = ReactiveControllerHost & HTMLElement;
 // Everything the card and the editor need to know about one type of layer.
 export interface LayerKind<T extends string, S extends Shape, K extends string> {
   readonly type: T;
-  readonly icon: string;
+  readonly icon: Icon;
   // The options, besides `type`.
   readonly shape: S;
   // The values it can add to the footer, as `<type>.<key>`.

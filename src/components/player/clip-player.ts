@@ -1,16 +1,34 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, type PropertyValues, css, html, nothing } from "lit";
 import { type EpochMs, epochMs } from "~/design/epoch";
-import { type Span, sameSpan } from "~/design/footage";
-import { playVideo } from "./audio";
+import { type Span, nextRecording, recordingAt, sameSpan } from "~/design/footage";
+import { type AsyncUrl, asyncUrl } from "~/components/async-url";
+import { type Audio, playVideo } from "./audio";
 import { FrameTimeEvent, WaitingEvent } from "./playback";
 import { localize as t } from "~/i18n";
-import type { Frame } from "./source";
+import { messageStyles } from "./message";
 
-// The HTMLMediaElement HAVE_FUTURE_DATA ready state.
-const HAVE_FUTURE_DATA = 3;
 // While playing, the video runs the clock. It only seeks when the clock jumps.
 const PLAYING_DRIFT_S = 1;
 const PAUSED_DRIFT_S = 0.05;
+
+// What a recorded picture shows.
+export interface Frame extends Audio {
+  at: EpochMs;
+  playing: boolean;
+  speed: number;
+  scrubbing: boolean;
+  // Changes when the user jumps. A failed download is tried again then.
+  seeks: number;
+}
+
+// Where the video of a recording comes from.
+export interface Clips {
+  // The stretch of video to download for a time.
+  chunkAt(recordings: readonly Span[], at: EpochMs): Span | undefined;
+  // Downloads a chunk and returns its URL.
+  load(span: Span): Promise<string>;
+  prefetch(span: Span): void;
+}
 
 interface Loaded {
   span: Span;
@@ -18,32 +36,34 @@ interface Loaded {
   start: number;
 }
 
-// Plays recorded video one chunk at a time and follows the clock in `frame`.
-export class ClipPlayer extends LitElement {
+// Plays recorded video one chunk at a time and follows the clock in `frame`. Fires `frame-time`,
+// `waiting-change` and `sound-blocked`.
+export class VitrineClipPlayer extends LitElement {
   static properties = {
     frame: { attribute: false },
-    chunk: { attribute: false },
+    recordings: { attribute: false },
+    clips: { attribute: false },
     poster: { attribute: false },
-    load: { attribute: false },
+    chunk: { state: true },
     loaded: { state: true },
     failed: { state: true },
   };
 
   declare frame?: Frame;
+  declare recordings?: readonly Span[];
+  declare clips?: Clips;
+  // Shows until the video is there.
+  declare poster?: AsyncUrl;
+  // The chunk at the current time.
   declare chunk?: Span;
-  declare poster?: string;
-  // Downloads a chunk and returns its URL.
-  declare load?: (span: Span) => Promise<string>;
   declare loaded?: Loaded;
 
   private loading?: Span;
   declare failed?: Span;
-  // Counts the downloads. Only the latest one may set the video.
-  private opened = 0;
   // The chunk in the video element.
   private source?: Span;
-  private seeks = 0;
-  private waiting = false;
+  // The last one, so a failed download isn't tried again with every frame.
+  private prefetched?: Span;
   private callback?: number;
 
   private get video(): HTMLVideoElement | null {
@@ -51,28 +71,32 @@ export class ClipPlayer extends LitElement {
   }
 
   private wait(waiting: boolean): void {
-    if (waiting === this.waiting) return;
-    this.waiting = waiting;
     this.dispatchEvent(new WaitingEvent(waiting));
   }
 
-  disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.wait(false);
-  }
-
-  private async open(span: Span): Promise<void> {
-    if (!this.load) return;
+  private async open(clips: Clips, span: Span): Promise<void> {
     this.loading = span;
-    const id = ++this.opened;
     try {
-      const src = await this.load(span);
-      if (id !== this.opened || !this.video) return;
+      const src = await clips.load(span);
+      // Only the latest download may set the video.
+      if (this.loading !== span || !this.video) return;
       this.source = span;
       this.video.src = src;
     } catch {
-      if (id === this.opened) this.fail(span);
+      if (this.loading === span) this.fail(span);
     }
+  }
+
+  // Playback then goes on without a break.
+  private prefetch(clips: Clips, chunk: Span): void {
+    const recordings = this.recordings ?? [];
+    const at = recordingAt(recordings, chunk.end)
+      ? chunk.end
+      : nextRecording(recordings, chunk.end)?.start;
+    const next = at === undefined ? undefined : clips.chunkAt(recordings, at);
+    if (!next || sameSpan(next, this.prefetched)) return;
+    this.prefetched = next;
+    clips.prefetch(next);
   }
 
   private fail(span: Span | undefined): void {
@@ -114,17 +138,19 @@ export class ClipPlayer extends LitElement {
     this.callback = video.requestVideoFrameCallback(this.onFrame);
   };
 
-  protected willUpdate(): void {
-    if (!this.frame || this.frame.seeks === this.seeks) return;
-    this.seeks = this.frame.seeks;
-    this.failed = undefined;
+  protected willUpdate(changed: PropertyValues<this>): void {
+    const { frame, clips, chunk } = this;
+    if (!frame || !clips) return;
+    if (changed.has("frame") && changed.get("frame")?.seeks !== frame.seeks)
+      this.failed = undefined;
+    // Refreshed recordings can be cut differently. The current chunk stays.
+    const stays = chunk && chunk.start <= frame.at && frame.at < chunk.end;
+    if (!stays || changed.has("clips")) this.chunk = clips.chunkAt(this.recordings ?? [], frame.at);
   }
 
   protected updated(): void {
-    const frame = this.frame;
-    const video = this.video;
-    const chunk = this.chunk;
-    if (!frame || !video) return;
+    const { frame, video, chunk, clips } = this;
+    if (!frame || !video || !clips) return;
     if (!chunk || sameSpan(chunk, this.failed)) {
       video.pause();
       this.wait(false);
@@ -134,11 +160,12 @@ export class ClipPlayer extends LitElement {
     if (!loaded || !sameSpan(loaded.span, chunk)) {
       video.pause();
       if (frame.scrubbing) return this.wait(false);
-      if (!sameSpan(this.loading, chunk)) void this.open(chunk);
+      if (!sameSpan(this.loading, chunk)) void this.open(clips, chunk);
       this.wait(true);
       return;
     }
     const playing = frame.playing && !frame.scrubbing;
+    if (playing && frame.at > (chunk.start + chunk.end) / 2) this.prefetch(clips, chunk);
     const target = (frame.at - loaded.start) / 1000;
     const drift = Math.abs(video.currentTime - target);
     if (!video.seeking && drift > (playing ? PLAYING_DRIFT_S : PAUSED_DRIFT_S))
@@ -148,7 +175,9 @@ export class ClipPlayer extends LitElement {
     video.volume = frame.volume;
     if (playing && video.paused && !video.ended) void playVideo(this, video);
     if (!playing && !video.paused) video.pause();
-    this.wait(playing && !video.ended && (video.seeking || video.readyState < HAVE_FUTURE_DATA));
+    this.wait(
+      playing && !video.ended && (video.seeking || video.readyState < video.HAVE_FUTURE_DATA),
+    );
   }
 
   protected render() {
@@ -161,37 +190,37 @@ export class ClipPlayer extends LitElement {
         @play=${this.onPlay}
         @error=${() => this.fail(this.source)}
       ></video>
-      ${!ready && this.poster ? html`<img src=${this.poster} alt="" />` : nothing}
-      ${sameSpan(this.failed, this.chunk) ? html`<p>${t("clip.failed")}</p>` : nothing}`;
+      ${!ready && this.poster ? html`<img src=${asyncUrl(this.poster) ?? nothing} alt="" />` : nothing}
+      ${sameSpan(this.failed, this.chunk) ? html`<div class="message">${t("clip.failed")}</div>` : nothing}`;
   }
 
-  static styles = css`
-    :host {
-      position: relative;
-      display: block;
-    }
-    video,
-    img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    p {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: end center;
-      margin: 0;
-      padding-bottom: 20%;
-      background: rgb(0 0 0 / 60%);
-    }
-    [hidden] {
-      display: none;
-    }
-  `;
+  static styles = [
+    messageStyles,
+    css`
+      :host {
+        position: relative;
+        display: block;
+      }
+      video,
+      img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      [hidden] {
+        display: none;
+      }
+    `,
+  ];
 }
 
 if (!customElements.get("vitrine-clip-player"))
-  customElements.define("vitrine-clip-player", ClipPlayer);
+  customElements.define("vitrine-clip-player", VitrineClipPlayer);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "vitrine-clip-player": VitrineClipPlayer;
+  }
+}

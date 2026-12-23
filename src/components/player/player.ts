@@ -1,42 +1,47 @@
 import { LitElement, css, html, nothing } from "lit";
 import { toInstant } from "~/design/epoch";
+import type { Icon } from "~/design/icon";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime } from "~/ha/time";
 import { localize as t } from "~/i18n";
-import { loadAudio, saveAudio } from "./audio";
-import "./live";
+import type { Audio } from "./audio";
 import { type Playback, SPEEDS } from "./playback";
-import type { Audio, FootageSource } from "./source";
 
 // The controls hide after this long while the video plays.
 const HIDE_MS = 3_000;
 const DOUBLE_TAP_MS = 300;
 
-const volumeIcon = ({ muted, volume }: Audio): string => {
+const volumeIcon = ({ muted, volume }: Audio): Icon => {
   if (muted) return "mdi:volume-off";
   if (volume < 1 / 3) return "mdi:volume-low";
   return volume < 2 / 3 ? "mdi:volume-medium" : "mdi:volume-high";
 };
 
-// A camera's live or recorded picture with the controls on top of it, like in video apps.
-// `playback` belongs to the host, so a timeline can share it.
-export class VitrineCameraPlayer extends LitElement {
+// Fires when the user mutes or changes the volume.
+export class AudioChangeEvent extends Event {
+  constructor(readonly audio: Audio) {
+    super("audio-change", { bubbles: true, composed: true });
+  }
+}
+
+// Player controls on top of the picture in the slot, like in video apps. `playback` belongs to the
+// host, so a timeline and the picture can share it. Fires `audio-change`.
+export class VitrinePlayer extends LitElement {
   static properties = {
     hass: { attribute: false },
-    source: { attribute: false },
-    entity: {},
     // The object stays the same while its time moves, so every render of the host counts.
     playback: { attribute: false, hasChanged: () => true },
-    audio: { state: true },
+    audio: { attribute: false },
+    offline: { type: Boolean },
     active: { state: true },
   };
   declare hass?: HomeAssistant;
-  declare source?: FootageSource;
-  declare entity?: string;
   declare playback?: Playback;
   declare audio: Audio;
+  // There is no live picture.
+  declare offline: boolean;
   // Whether the controls show.
   declare active: boolean;
 
@@ -46,7 +51,8 @@ export class VitrineCameraPlayer extends LitElement {
 
   constructor() {
     super();
-    this.audio = loadAudio();
+    this.audio = { muted: true, volume: 1 };
+    this.offline = false;
     this.active = false;
   }
 
@@ -110,19 +116,9 @@ export class VitrineCameraPlayer extends LitElement {
     this.show();
   }
 
-  toggleMute(): void {
-    this.setAudio({ ...this.audio, muted: !this.audio.muted });
-  }
-
   private setAudio(audio: Audio): void {
-    this.audio = audio;
-    saveAudio(audio);
+    this.dispatchEvent(new AudioChangeEvent(audio));
   }
-
-  // Not saved, so the sound is back the next time.
-  private onSoundBlocked = (): void => {
-    this.audio = { ...this.audio, muted: true };
-  };
 
   private onVolume = (e: Event): void => {
     const volume = Number((e.target as HTMLInputElement).value);
@@ -132,7 +128,7 @@ export class VitrineCameraPlayer extends LitElement {
 
   // A disabled button keeps the focus. The keyboard shortcuts need it.
   private button(
-    icon: string,
+    icon: Icon,
     label: string,
     action: () => void,
     { extra = "", disabled = false } = {},
@@ -194,8 +190,8 @@ export class VitrineCameraPlayer extends LitElement {
   }
 
   // The picture's time always shows. The rest of the bar hides with the controls.
-  private renderBar(hass: HomeAssistant, playback: Playback, offline: boolean) {
-    const { audio } = this;
+  private renderBar(hass: HomeAssistant, playback: Playback) {
+    const { audio, offline } = this;
     const live = playback.live;
     if (live && offline) return nothing;
     return html`<div class="bar">
@@ -226,52 +222,26 @@ export class VitrineCameraPlayer extends LitElement {
           @input=${this.onVolume}
         />
         ${this.button(volumeIcon(audio), audio.muted ? t("unmute") : t("mute"), () =>
-          this.toggleMute(),
+          this.setAudio({ ...audio, muted: !audio.muted }),
         )}
       </div>
     </div>`;
   }
 
-  private renderPicture(
-    hass: HomeAssistant,
-    source: FootageSource,
-    entity: string,
-    playback: Playback,
-  ) {
-    const { at, playing, speed, scrubbing, seeks, footage } = playback;
-    return at === null || playback.held
-      ? html`<vitrine-camera-live
-          .hass=${hass}
-          .entity=${entity}
-          .muted=${this.audio.muted}
-          .volume=${this.audio.volume}
-          .paused=${playback.held}
-        ></vitrine-camera-live>`
-      : source.recorded(entity, { at, playing, speed, scrubbing, seeks, ...this.audio }, footage);
-  }
-
   protected render() {
-    const { hass, source, entity, playback } = this;
-    if (!hass || !source || !entity || !playback) return nothing;
-    const offline = hass.states[entity]?.state === "unavailable";
-    const gap = playback.inGap && !playback.scrubbing;
-    const message =
-      offline && playback.showsLive ? t("camera.offline") : gap ? t("no_recording") : undefined;
+    const { hass, playback } = this;
+    if (!hass || !playback) return nothing;
     return html`<div
       class="player ${this.active && !playback.scrubbing ? "active" : ""}"
       @pointermove=${this.onMove}
       @pointerleave=${this.onLeave}
       @click=${this.onClick}
       @focusin=${this.show}
-      @sound-blocked=${this.onSoundBlocked}
-      @frame-time=${(e: HTMLElementEventMap["frame-time"]) => playback.follow(e.at)}
-      @waiting-change=${(e: HTMLElementEventMap["waiting-change"]) => playback.wait(e.waiting)}
     >
-      <div class="picture">${this.renderPicture(hass, source, entity, playback)}</div>
-      ${message ? html`<div class="gap">${message}</div>` : nothing}
+      <slot></slot>
       <div class="scrim fade"></div>
-      ${playback.waiting && !message ? html`<div class="spinner"></div>` : nothing}
-      ${this.renderTransport(playback)} ${this.renderBar(hass, playback, offline)}
+      ${playback.waiting ? html`<div class="spinner"></div>` : nothing}
+      ${this.renderTransport(playback)} ${this.renderBar(hass, playback)}
     </div>`;
   }
 
@@ -302,9 +272,7 @@ export class VitrineCameraPlayer extends LitElement {
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
       }
-      .picture,
-      .picture > *,
-      .gap,
+      ::slotted(*),
       .scrim {
         position: absolute;
         inset: 0;
@@ -319,12 +287,6 @@ export class VitrineCameraPlayer extends LitElement {
       }
       .active .fade:not(.scrim) {
         pointer-events: auto;
-      }
-      .gap {
-        display: grid;
-        place-items: end center;
-        padding-bottom: 20%;
-        background: rgb(0 0 0 / 60%);
       }
       .scrim {
         background: rgb(0 0 0 / 35%);
@@ -419,11 +381,10 @@ export class VitrineCameraPlayer extends LitElement {
   ];
 }
 
-if (!customElements.get("vitrine-camera-player"))
-  customElements.define("vitrine-camera-player", VitrineCameraPlayer);
+if (!customElements.get("vitrine-player")) customElements.define("vitrine-player", VitrinePlayer);
 
 declare global {
   interface HTMLElementTagNameMap {
-    "vitrine-camera-player": VitrineCameraPlayer;
+    "vitrine-player": VitrinePlayer;
   }
 }

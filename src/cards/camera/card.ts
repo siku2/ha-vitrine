@@ -1,11 +1,10 @@
 import { LitElement, css, html, nothing } from "lit";
-import type { FootageSource } from "~/components/camera/source";
-import { sourceFor } from "~/components/camera/source";
+import { sourceFor } from "~/components/camera/protect-source";
+import { type FootageSource, recentFootage } from "~/components/camera/source";
 import "~/components/camera/tile";
 import { openCamera } from "~/components/camera/view";
 import { Loader } from "~/components/loader";
 import { warning, warningStyles } from "~/components/warning";
-import { epochMs, toEpochMs } from "~/design/epoch";
 import type { Footage } from "~/design/footage";
 import { tokens } from "~/design/tokens";
 import { entityName } from "~/ha/entity";
@@ -17,7 +16,7 @@ import { cameraForm } from "./form";
 import { stubConfig } from "./stub";
 
 const REFRESH = Temporal.Duration.from({ minutes: 1 });
-const DAY_MS = 86_400_000;
+const RECENT = Temporal.Duration.from({ hours: 24 });
 
 export class CameraCard extends LitElement {
   static properties = { source: { attribute: false } };
@@ -72,17 +71,7 @@ export class CameraCard extends LitElement {
   protected willUpdate(): void {
     const entity = this.config?.entity;
     const source = this._hass && entity ? this.footageSource(this._hass, entity) : undefined;
-    this.recent.set(
-      entity && source
-        ? {
-            key: entity,
-            load: () => {
-              const now = toEpochMs(Temporal.Now.instant());
-              return source.load(entity, { start: epochMs(now - DAY_MS), end: now });
-            },
-          }
-        : undefined,
-    );
+    this.recent.set(entity && source ? recentFootage(source, entity, RECENT) : undefined);
   }
 
   protected render() {

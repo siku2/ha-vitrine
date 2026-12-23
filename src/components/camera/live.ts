@@ -1,10 +1,8 @@
 import { LitElement, type PropertyValues, css, html, nothing } from "lit";
 import type { HomeAssistant } from "~/ha/hass";
-import { playVideo } from "./audio";
-import { WaitingEvent } from "./playback";
-
-// How often the dashboard picture updates, like HA's own camera cards.
-const STILL_MS = 10_000;
+import { playVideo } from "~/components/player/audio";
+import { WaitingEvent } from "~/components/player/playback";
+import "./still";
 
 declare global {
   interface Window {
@@ -26,68 +24,6 @@ const loadStream = (): Promise<unknown> => {
   return stream;
 };
 
-// `taken` makes the browser load the picture again.
-const pictureUrl = (hass: HomeAssistant, entity: string, taken: number): string | undefined => {
-  const picture = hass.states[entity]?.attributes.entity_picture;
-  return typeof picture === "string" ? hass.hassUrl(`${picture}&time=${taken}`) : undefined;
-};
-
-const styles = css`
-  :host {
-    display: block;
-  }
-  img,
-  ha-camera-stream {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-`;
-
-// The camera's picture, taken again every few seconds.
-export class CameraStill extends LitElement {
-  static properties = {
-    hass: { attribute: false },
-    entity: { attribute: false },
-    taken: { state: true },
-  };
-
-  declare hass?: HomeAssistant;
-  declare entity?: string;
-  declare taken: number;
-
-  private timer?: ReturnType<typeof setInterval>;
-
-  constructor() {
-    super();
-    this.taken = Temporal.Now.instant().epochMilliseconds;
-  }
-
-  connectedCallback(): void {
-    super.connectedCallback();
-    this.timer = setInterval(() => {
-      if (document.visibilityState === "visible")
-        this.taken = Temporal.Now.instant().epochMilliseconds;
-    }, STILL_MS);
-  }
-
-  disconnectedCallback(): void {
-    super.disconnectedCallback();
-    clearInterval(this.timer);
-  }
-
-  protected render() {
-    const url =
-      this.hass && this.entity ? pictureUrl(this.hass, this.entity, this.taken) : undefined;
-    return url ? html`<img src=${url} alt="" />` : nothing;
-  }
-
-  static styles = styles;
-}
-
-// The HTMLMediaElement HAVE_CURRENT_DATA ready state.
-const HAVE_CURRENT_DATA = 2;
 // Playback goes on this close to the end of the stream after a pause.
 const EDGE_S = 3;
 
@@ -109,10 +45,10 @@ const videoIn = (root: ParentNode | null | undefined): HTMLVideoElement | undefi
 };
 
 // The live stream through HA's own player, with a still until that is ready.
-export class CameraLive extends LitElement {
+export class VitrineCameraLive extends LitElement {
   static properties = {
     hass: { attribute: false },
-    entity: { attribute: false },
+    entity: {},
     muted: { attribute: false },
     volume: { attribute: false },
     paused: { attribute: false },
@@ -173,7 +109,7 @@ export class CameraLive extends LitElement {
     if (video.volume !== this.volume) video.volume = this.volume;
     if (this.paused && !video.paused) video.pause();
     // HA's players don't retry when the browser blocks the sound.
-    else if (!this.paused && video.paused && video.readyState >= HAVE_CURRENT_DATA)
+    else if (!this.paused && video.paused && video.readyState >= video.HAVE_CURRENT_DATA)
       void playVideo(this, video);
   };
 
@@ -193,10 +129,25 @@ export class CameraLive extends LitElement {
     ></ha-camera-stream>`;
   }
 
-  static styles = styles;
+  static styles = css`
+    :host {
+      display: block;
+    }
+    vitrine-camera-still,
+    ha-camera-stream {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  `;
 }
 
-if (!customElements.get("vitrine-camera-still"))
-  customElements.define("vitrine-camera-still", CameraStill);
 if (!customElements.get("vitrine-camera-live"))
-  customElements.define("vitrine-camera-live", CameraLive);
+  customElements.define("vitrine-camera-live", VitrineCameraLive);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "vitrine-camera-live": VitrineCameraLive;
+  }
+}

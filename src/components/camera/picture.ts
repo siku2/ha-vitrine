@@ -1,0 +1,78 @@
+import { LitElement, css, html, nothing } from "lit";
+import type { Audio } from "~/components/player/audio";
+import { messageStyles } from "~/components/player/message";
+import type { Playback } from "~/components/player/playback";
+import { type Footage, recordingAt } from "~/design/footage";
+import type { HomeAssistant } from "~/ha/hass";
+import { localize as t } from "~/i18n";
+import "./live";
+import type { FootageSource } from "./source";
+
+// One camera's live or recorded picture at the time of `playback`.
+// Fires `frame-time`, `waiting-change` and `sound-blocked`.
+export class VitrineCameraPicture extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    source: { attribute: false },
+    entity: {},
+    footage: { attribute: false },
+    // The object stays the same while its time moves, so every render of the host counts.
+    playback: { attribute: false, hasChanged: () => true },
+    audio: { attribute: false },
+  };
+  declare hass?: HomeAssistant;
+  declare source?: FootageSource;
+  declare entity?: string;
+  // This camera's own footage. The clock can run on the footage of several cameras.
+  declare footage?: Footage;
+  declare playback?: Playback;
+  declare audio?: Audio;
+
+  private message(hass: HomeAssistant, entity: string, playback: Playback): string | undefined {
+    if (playback.showsLive)
+      return hass.states[entity]?.state === "unavailable" ? t("camera.offline") : undefined;
+    const gap = this.footage && !recordingAt(this.footage.recordings, playback.time);
+    return gap && !playback.scrubbing ? t("no_recording") : undefined;
+  }
+
+  protected render() {
+    const { hass, source, entity, playback, audio, footage } = this;
+    if (!hass || !source || !entity || !playback || !audio) return nothing;
+    const { time: at, playing, speed, scrubbing, seeks } = playback;
+    const message = this.message(hass, entity, playback);
+    return html`${
+      playback.showsLive
+        ? html`<vitrine-camera-live
+            .hass=${hass}
+            .entity=${entity}
+            .muted=${audio.muted}
+            .volume=${audio.volume}
+            .paused=${playback.held}
+          ></vitrine-camera-live>`
+        : source.recorded(entity, { at, playing, speed, scrubbing, seeks, ...audio }, footage)
+    }${message ? html`<div class="message">${message}</div>` : nothing}`;
+  }
+
+  static styles = [
+    messageStyles,
+    css`
+      :host {
+        position: relative;
+        display: block;
+      }
+      :host > * {
+        position: absolute;
+        inset: 0;
+      }
+    `,
+  ];
+}
+
+if (!customElements.get("vitrine-camera-picture"))
+  customElements.define("vitrine-camera-picture", VitrineCameraPicture);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "vitrine-camera-picture": VitrineCameraPicture;
+  }
+}
