@@ -38,6 +38,8 @@ export interface Session extends Span {
   // Most specific first. Plain motion comes last.
   kinds: [DetectionKind, ...DetectionKind[]];
   detections: Detection[];
+  // Its recording, for cameras that only record events. Starts a bit earlier than the event.
+  recording?: Span;
 }
 
 // What a camera recorded. Both lists are sorted by start time.

@@ -259,7 +259,8 @@ export class VitrineTimeline extends LitElement {
     return this.sessions
       .filter((s) => s.end >= from && s.start <= to)
       .flatMap((s) => {
-        const x = this.x((s.start + s.end) / 2);
+        const { start, end } = s.recording ?? s;
+        const x = this.x((start + end) / 2);
         if (x - last < MARKER_GAP_PX) return [];
         last = x;
         return html`<button

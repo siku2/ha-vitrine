@@ -1,5 +1,12 @@
 import { type EpochMs, epochMs, toEpochMs, toInstant } from "~/design/epoch";
-import { type Footage, type Session, type Span, mergeSpans, sessions } from "~/design/footage";
+import {
+  type Footage,
+  type Session,
+  type Span,
+  mergeSpans,
+  recordingAt,
+  sessions,
+} from "~/design/footage";
 import type { HomeAssistant } from "~/ha/hass";
 import { type MediaItem, SignedUrls, browseMedia } from "~/ha/media";
 import { ProtectClips } from "./clips";
@@ -154,20 +161,25 @@ export class ProtectClient {
     const events = (await Promise.all(days))
       .flat()
       .filter((e) => e.end >= range.start && e.start <= range.end);
-    return {
-      recordings: this.alwaysRecords(entity)
-        ? [{ start: range.start, end: epochMs(range.end + DAY_MS) }]
-        : mergeSpans(
-            events.map((e) => ({
-              start: epochMs(e.start - PRE_MS),
-              end: epochMs(Math.max(e.end, e.start + MIN_EVENT_MS)),
-            })),
-          ),
-      sessions: sessions(
-        events.flatMap((e) =>
-          e.kinds.map((kind) => ({ start: e.start, end: e.end, kind, id: e.id })),
-        ),
+    const found = sessions(
+      events.flatMap((e) =>
+        e.kinds.map((kind) => ({ start: e.start, end: e.end, kind, id: e.id })),
       ),
+    );
+    if (this.alwaysRecords(entity))
+      return {
+        recordings: [{ start: range.start, end: epochMs(range.end + DAY_MS) }],
+        sessions: found,
+      };
+    const recordings = mergeSpans(
+      events.map((e) => ({
+        start: epochMs(e.start - PRE_MS),
+        end: epochMs(Math.max(e.end, e.start + MIN_EVENT_MS)),
+      })),
+    );
+    return {
+      recordings,
+      sessions: found.map((s) => ({ ...s, recording: recordingAt(recordings, s.start) })),
     };
   }
 
