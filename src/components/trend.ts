@@ -1,6 +1,7 @@
 import { css, html, nothing } from "lit";
 import { quantityText } from "~/components/quantity";
 import { toEpochMs } from "~/design/epoch";
+import type { Icon } from "~/design/icon";
 import { type Period, formatPeriod, periodDuration } from "~/design/period";
 import type { Tendency, TendencyScale } from "~/design/tendency";
 import { formatEntity, formatValue } from "~/ha/format";
@@ -27,7 +28,7 @@ export const pastValue = (samples: readonly Sample[], period: Period): number | 
   valueAt(samples, toEpochMs(Temporal.Now.instant().subtract(periodDuration(period))));
 
 // Steeper arrows for faster changes.
-const ARROWS: Record<Tendency, string> = {
+const ARROWS: Record<Tendency, Icon> = {
   falling_very_quickly: "mdi:arrow-down",
   falling_quickly: "mdi:arrow-down",
   falling: "mdi:arrow-bottom-right",
