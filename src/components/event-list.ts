@@ -7,6 +7,7 @@ import type { HomeAssistant } from "~/ha/hass";
 import { formatDay, formatDuration, formatTime } from "~/ha/time";
 import { localize as t } from "~/i18n";
 import { type AsyncUrl, asyncUrl } from "./async-url";
+import { type Mark, mark, markStyles } from "./mark";
 
 export class SessionPickEvent extends Event {
   constructor(readonly session: Session) {
@@ -27,12 +28,15 @@ export class VitrineEventList extends LitElement {
     thumbnail: { attribute: false },
     sessions: { attribute: false },
     active: { attribute: false },
+    source: { attribute: false },
   };
   declare hass?: HomeAssistant;
   declare thumbnail?: (session: Session) => AsyncUrl;
   // Oldest first.
   declare sessions: readonly Session[];
   declare active?: Session;
+  // Names where an event comes from, like its camera.
+  declare source?: (session: Session) => { name: string; mark: Mark } | undefined;
 
   constructor() {
     super();
@@ -47,6 +51,12 @@ export class VitrineEventList extends LitElement {
     const offset = row.getBoundingClientRect().top - this.getBoundingClientRect().top;
     const top = this.scrollTop + offset - (this.clientHeight - row.offsetHeight) / 2;
     this.scrollTo({ top, behavior: "smooth" });
+  }
+
+  private renderSource(s: Session) {
+    const source = this.source?.(s);
+    if (!source) return nothing;
+    return html`<div class="secondary source">${mark(source.mark)}${source.name}</div>`;
   }
 
   private renderEvent(hass: HomeAssistant, s: Session) {
@@ -67,6 +77,7 @@ export class VitrineEventList extends LitElement {
           >
           <span>${formatDuration(hass, s.end - s.start)}</span>
         </div>
+        ${this.renderSource(s)}
       </div>
     </button>`;
   }
@@ -87,6 +98,7 @@ export class VitrineEventList extends LitElement {
   static styles = [
     tokens,
     interactiveStyles,
+    markStyles,
     css`
       :host {
         display: block;
@@ -140,6 +152,10 @@ export class VitrineEventList extends LitElement {
         font-size: var(--ha-font-size-s);
         color: var(--vitrine-text-secondary);
         font-variant-numeric: tabular-nums;
+      }
+      .source {
+        gap: 4px;
+        align-items: center;
       }
       .empty {
         margin: 0;

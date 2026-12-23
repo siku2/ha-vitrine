@@ -1,23 +1,23 @@
 import { LitElement, css, html, nothing } from "lit";
 import { toInstant } from "~/design/epoch";
-import type { Icon } from "~/design/icon";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime } from "~/ha/time";
 import { localize as t } from "~/i18n";
 import type { Audio } from "./audio";
-import { type Playback, SPEEDS } from "./playback";
+import {
+  controlButton,
+  controlStyles,
+  speedControl,
+  transportControls,
+  volumeControls,
+} from "./controls";
+import type { Playback } from "./playback";
 
 // The controls hide after this long while the video plays.
 const HIDE_MS = 3_000;
 const DOUBLE_TAP_MS = 300;
-
-const volumeIcon = ({ muted, volume }: Audio): Icon => {
-  if (muted) return "mdi:volume-off";
-  if (volume < 1 / 3) return "mdi:volume-low";
-  return volume < 2 / 3 ? "mdi:volume-medium" : "mdi:volume-high";
-};
 
 // Fires when the user mutes or changes the volume.
 export class AudioChangeEvent extends Event {
@@ -131,73 +131,8 @@ export class VitrinePlayer extends LitElement {
     this.dispatchEvent(new AudioChangeEvent(audio));
   }
 
-  private onVolume = (e: Event): void => {
-    const volume = Number((e.target as HTMLInputElement).value);
-    // Keeps the last volume for turning the sound back on.
-    this.setAudio(volume === 0 ? { ...this.audio, muted: true } : { muted: false, volume });
-  };
-
-  // A disabled button keeps the focus. The keyboard shortcuts need it.
-  private button(
-    icon: Icon,
-    label: string,
-    action: () => void,
-    { extra = "", disabled = false } = {},
-  ) {
-    return html`<button
-      class="control interactive ${extra}"
-      title=${label}
-      aria-label=${label}
-      aria-disabled=${disabled ? "true" : nothing}
-      @click=${action}
-    >
-      <ha-icon .icon=${icon}></ha-icon>
-    </button>`;
-  }
-
   private renderTransport(playback: Playback) {
-    const playing = playback.playing;
-    return html`<div class="transport fade">
-      ${this.button("mdi:skip-previous", t("previous_event"), () => playback.jump(-1))}
-      ${this.button("mdi:rewind-10", t("skip_back"), () => playback.skip(-1), {
-        disabled: playback.skipTarget(-1) === undefined,
-      })}
-      ${this.button(
-        playing ? "mdi:pause" : "mdi:play",
-        playing ? t("pause") : t("play"),
-        () => playback.toggle(),
-        { extra: "main" },
-      )}
-      ${this.button("mdi:fast-forward-10", t("skip_forward"), () => playback.skip(1), {
-        disabled: playback.skipTarget(1) === undefined,
-      })}
-      ${this.button("mdi:skip-next", t("next_event"), () => playback.jump(1))}
-    </div>`;
-  }
-
-  private renderSpeed(playback: Playback) {
-    return html`<ha-dropdown
-      placement="top-end"
-      @wa-show=${() => this.onMenu(true)}
-      @wa-hide=${() => this.onMenu(false)}
-      @wa-select=${(e: CustomEvent<{ item: { value?: string } }>) =>
-        playback.setSpeed(Number(e.detail.item.value))}
-    >
-      <button
-        slot="trigger"
-        class="pill interactive"
-        title=${t("playback_speed")}
-        aria-label=${`${t("playback_speed")}: ${playback.speed}x`}
-      >
-        <ha-icon icon="mdi:speedometer"></ha-icon>${playback.speed}x
-      </button>
-      ${SPEEDS.map(
-        (s) =>
-          html`<ha-dropdown-item .value=${String(s)} .selected=${s === playback.speed}>
-            ${s}x
-          </ha-dropdown-item>`,
-      )}
-    </ha-dropdown>`;
+    return html`<div class="transport fade">${transportControls(playback)}</div>`;
   }
 
   // The picture's time always shows. The rest of the bar hides with the controls.
@@ -222,23 +157,12 @@ export class VitrinePlayer extends LitElement {
               </button>`
       }
       <div class="options fade">
-        ${live ? nothing : this.renderSpeed(playback)}
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          aria-label=${t("volume")}
-          .value=${String(audio.muted ? 0 : audio.volume)}
-          @input=${this.onVolume}
-        />
-        ${this.button(volumeIcon(audio), audio.muted ? t("unmute") : t("mute"), () =>
-          this.setAudio({ ...audio, muted: !audio.muted }),
-        )}
+        ${live ? nothing : speedControl(playback, (open) => this.onMenu(open))}
+        ${volumeControls(audio, (next) => this.setAudio(next))}
         ${
           cropped === undefined
             ? nothing
-            : this.button(
+            : controlButton(
                 cropped ? "mdi:image-outline" : "mdi:crop",
                 cropped ? t("show_whole_picture") : t("show_cropped_picture"),
                 () => this.dispatchEvent(new CropToggleEvent(!cropped)),
@@ -268,6 +192,7 @@ export class VitrinePlayer extends LitElement {
   static styles = [
     tokens,
     interactiveStyles,
+    controlStyles,
     css`
       :host {
         display: block;
@@ -321,14 +246,7 @@ export class VitrinePlayer extends LitElement {
         gap: clamp(4px, 2.5cqi, 24px);
       }
       .control {
-        display: flex;
-        padding: 10px;
-        border-radius: 50%;
         filter: drop-shadow(0 0 2px rgb(0 0 0 / 50%));
-      }
-      .control[aria-disabled] {
-        opacity: 0.35;
-        cursor: default;
       }
       .control.main {
         padding: 12px;
@@ -368,34 +286,12 @@ export class VitrinePlayer extends LitElement {
         gap: 4px;
         margin-inline-start: auto;
       }
-      .pill {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        height: 28px;
-        padding: 0 10px;
-        border-radius: var(--ha-border-radius-pill);
-        font-size: var(--ha-font-size-s);
-        font-weight: var(--ha-font-weight-medium);
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        --mdc-icon-size: 18px;
-      }
       .pill.time {
         background: rgb(0 0 0 / 55%);
-      }
-      .pill.live {
-        background: var(--error-color);
       }
       input {
         width: 80px;
         accent-color: #fff;
-      }
-      /* Phones and tablets set the volume with their buttons. The mute button is enough there. */
-      @media not ((hover: hover) and (pointer: fine)) {
-        input {
-          display: none;
-        }
       }
     `,
   ];

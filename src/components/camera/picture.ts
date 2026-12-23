@@ -23,8 +23,11 @@ export class VitrineCameraPicture extends LitElement {
     playback: { attribute: false, hasChanged: () => true },
     audio: { attribute: false },
     crop: { attribute: false },
+    small: { type: Boolean },
+    follows: { type: Boolean },
   };
   declare hass?: HomeAssistant;
+  // Undefined for a camera without recordings.
   declare source?: FootageSource;
   declare entity?: string;
   // This camera's own footage. The clock can run on the footage of several cameras.
@@ -32,6 +35,10 @@ export class VitrineCameraPicture extends LitElement {
   declare playback?: Playback;
   declare audio?: Audio;
   declare crop?: Crop;
+  // Too small for text.
+  declare small?: boolean;
+  // Another camera runs the clock.
+  declare follows?: boolean;
 
   private message(hass: HomeAssistant, entity: string, playback: Playback): string | undefined {
     if (playback.showsLive)
@@ -42,9 +49,9 @@ export class VitrineCameraPicture extends LitElement {
 
   protected render() {
     const { hass, source, entity, playback, audio, footage } = this;
-    if (!hass || !source || !entity || !playback || !audio) return nothing;
+    if (!hass || !entity || !playback || !audio) return nothing;
     const { time: at, playing, speed, scrubbing, seeks } = playback;
-    const message = this.message(hass, entity, playback);
+    const message = this.small ? undefined : this.message(hass, entity, playback);
     const picture = playback.showsLive
       ? html`<vitrine-camera-live
           .hass=${hass}
@@ -53,9 +60,17 @@ export class VitrineCameraPicture extends LitElement {
           .volume=${audio.volume}
           .paused=${playback.held}
         ></vitrine-camera-live>`
-      : source.recorded(
+      : source?.recorded(
           entity,
-          { at, playing, speed, scrubbing, seeks, ...audio },
+          {
+            at,
+            playing,
+            speed,
+            scrubbing,
+            seeks,
+            ...audio,
+            ...(this.follows && { follows: true }),
+          },
           footage,
           !!this.crop,
         );

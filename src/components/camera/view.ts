@@ -3,10 +3,12 @@ import { styleMap } from "lit/directives/style-map.js";
 import type { AsyncUrl } from "~/components/async-url";
 import type { SessionPickEvent } from "~/components/event-list";
 import "~/components/event-list";
-import type { Chip, FilterChangeEvent } from "~/components/filter-chips";
-import "~/components/filter-chips";
+import type { FilterChangeEvent, FilterOption } from "~/components/filter-menu";
+import "~/components/filter-menu";
+import { kindOptions } from "~/components/kind-options";
 import { Loader } from "~/components/loader";
 import { type Audio, loadAudio, saveAudio } from "~/components/player/audio";
+import { playbackKey } from "~/components/player/controls";
 import {
   type FrameTimeEvent,
   Playback,
@@ -17,13 +19,7 @@ import type { AudioChangeEvent, CropToggleEvent } from "~/components/player/play
 import "~/components/player/player";
 import type { ScrubEvent, SeekEvent, SkipEvent, ZoomEvent } from "~/components/timeline";
 import "~/components/timeline";
-import {
-  DETECTION_KINDS,
-  type DetectionKind,
-  type Footage,
-  KIND_ICONS,
-  type Session,
-} from "~/design/footage";
+import { type DetectionKind, type Footage, type Session } from "~/design/footage";
 import { type Crop, cropRatio } from "~/design/crop";
 import { tokens } from "~/design/tokens";
 import type { HassEntityState, HomeAssistant } from "~/ha/hass";
@@ -115,7 +111,7 @@ export class VitrineCameraView extends LitElement {
   private wide = matchMedia(WIDE);
   private footage = new Loader<Footage>(this, REFRESH);
   // Made only when something changes. New objects would render the parts below with every frame.
-  private chips: Chip<DetectionKind>[] = [];
+  private kinds: FilterOption<DetectionKind>[] = [];
   private thumbnail?: (session: Session) => AsyncUrl;
 
   constructor() {
@@ -177,13 +173,7 @@ export class VitrineCameraView extends LitElement {
     playback.footage = footage;
     playback.sessions =
       filter.size === 0 ? all : all.filter((s) => s.kinds.some((k) => filter.has(k)));
-    // Selected kinds always show, or the user couldn't turn them off.
-    const kinds = new Set([...all.flatMap((s) => s.kinds), ...filter]);
-    this.chips = DETECTION_KINDS.filter((k) => kinds.has(k)).map((value) => ({
-      value,
-      label: t(`detection.${value}`),
-      icon: KIND_ICONS[value],
-    }));
+    this.kinds = kindOptions(all, filter);
   }
 
   private select(entity: string | undefined): void {
@@ -233,30 +223,7 @@ export class VitrineCameraView extends LitElement {
   };
 
   private onKey = (e: KeyboardEvent): void => {
-    const inner = e.composedPath()[0] as Element;
-    if (inner.closest("ha-dropdown") || e.ctrlKey || e.metaKey || e.altKey) return;
-    // The arrow keys move the volume slider.
-    if (e.key.startsWith("Arrow") && inner.closest("input")) return;
-    // Space presses the focused button.
-    if (e.key === " " && inner.closest("button")) return;
-    switch (e.key) {
-      case " ":
-      case "k":
-        this.playback.toggle();
-        break;
-      case "m":
-        this.setAudio({ ...this.audio, muted: !this.audio.muted });
-        break;
-      case "ArrowLeft":
-        this.playback.skip(-1);
-        break;
-      case "ArrowRight":
-        this.playback.skip(1);
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
+    playbackKey(e, this.playback, () => this.setAudio({ ...this.audio, muted: !this.audio.muted }));
   };
 
   private setAudio(audio: Audio): void {
@@ -270,12 +237,14 @@ export class VitrineCameraView extends LitElement {
   };
 
   private renderFilter() {
-    if (this.chips.length < 2 && this.filter.size === 0) return nothing;
-    return html`<vitrine-filter-chips
-      .chips=${this.chips}
+    if (this.kinds.length < 2 && this.filter.size === 0) return nothing;
+    return html`<vitrine-filter-menu
+      .options=${this.kinds}
       .selected=${this.filter}
+      .all=${t("all_events")}
+      .count=${(count: number) => t("some_events", { count })}
       @filter-change=${(e: FilterChangeEvent<DetectionKind>) => (this.filter = e.selected)}
-    ></vitrine-filter-chips>`;
+    ></vitrine-filter-menu>`;
   }
 
   private renderEvents(hass: HomeAssistant) {

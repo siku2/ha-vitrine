@@ -10,6 +10,8 @@ import { messageStyles } from "./message";
 // While playing, the video runs the clock. It only seeks when the clock jumps.
 const PLAYING_DRIFT_S = 1;
 const PAUSED_DRIFT_S = 0.05;
+// A video that follows another one catches up by playing up to this much faster or slower.
+const MAX_CATCH_UP = 0.25;
 
 // What a recorded picture shows.
 export interface Frame extends Audio {
@@ -19,6 +21,8 @@ export interface Frame extends Audio {
   scrubbing: boolean;
   // Changes when the user jumps. A failed download is tried again then.
   seeks: number;
+  // Another video runs the clock.
+  follows?: boolean;
 }
 
 // Where the video of a recording comes from.
@@ -171,10 +175,11 @@ export class VitrineClipPlayer extends LitElement {
     const playing = frame.playing && !frame.scrubbing;
     if (playing && frame.at > (chunk.start + chunk.end) / 2) this.prefetch(clips, chunk);
     const target = (frame.at - loaded.start) / 1000;
-    const drift = Math.abs(video.currentTime - target);
-    if (!video.seeking && drift > (playing ? PLAYING_DRIFT_S : PAUSED_DRIFT_S))
+    const behind = target - video.currentTime;
+    if (!video.seeking && Math.abs(behind) > (playing ? PLAYING_DRIFT_S : PAUSED_DRIFT_S))
       video.currentTime = Math.max(0, target);
-    video.playbackRate = frame.speed;
+    const catchUp = frame.follows ? Math.max(-MAX_CATCH_UP, Math.min(MAX_CATCH_UP, behind / 2)) : 0;
+    video.playbackRate = frame.speed * (1 + catchUp);
     video.muted = frame.muted;
     video.volume = frame.volume;
     if (playing && video.paused && !video.ended) void playVideo(this, video);
