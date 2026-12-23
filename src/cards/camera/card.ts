@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { sourceFor } from "~/components/camera/protect-source";
-import { type FootageSource, recentFootage } from "~/components/camera/source";
+import { recentFootage } from "~/components/camera/source";
 import "~/components/camera/tile";
 import { openCamera } from "~/components/camera/view";
 import { Loader } from "~/components/loader";
@@ -19,10 +19,6 @@ const REFRESH = Temporal.Duration.from({ minutes: 1 });
 const RECENT = Temporal.Duration.from({ hours: 24 });
 
 export class CameraCard extends LitElement {
-  static properties = { source: { attribute: false } };
-  // Replaces the camera's own recordings, like in Storybook.
-  declare source?: FootageSource;
-
   private config?: CameraConfig;
   private _hass?: HomeAssistant;
   private recent = new Loader<Footage>(this, REFRESH);
@@ -64,13 +60,9 @@ export class CameraCard extends LitElement {
     return this._hass;
   }
 
-  private footageSource(hass: HomeAssistant, entity: string): FootageSource | undefined {
-    return this.source ?? sourceFor(hass, entity);
-  }
-
   protected willUpdate(): void {
     const entity = this.config?.entity;
-    const source = this._hass && entity ? this.footageSource(this._hass, entity) : undefined;
+    const source = this._hass && entity ? sourceFor(this._hass, entity) : undefined;
     this.recent.set(entity && source ? recentFootage(source, entity, RECENT) : undefined);
   }
 
@@ -87,7 +79,7 @@ export class CameraCard extends LitElement {
         .name=${entityName(hass, c.entity, c.name) ?? c.entity}
         .crop=${c.crop}
         .last=${this.recent.value?.sessions.at(-1)}
-        @click=${() => openCamera(this, c.entity, this.footageSource(hass, c.entity), c.crop)}
+        @click=${() => openCamera(this, c.entity, sourceFor(hass, c.entity), c.crop)}
       ></vitrine-camera-tile>
     </ha-card>`;
   }
