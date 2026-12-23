@@ -157,5 +157,6 @@ export const fakeHass = ({
     ),
     devices: Object.fromEntries(Object.entries(devices).map(([id, name]) => [id, { id, name }])),
     callWS: async <T>(msg: { type: string; [key: string]: unknown }) => answer(msg) as T,
+    hassUrl: (path = "") => path,
   };
 };

@@ -11,7 +11,7 @@ import { headerStyles } from "~/design/header";
 import { interactiveStyles } from "~/design/interactive";
 import { visuallyHiddenStyles } from "~/design/a11y";
 import { tokens } from "~/design/tokens";
-import { moreInfo } from "~/ha/actions";
+import { moreInfo } from "~/ha/more-info";
 import type { ConfigForm } from "~/ha/form";
 import { entityName, readNumber } from "~/ha/entity";
 import { type Quantity, formatEntity } from "~/ha/format";

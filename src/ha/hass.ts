@@ -8,6 +8,9 @@ export interface EntityRegistryEntry {
   device_id?: string | null;
   entity_category?: string | null;
   hidden?: boolean;
+  translation_key?: string;
+  // The integration that provides the entity.
+  platform?: string;
 }
 
 export interface DeviceRegistryEntry {
@@ -44,4 +47,6 @@ export interface HomeAssistant {
   formatEntityAttributeValue(stateObj: HassEntityState, attribute: string, value?: unknown): string;
   themes?: unknown;
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
+  // The full URL for a path, which differs in the apps.
+  hassUrl(path?: string): string;
 }

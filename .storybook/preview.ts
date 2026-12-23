@@ -2,6 +2,7 @@ import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
 import { definePreview } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
+import "roboto-fontface/css/roboto/roboto-fontface.css";
 import "~/testing/storybook/ha-stubs";
 
 export default definePreview({
@@ -27,7 +28,7 @@ export default definePreview({
       // HA sets the page language from the user's profile. The cards read their strings from it.
       document.documentElement.lang = String(globals.language ?? "en");
       // Stories with `fullWidth` apply the width global themselves.
-      const width = parameters.fullWidth ? nothing : `width: ${globals.width}px`;
+      const width = parameters.fullWidth ? nothing : `width: min(${globals.width}px, 100%)`;
       return html`
         <div class="theme ${globals.theme}">
           <div style=${width}>${story()}</div>

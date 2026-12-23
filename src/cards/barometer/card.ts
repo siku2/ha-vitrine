@@ -9,7 +9,7 @@ import { headerStyles } from "~/design/header";
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import { type Converter, PRESSURE } from "~/design/units";
-import { moreInfo } from "~/ha/actions";
+import { moreInfo } from "~/ha/more-info";
 import { entityName, readNumber } from "~/ha/entity";
 import { formatEntity } from "~/ha/format";
 import type { ConfigForm } from "~/ha/form";
