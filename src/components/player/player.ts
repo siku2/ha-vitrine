@@ -26,8 +26,16 @@ export class AudioChangeEvent extends Event {
   }
 }
 
+// Fires when the user switches between the cropped and the whole picture.
+export class CropToggleEvent extends Event {
+  constructor(readonly cropped: boolean) {
+    super("crop-toggle", { bubbles: true, composed: true });
+  }
+}
+
 // Player controls on top of the picture in the slot, like in video apps. `playback` belongs to the
-// host, so a timeline and the picture can share it. Fires `audio-change`.
+// host, so a timeline and the picture can share it. Fires `audio-change`
+// and `crop-toggle`.
 export class VitrinePlayer extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -35,6 +43,7 @@ export class VitrinePlayer extends LitElement {
     playback: { attribute: false, hasChanged: () => true },
     audio: { attribute: false },
     offline: { type: Boolean },
+    cropped: { attribute: false },
     active: { state: true },
   };
   declare hass?: HomeAssistant;
@@ -42,6 +51,8 @@ export class VitrinePlayer extends LitElement {
   declare audio: Audio;
   // There is no live picture.
   declare offline: boolean;
+  // Undefined for a picture without a crop.
+  declare cropped?: boolean;
   // Whether the controls show.
   declare active: boolean;
 
@@ -191,7 +202,7 @@ export class VitrinePlayer extends LitElement {
 
   // The picture's time always shows. The rest of the bar hides with the controls.
   private renderBar(hass: HomeAssistant, playback: Playback) {
-    const { audio, offline } = this;
+    const { audio, offline, cropped } = this;
     const live = playback.live;
     if (live && offline) return nothing;
     return html`<div class="bar">
@@ -224,6 +235,15 @@ export class VitrinePlayer extends LitElement {
         ${this.button(volumeIcon(audio), audio.muted ? t("unmute") : t("mute"), () =>
           this.setAudio({ ...audio, muted: !audio.muted }),
         )}
+        ${
+          cropped === undefined
+            ? nothing
+            : this.button(
+                cropped ? "mdi:image-outline" : "mdi:crop",
+                cropped ? t("show_whole_picture") : t("show_cropped_picture"),
+                () => this.dispatchEvent(new CropToggleEvent(!cropped)),
+              )
+        }
       </div>
     </div>`;
   }

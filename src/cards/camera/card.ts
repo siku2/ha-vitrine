@@ -85,8 +85,9 @@ export class CameraCard extends LitElement {
         .hass=${hass}
         .entity=${c.entity}
         .name=${entityName(hass, c.entity, c.name) ?? c.entity}
+        .crop=${c.crop}
         .last=${this.recent.value?.sessions.at(-1)}
-        @click=${() => openCamera(this, c.entity, this.footageSource(hass, c.entity))}
+        @click=${() => openCamera(this, c.entity, this.footageSource(hass, c.entity), c.crop)}
       ></vitrine-camera-tile>
     </ha-card>`;
   }
