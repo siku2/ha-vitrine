@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [2026.12.5] - 2026-12-23
+
+### Added
+
+- let cards show their own view in Home Assistant's dialog (#53)
+- add a camera card with UniFi Protect history (#52)
+
 ## [2026.12.4] - 2026-12-19
 
 ### Added
