@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [2026.12.6] - 2026-12-24
+
+### Added
+
+- crop the camera picture in the card and the dialog (#55)
+- add a card for several cameras with a shared timeline (#59)
+
+### Fixed
+
+- keep the visual editor open while a value is invalid (#56)
+- problems in the card editors found with Home Assistant's own editor (#63)
+- use the full width of a narrow camera wall (#64)
+
+### Other
+
+- show the camera stories with a fake UniFi Protect server (#58)
+- use Home Assistant's own live player in Storybook (#60)
+- use Home Assistant's own camera dialog and theme in Storybook (#61)
+- use Home Assistant's own card editor in Storybook (#62)
+- update Ephemeris (#65)
+
 ## [2026.12.5] - 2026-12-23
 
 ### Added
