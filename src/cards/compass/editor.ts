@@ -162,11 +162,13 @@ export class CompassEditor extends LitElement {
   // The card's own options show the values in effect, but only write the ones the user changed.
   private cardForm() {
     const c = this.config ?? {};
-    const shown: Data = { header: this.layers[0]?.type, image_rotation: 0 };
-    return this.form(cardSchema(this.layers.map((l) => l.type)), { ...shown, ...c }, (value) => {
-      const next: Data = { ...c, ...value };
-      for (const [key, v] of Object.entries(shown))
-        if (c[key] === undefined && next[key] === v) delete next[key];
+    const shown: Data = { header: this.layers[0]?.type, image_rotation: 0, ...c };
+    // HA's media field doesn't take plain URLs.
+    if (typeof c.image === "string") shown.image = { media_content_id: c.image };
+    return this.form(cardSchema(this.layers.map((l) => l.type)), shown, (value) => {
+      // Cleared fields are missing from the value.
+      const next: Data = { ...value };
+      for (const [key, v] of Object.entries(shown)) if (next[key] === v) next[key] = c[key];
       this.emit(defined(next));
     });
   }

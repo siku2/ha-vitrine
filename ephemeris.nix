@@ -184,6 +184,14 @@ in
       enable = true;
       node.version = 26;
       storybook.enable = true;
+      checks.e2e = { };
+      playwright = {
+        enable = true;
+        version = "1.64.1";
+        packages = [ "@playwright/test" ];
+        scripts = [ "e2e" ];
+        browsers = [ "chromium" ];
+      };
       npmrc = {
         save-exact = true;
         engine-strict = true;

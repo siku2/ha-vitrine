@@ -1,4 +1,5 @@
 import type { HomeAssistant } from "~/ha/hass";
+import { fetchUploads } from "~/testing/uploads";
 import strings from "./strings.json" with { type: "json" };
 
 type Callback = (value: unknown, unsubscribe: () => void) => void;
@@ -12,16 +13,19 @@ interface ContextRequest extends Event {
 
 const AREA = { area_id: "outside", name: "Outside", floor_id: null };
 
-const localize = (key: string, values: Record<string, string> = {}): string =>
-  ((strings as Record<string, string>)[key] ?? "").replaceAll(
-    /\{(\w+)\}/g,
-    (_, name: string) => values[name] ?? "",
-  );
+// Like HA's, it returns a list when a value is a template.
+const localize = (key: string, values: Record<string, unknown> = {}): unknown => {
+  const text = (strings as Record<string, string>)[key] ?? "";
+  // Every second part is a name.
+  const parts = text.split(/\{(\w+)\}/).map((part, i) => (i % 2 ? (values[part] ?? "") : part));
+  return parts.some((part) => typeof part === "object") ? parts : parts.map(String).join("");
+};
 
 // The rest of the `hass` object, which only HA's own components use.
 export const frontendHass = (hass: HomeAssistant) => ({
   ...hass,
   localize,
+  fetchWithAuth: fetchUploads,
   language: hass.locale.language,
   loadBackendTranslation: async () => localize,
   loadFragmentTranslation: async () => localize,

@@ -33,6 +33,18 @@ test("shows value errors at their field and keeps the editor open", () => {
   expect(f.computeHelper(nested)).toMatch(/must be at most 5$/);
 });
 
+test("gives the editor new fields when the errors change, so that it renders them", () => {
+  const f = form();
+  const before = f.schema;
+  f.assertConfig({ type: "custom:card", entity: "e", max: 2 });
+  expect(f.schema).toBe(before);
+  f.assertConfig({ type: "custom:card", entity: "e", max: 0 });
+  const section = f.schema[1]!;
+  expect(section).not.toBe(before[1]);
+  expect(f.computeHelper(section.schema![0]!)).toMatch(/must be at least 1$/);
+  expect(f.computeLabel(section.schema![0]!)).toBe(f.computeLabel(max));
+});
+
 test("rejects configs that the form can't show, also after a value error", () => {
   expect(() => form().assertConfig({ type: "custom:card", other: 1 })).toThrow("other");
   expect(() => form().assertConfig({ type: "custom:card", max: 0, limits: "x" })).toThrow("limits");

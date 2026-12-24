@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "paths": { "~/*": ["./src/*"] }
   },
-  "include": ["src", ".storybook/*.ts", "vitest.config.ts"]
+  "include": ["src", "e2e", ".storybook/*.ts", "*.config.ts"]
 }

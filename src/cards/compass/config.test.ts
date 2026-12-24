@@ -52,6 +52,18 @@ test("takes a direction layer for any entity with a bearing", () => {
   expect(c.layers[0]).toEqual(direction);
 });
 
+test("takes a picture as a URL or from the media field", () => {
+  const image = {
+    media_content_id: "media-source://image_upload/abc",
+    media_content_type: "image/png",
+    metadata: { title: "house.png", navigateIds: [{}] },
+  };
+  const parsed = (value: unknown) => parseConfig({ type, image: value, layers: [sun] }).image;
+  expect(parsed("/local/house.png")).toBe("/local/house.png");
+  expect(parsed(image)).toBe("media-source://image_upload/abc");
+  expect(parsed({ media_content_type: "" })).toBeUndefined();
+});
+
 test("needs a header for a name", () => {
   expect(() => parseConfig({ type, name: "Garden", header: "none", layers: [sun] })).toThrow(
     "name needs a header",

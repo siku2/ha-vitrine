@@ -19,7 +19,12 @@ export const cardSchema = (types: readonly LayerType[]): Field[] => [
     "editor.header",
     "editor.header_helper",
   ),
-  field("image", { image: {} }, "editor.image", "editor.image_helper"),
+  field(
+    "image",
+    { media: { accept: ["image/*"], image_upload: true, hide_content_type: true } },
+    "editor.image",
+    "editor.image_helper",
+  ),
   field(
     "image_rotation",
     { number: { min: 0, max: 359, mode: "slider", unit_of_measurement: "°" } },

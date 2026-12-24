@@ -21,6 +21,7 @@ import {
   statKey,
   statLayer,
 } from "./layers";
+import { Picture } from "./picture";
 import { stubConfig } from "./stub";
 
 interface Placed {
@@ -44,6 +45,7 @@ export class CompassCard extends LitElement {
   private config?: CompassConfig;
   private placed: Placed[] = [];
   private _hass?: HomeAssistant;
+  private picture = new Picture(() => this.requestUpdate());
 
   static getConfigElement(): HTMLElement {
     return document.createElement("vitrine-compass-editor");
@@ -66,7 +68,10 @@ export class CompassCard extends LitElement {
       return { type: c.type, layer: KINDS[c.type].create(this, c) };
     });
     for (const p of old) if (!this.placed.includes(p)) p.layer.dispose?.();
-    if (this._hass) for (const layer of this.layers) layer.sync?.(this._hass);
+    if (this._hass) {
+      this.picture.set(this._hass, this.config.image, true);
+      for (const layer of this.layers) layer.sync?.(this._hass);
+    }
     this.requestUpdate();
   }
 
@@ -92,6 +97,8 @@ export class CompassCard extends LitElement {
       old.config !== hass.config ||
       old.themes !== hass.themes;
     let changed = general;
+    // HA's config changes when it restarts.
+    this.picture.set(hass, this.config?.image, old?.config !== hass.config);
     for (const layer of this.layers) {
       if (general || layer.entities.some((id) => old.states[id] !== hass.states[id])) {
         layer.sync?.(hass);
@@ -143,7 +150,7 @@ export class CompassCard extends LitElement {
       .filter(Boolean)
       .join("; ");
     const top = this.headerLayer(c);
-    return html`<ha-card class=${c.image ? "on-image" : ""} style=${style}>
+    return html`<ha-card class=${this.picture.url ? "on-image" : ""} style=${style}>
       ${top ? this.renderHeader(hass, c, top) : nothing}
       <div class="content">
         <div class="chart">
@@ -176,7 +183,8 @@ export class CompassCard extends LitElement {
   }
 
   private renderCompass(hass: HomeAssistant, c: CompassConfig, target: CompassLayer) {
-    const onImage = !!c.image;
+    const image = this.picture.url;
+    const onImage = !!image;
     const marks = this.layers.flatMap((l) => l.marks?.(hass) ?? []);
     const lifted = (l: CompassLayer) => (bearing: number) => this.lift(l).update(bearing, marks);
     return html`<button
@@ -187,7 +195,7 @@ export class CompassCard extends LitElement {
       <div class="compass">
         <svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">
           ${compass({
-            image: c.image,
+            image,
             imageRotation: c.image_rotation ?? 0,
             layers: this.layers.map((l) => l.draw(hass, onImage)),
           })}

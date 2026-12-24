@@ -2,5 +2,5 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
-  test: { environment: "happy-dom" },
+  test: { dir: "src", environment: "happy-dom" },
 });
