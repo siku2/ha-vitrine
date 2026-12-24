@@ -205,6 +205,8 @@ in
       }
       { value.environment = "GITHUB_TOKEN"; }
     ];
+    # Publishing asks for package access, which the App lacks. There are no packages.
+    credentials.packages = [ { value.secret = "GITHUB_TOKEN"; } ];
 
     checkWorkflow = {
       enable = true;

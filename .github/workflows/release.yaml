@@ -86,3 +86,4 @@ jobs:
         env:
           EPHEMERIS_APP_ID: ${{ vars.EPHEMERIS_APP_ID }}
           EPHEMERIS_APP_PRIVATE_KEY: ${{ secrets.EPHEMERIS_APP_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
