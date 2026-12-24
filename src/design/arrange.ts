@@ -10,13 +10,32 @@ const RATIO = 16 / 9;
 const MIN_SMALL = 3;
 const MAX_SMALL = 6;
 
+const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
+
+const widthOf = (rects: readonly Rect[]): number =>
+  Math.max(...rects.map((r) => r.x + r.width)) - Math.min(...rects.map((r) => r.x));
+
+interface Layout {
+  main: Rect[];
+  side: Rect[];
+}
+
+// The one with the largest main tiles, out of those that are at least this wide if there are any.
+const largest = (all: readonly Layout[], width: number): Layout | undefined => {
+  const wide = all.filter((o) => widthOf([...o.main, ...o.side]) >= width);
+  return (wide.length > 0 ? wide : all).reduce<Layout | undefined>(
+    (a, b) => (a && area(a.main) >= area(b.main) ? a : b),
+    undefined,
+  );
+};
+
 const area = (rects: readonly Rect[]): number =>
   rects.reduce((sum, r) => sum + r.width * r.height, 0);
 
 // Rows of 16:9 tiles, as large as they fit. The last row is centered.
-const grid = (count: number, box: Rect, gap: number): Rect[] => {
-  let best: Rect[] = [];
-  for (let columns = 1; columns <= count; columns++) {
+const grid = (count: number, box: Rect, gap: number, fill: number): Rect[] => {
+  const all = range(count).map((c) => {
+    const columns = c + 1;
     const rows = Math.ceil(count / columns);
     const width = Math.max(
       0,
@@ -27,7 +46,7 @@ const grid = (count: number, box: Rect, gap: number): Rect[] => {
     );
     const height = width / RATIO;
     const top = box.y + (box.height - rows * height - gap * (rows - 1)) / 2;
-    const tiles = Array.from({ length: count }, (_, i) => {
+    const main = range(count).map((i) => {
       const row = Math.floor(i / columns);
       const inRow = Math.min(columns, count - row * columns);
       const left = box.x + (box.width - inRow * width - gap * (inRow - 1)) / 2;
@@ -38,12 +57,10 @@ const grid = (count: number, box: Rect, gap: number): Rect[] => {
         height,
       };
     });
-    if (columns === 1 || area(tiles) > area(best)) best = tiles;
-  }
-  return best;
+    return { main, side: [] };
+  });
+  return largest(all, box.width * fill)?.main ?? [];
 };
-
-const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 
 // The large tiles in `columns`, with rows of small ones below that are exactly as wide.
 const below = (large: number, small: number, columns: number, box: Rect, gap: number) => {
@@ -103,29 +120,32 @@ const beside = (large: number, small: number, columns: number, box: Rect, gap: n
   };
 };
 
-interface Layout {
-  main: Rect[];
-  side: Rect[];
-}
-
 // Places camera tiles in a box. The large ones share most of it, with the others below or beside
 // them along the same edges. Without large ones, or with only large ones, all have the same size.
 export const arrange = (
   large: readonly boolean[],
   size: { width: number; height: number },
   gap: number,
+  // The share of the width that the tiles should fill, even if they get smaller.
+  fill = 0,
 ): Rect[] => {
   const box = { x: 0, y: 0, ...size };
   const count = large.filter(Boolean).length;
   const rest = large.length - count;
-  if (count === 0 || rest === 0) return grid(large.length, box, gap);
-  const best = range(count)
+  if (count === 0 || rest === 0) return grid(large.length, box, gap, fill);
+  const all = range(count)
     .flatMap((i) => [below, beside].map((place) => place(count, rest, i + 1, box, gap)))
-    .filter((o) => o.side.every((r) => r.width > 0))
-    .reduce<Layout | undefined>((a, b) => (a && area(a.main) >= area(b.main) ? a : b), undefined);
+    .filter((o) => o.side.every((r) => r.width > 0));
+  const best = largest(all, box.width * fill);
   // Too small for that.
-  if (!best) return grid(large.length, box, gap);
+  if (!best) return grid(large.length, box, gap, fill);
   const { main, side } = best;
   const next = { main: main.values(), side: side.values() };
   return large.map((l) => (l ? next.main : next.side).next().value!);
 };
+
+// The height that the tiles take up in a box, without the empty space above and below them.
+export const heightOf = (tiles: readonly Rect[]): number =>
+  tiles.length === 0
+    ? 0
+    : Math.max(...tiles.map((r) => r.y + r.height)) - Math.min(...tiles.map((r) => r.y));

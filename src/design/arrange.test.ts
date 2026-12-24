@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Rect, arrange } from "./arrange";
+import { type Rect, arrange, heightOf } from "./arrange";
 
 const overlap = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width - 0.01 &&
@@ -41,6 +41,26 @@ test("lines the small tiles up with the large one", () => {
   expect(a!.y).toBeCloseTo(b!.y + b!.height + 8);
   expect(c!.width).toBeCloseTo(a!.width);
   expect(b!.width).toBeGreaterThan(3 * a!.width);
+});
+
+test("arranges the tiles the same way in a box that is only as high as they are", () => {
+  for (const large of [[false, false, false, false], [true, false, false, false], [false]]) {
+    const tiles = arrange(large, { width: 390, height: 400 }, 8);
+    const height = heightOf(tiles);
+    const tight = arrange(large, { width: 390, height }, 8);
+    expect(tight.map((r) => r.width)).toEqual(tiles.map((r) => expect.closeTo(r.width)));
+    expect(Math.min(...tight.map((r) => r.y))).toBeCloseTo(0);
+  }
+});
+
+test("fills the width when asked to, even with smaller tiles", () => {
+  const size = { width: 374, height: 376 };
+  const widths = (large: boolean[], fill?: number) => {
+    const tiles = arrange(large, size, 8, fill);
+    return Math.max(...tiles.map((r) => r.x + r.width)) - Math.min(...tiles.map((r) => r.x));
+  };
+  expect(widths([false, false, false])).toBeLessThan(250);
+  expect(widths([false, false, false], 0.8)).toBeCloseTo(374);
 });
 
 test("places every tile in a box that is too small for them", () => {
