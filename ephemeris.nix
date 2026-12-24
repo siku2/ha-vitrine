@@ -1,11 +1,6 @@
 { lib, ephemerisInputs, ... }:
 
 let
-  # Bundled from Home Assistant.
-  haFrontend = [
-    "src/testing/ha-frontend/frontend.js"
-    "src/testing/ha-frontend/theme.css"
-  ];
   repositoryAdmin = {
     actorType = "RepositoryRole";
     actorId = 5;
@@ -155,9 +150,11 @@ in
       enable = true;
       formatter.enable = true;
     };
-    paths = lib.genAttrs haFrontend (_: {
-      format = false;
-    });
+    paths = {
+      # Bundled from Home Assistant.
+      "src/testing/ha-frontend/frontend.js" = "generator";
+      "src/testing/ha-frontend/theme.css" = "generator";
+    };
     typos = {
       enable = true;
       default.extendWords.hass = "hass";
@@ -166,13 +163,11 @@ in
         "src/i18n/*.ts"
         "!src/i18n/en.ts"
         "!src/i18n/index.ts"
-      ]
-      ++ haFrontend;
+      ];
     };
     vale = {
       enable = true;
       basedOnStyles = [ "ai-tells" ];
-      exclude = haFrontend;
     };
 
     commitMessage = {
@@ -206,12 +201,6 @@ in
         githubApp = {
           appId.variable = "EPHEMERIS_APP_ID";
           privateKey.secret = "EPHEMERIS_APP_PRIVATE_KEY";
-          permissions = {
-            administration = "write";
-            contents = "write";
-            pullRequests = "write";
-            workflows = "write";
-          };
         };
       }
       { value.environment = "GITHUB_TOKEN"; }

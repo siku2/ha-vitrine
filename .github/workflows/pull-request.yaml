@@ -13,8 +13,8 @@ jobs:
     name: build-node-modules
     runs-on: ubuntu-26.04
     needs:
-      - repository
-    if: ${{ !cancelled() && needs.repository.outputs.build-node-modules == 'true' }}
+      - plan
+    if: ${{ !cancelled() && needs.plan.outputs.build-node-modules == 'true' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -30,9 +30,9 @@ jobs:
     name: e2e
     runs-on: ubuntu-26.04
     needs:
-      - repository
+      - plan
       - build-node-modules
-    if: ${{ !cancelled() && needs.repository.outputs.e2e == 'true' && (needs.build-node-modules.result == 'success' || needs.build-node-modules.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.plan.outputs.e2e == 'true' && (needs.build-node-modules.result == 'success' || needs.build-node-modules.result == 'skipped') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -58,6 +58,7 @@ jobs:
     needs:
       - build-node-modules
       - e2e
+      - plan
       - repository
       - typescript
     if: ${{ always() }}
@@ -81,20 +82,16 @@ jobs:
           }
           check_job build-node-modules '${{ needs.build-node-modules.result }}'
           check_job e2e '${{ needs.e2e.result }}'
+          check_job plan '${{ needs.plan.result }}'
           check_job repository '${{ needs.repository.result }}'
           check_job typescript '${{ needs.typescript.result }}'
-          expect "repository checks failed" '${{ needs.repository.outputs.checks-outcome }}'
-          expect "plan failed or missing" '${{ needs.repository.outputs.plan-outcome }}'
+          expect "plan failed or missing" '${{ needs.plan.outputs.plan-outcome }}'
           exit "$status"
       - name: Check out repository
         if: ${{ always() }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: 'false'
-          sparse-checkout: |-
-            flake.nix
-            flake.lock
-          sparse-checkout-cone-mode: 'false'
         continue-on-error: true
       - name: Install Nix
         if: ${{ always() }}
@@ -110,25 +107,26 @@ jobs:
           path: .ephemeris/reports
           pattern: reports-*
         continue-on-error: true
-      - id: summary
-        name: Build summary
+      - name: Build summary
         if: ${{ always() }}
         run: |
-          summary="$(nix run --inputs-from . ephemeris#.cli.x86_64-linux -- report summary .ephemeris/reports)"
-          echo "$summary"
+          mkdir -p .ephemeris
+          nix run --inputs-from . ephemeris#.cli.x86_64-linux -- report summary .ephemeris/reports > .ephemeris/summary.md ||
+            echo 'The check reports are not available.' > .ephemeris/summary.md
+          cat .ephemeris/summary.md
           {
             echo '## Checks'
-            echo "$summary"
+            cat .ephemeris/summary.md
           } >> "$GITHUB_STEP_SUMMARY"
         continue-on-error: true
-  repository:
-    name: repository
+  plan:
+    name: plan
     runs-on: ubuntu-26.04
     outputs:
       build-node-modules: ${{ steps.plan.outputs.build-node-modules }}
-      checks-outcome: ${{ steps.repository-checks.outcome }}
       e2e: ${{ steps.plan.outputs.e2e }}
       plan-outcome: ${{ steps.plan.outcome }}
+      repository: ${{ steps.plan.outputs.repository }}
       typescript: ${{ steps.plan.outputs.typescript }}
     steps:
       - name: Check out repository
@@ -144,10 +142,32 @@ jobs:
         name: Plan jobs
         run: nix run --inputs-from . ephemeris#.cli.x86_64-linux -- check --ci plan
         continue-on-error: true
-      - id: repository-checks
-        name: Run repository checks
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          if-no-files-found: ignore
+          include-hidden-files: 'true'
+          name: reports-plan
+          path: .ephemeris/reports
+  repository:
+    name: repository
+    runs-on: ubuntu-26.04
+    needs:
+      - plan
+    if: ${{ !cancelled() && needs.plan.outputs.repository == 'true' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: '0'
+          persist-credentials: 'false'
+      - name: Install Nix
+        uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b
+        with:
+          install_options: '--yes'
+      - name: Run repository checks
         run: nix run --inputs-from . ephemeris#.cli.x86_64-linux -- check --ci run --group repository
-        continue-on-error: true
       - name: Upload reports
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -159,9 +179,9 @@ jobs:
     name: typescript
     runs-on: ubuntu-26.04
     needs:
-      - repository
+      - plan
       - build-node-modules
-    if: ${{ !cancelled() && needs.repository.outputs.typescript == 'true' && (needs.build-node-modules.result == 'success' || needs.build-node-modules.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.plan.outputs.typescript == 'true' && (needs.build-node-modules.result == 'success' || needs.build-node-modules.result == 'skipped') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

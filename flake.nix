@@ -1,6 +1,6 @@
 {
   inputs = {
-    ephemeris.url = "git+https://codeberg.org/inomotech/ephemeris";
+    ephemeris.url = "git+https://git.inomo.app/inonix/ephemeris";
   };
 
   outputs =
