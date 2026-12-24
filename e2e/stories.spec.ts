@@ -21,3 +21,18 @@ for (let share = 0; share < SHARES; share++)
         expect(await undefinedElements(page)).toEqual([]);
       });
   });
+
+test("keeps the camera wall when the theme changes", async ({ page, story }) => {
+  await story("cards-camera-wall--default");
+  const wall = page.locator("vitrine-camera-wall-card");
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((value) => {
+      const { __STORYBOOK_ADDONS_CHANNEL__: channel } = window as unknown as {
+        __STORYBOOK_ADDONS_CHANNEL__: { emit(event: string, data: unknown): void };
+      };
+      channel.emit("updateGlobals", { globals: { theme: value } });
+    }, theme);
+    await expect(page.locator(`.theme.${theme}`)).toBeAttached();
+    await expect(wall.locator(".tile")).toHaveCount(4);
+  }
+});

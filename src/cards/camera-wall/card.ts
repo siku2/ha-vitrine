@@ -23,7 +23,7 @@ import {
 import { type FrameTimeEvent, Playback, type WaitingEvent } from "~/components/player/playback";
 import type { Block, ScrubEvent, SeekEvent, SkipEvent, ZoomEvent } from "~/components/timeline";
 import "~/components/timeline";
-import { type Rect, arrange } from "~/design/arrange";
+import { type Rect, arrange, heightOf } from "~/design/arrange";
 import {
   cameraColors,
   filterFootage,
@@ -47,6 +47,12 @@ const REFRESH = Temporal.Duration.from({ minutes: 1 });
 const HISTORY = Temporal.Duration.from({ hours: 48 });
 const HOUR = 3_600_000;
 const GAP_PX = 8;
+// Narrower cards show the events below the cameras.
+const NARROW_PX = 700;
+// The cameras take at most this share of a narrow card's height.
+const MAX_SHARE = 0.5;
+// They should fill this share of its width.
+const FILL = 0.8;
 // Smaller tiles only show the name.
 const SMALL_PX = 240;
 const countCameras = (count: number): string => t("some_cameras", { count });
@@ -82,6 +88,7 @@ export class CameraWallCard extends LitElement {
     span: { state: true },
     audio: { state: true },
     size: { state: true },
+    cardSize: { state: true },
   };
   // The camera that the user made large.
   declare pinned?: string;
@@ -90,7 +97,9 @@ export class CameraWallCard extends LitElement {
   declare shown: ReadonlySet<string>;
   declare span: number;
   declare audio: Audio;
+  // The space for the cameras.
   declare size: { width: number; height: number };
+  declare cardSize: { width: number; height: number };
 
   private config?: CameraWallConfig;
   private _hass?: HomeAssistant;
@@ -105,10 +114,14 @@ export class CameraWallCard extends LitElement {
   private filtered?: unknown[];
   private large: ReadonlySet<string> = new Set();
   private observed?: Element;
-  private observer = new ResizeObserver(([entry]) => {
-    const { width, height } = entry!.contentRect;
-    // A hidden card has no size. The tiles stay until it shows again.
-    if (width > 0 && height > 0) this.size = { width, height };
+  private observer = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      const { width, height } = contentRect;
+      // A hidden card has no size. The tiles stay until it shows again.
+      if (width === 0) continue;
+      if (target === this.observed) this.size = { width, height };
+      else this.cardSize = { width, height };
+    }
   });
 
   static getConfigForm(): ConfigForm {
@@ -129,6 +142,7 @@ export class CameraWallCard extends LitElement {
     this.span = HOUR;
     this.audio = loadAudio();
     this.size = { width: 0, height: 0 };
+    this.cardSize = { width: 0, height: 0 };
     this.addEventListener("ratio-change", () => this.requestUpdate());
   }
 
@@ -148,7 +162,7 @@ export class CameraWallCard extends LitElement {
   }
 
   getGridOptions() {
-    return { columns: "full", rows: 10, min_columns: 6, min_rows: 9 };
+    return { columns: "full", rows: 11, min_columns: 6, min_rows: 10 };
   }
 
   set hass(hass: HomeAssistant) {
@@ -260,8 +274,9 @@ export class CameraWallCard extends LitElement {
     super.updated(changed);
     const stage = this.renderRoot.querySelector(".stage");
     if (stage && stage !== this.observed) {
-      this.observer.observe(stage);
       this.observed = stage;
+      this.observer.observe(stage);
+      this.observer.observe(this.renderRoot.querySelector("ha-card")!);
     }
     // Nobody would end the wait of a video that doesn't run the clock anymore.
     if (!this.leader) this.playback.wait(false);
@@ -405,22 +420,28 @@ export class CameraWallCard extends LitElement {
     `;
   }
 
+  // Where the cameras go. In a narrow card with events, their area is only as high as they are.
+  private place(recorded: boolean): { rects: Rect[]; height?: number } {
+    const { cardSize, size } = this;
+    if (size.width === 0 || cardSize.width === 0) return { rects: [] };
+    const large = this.cameras.map((c) => this.large.has(c.entity));
+    if (!recorded || cardSize.width > NARROW_PX) return { rects: arrange(large, size, GAP_PX) };
+    const { width } = size;
+    const height = heightOf(
+      arrange(large, { width, height: cardSize.height * MAX_SHARE }, GAP_PX, FILL),
+    );
+    return { rects: arrange(large, { width, height }, GAP_PX, FILL), height };
+  }
+
   protected render() {
     const hass = this._hass;
     if (!hass || !this.config) return nothing;
-    const { cameras, playback, size } = this;
+    const { cameras, playback } = this;
     const recorded = cameras.some((c) => this.sourceOf(c.entity));
-    const rects =
-      size.width > 0
-        ? arrange(
-            cameras.map((c) => this.large.has(c.entity)),
-            size,
-            GAP_PX,
-          )
-        : [];
+    const { rects, height } = this.place(recorded);
     return html`<ha-card>
       <div class="layout ${recorded ? "" : "live-only"}" @keydown=${this.onKey}>
-        <div class="stage">
+        <div class="stage" style=${height === undefined ? "" : `height: ${height}px`}>
           ${repeat(
             rects.length > 0 ? cameras : [],
             (c) => c.entity,
@@ -466,8 +487,9 @@ export class CameraWallCard extends LitElement {
       ha-card {
         /* The long list of events must not make the card higher. */
         container-type: size;
+        position: relative;
         height: 100%;
-        min-height: 560px;
+        min-height: 630px;
         overflow: hidden;
       }
       ha-icon {
@@ -482,7 +504,8 @@ export class CameraWallCard extends LitElement {
         display: grid;
         grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 300px;
         gap: 8px 16px;
-        height: 100cqh;
+        position: absolute;
+        inset: 0;
         padding: 12px;
       }
       .live-only {
@@ -631,19 +654,13 @@ export class CameraWallCard extends LitElement {
         accent-color: var(--primary-color);
       }
       /* On phones, the events go below. */
-      @container (max-width: 700px) {
+      @container (max-width: ${NARROW_PX}px) {
         .layout {
           grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
           padding: 8px;
         }
-        .stage {
-          height: min(75cqw, 40cqh);
-        }
         .live-only {
           grid-template-rows: minmax(0, 1fr) auto;
-        }
-        .live-only .stage {
-          height: auto;
         }
         .events {
           grid-area: 3 / 1;
@@ -651,6 +668,8 @@ export class CameraWallCard extends LitElement {
         .control {
           padding: 6px;
         }
+      }
+      @container (max-width: 600px) {
         .bar {
           grid-template-columns: auto auto;
           justify-content: space-between;

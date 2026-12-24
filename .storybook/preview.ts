@@ -23,7 +23,11 @@ export default definePreview({
     },
   },
   initialGlobals: { theme: "light", width: "500", language: "en" },
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    // Otherwise Storybook also renders stories outside of the page, which takes their cards away.
+    docs: { source: { type: "code" } },
+  },
   decorators: [
     (story, { globals, parameters }) => {
       // HA sets the page language from the user's profile. The cards read their strings from it.
