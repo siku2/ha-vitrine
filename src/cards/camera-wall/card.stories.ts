@@ -63,7 +63,7 @@ export default {
     recording: { control: "inline-radio", options: ["events", "continuous"] },
     network: { control: "inline-radio", options: ["fast", "slow", "failing"] },
     offline: { description: "The first camera has no live picture" },
-    height: { control: { type: "range", min: 560, max: 1200, step: 20 } },
+    height: { control: { type: "range", min: 640, max: 1200, step: 20 } },
   },
   parameters: { fullWidth: true },
   render: (a, { globals }) =>
