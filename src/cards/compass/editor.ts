@@ -1,6 +1,7 @@
 import { LitElement, type TemplateResult, css, html, nothing } from "lit";
 import type { Icon } from "~/design/icon";
 import { entityName } from "~/ha/entity";
+import { fireHaEvent } from "~/ha/events";
 import { formText } from "~/ha/form";
 import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
@@ -102,9 +103,7 @@ export class CompassEditor extends LitElement {
 
   private emit(config: Data) {
     this.config = config;
-    this.dispatchEvent(
-      new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }),
-    );
+    fireHaEvent(this, "config-changed", { config });
   }
 
   private openIndex(key: string): number | undefined {

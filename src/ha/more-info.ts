@@ -1,3 +1,4 @@
+import { fireHaEvent } from "./events";
 import type { HassEntityState, HomeAssistant } from "./hass";
 
 // An element of ours that HA's dialog shows for `entity`, instead of HA's own content.
@@ -34,7 +35,7 @@ export const moreInfo = (
     entityId,
     ...(view && { data: { vitrine: { ...view, entity: entityId } } }),
   };
-  node.dispatchEvent(new CustomEvent("hass-more-info", { detail, bubbles: true, composed: true }));
+  fireHaEvent(node, "hass-more-info", detail);
 };
 
 // Our views fire this when they can't render. HA's own content takes over.

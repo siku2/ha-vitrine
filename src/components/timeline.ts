@@ -6,6 +6,7 @@ import { KIND_ICONS, type Session, type Span, kindsText, sameSession } from "~/d
 import { interactiveStyles } from "~/design/interactive";
 import { tokens } from "~/design/tokens";
 import type { EventSource } from "./event-list";
+import { fireHaEvent } from "~/ha/events";
 import type { HomeAssistant } from "~/ha/hass";
 import { formatTime, timeZone } from "~/ha/time";
 import { localize as t } from "~/i18n";
@@ -70,11 +71,8 @@ export class SkipEvent extends Event {
   }
 }
 
-// HA's bottom sheet follows touches in its content, except between these two events.
-const holdSheet = (node: HTMLElement, hold: boolean): void => {
-  const type = hold ? "slider-interaction-start" : "slider-interaction-stop";
-  node.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
-};
+const holdSheet = (node: HTMLElement, hold: boolean): void =>
+  fireHaEvent(node, hold ? "slider-interaction-start" : "slider-interaction-stop");
 
 interface Gesture {
   at: number;
