@@ -14,28 +14,14 @@ export interface MoreInfoData<T = unknown> {
   vitrine: MoreInfoView<T>;
 }
 
-export interface MoreInfoDetail {
-  entityId: string;
-  data?: MoreInfoData;
-}
-
-declare global {
-  interface WindowEventMap {
-    "hass-more-info": CustomEvent<MoreInfoDetail>;
-  }
-}
-
 // Opens HA's dialog for an entity, optionally with a view of ours in it.
 export const moreInfo = (
   node: HTMLElement,
   entityId: string,
   view?: Omit<MoreInfoView, "entity">,
 ): void => {
-  const detail: MoreInfoDetail = {
-    entityId,
-    ...(view && { data: { vitrine: { ...view, entity: entityId } } }),
-  };
-  fireHaEvent(node, "hass-more-info", detail);
+  const data: MoreInfoData | undefined = view && { vitrine: { ...view, entity: entityId } };
+  fireHaEvent(node, "hass-more-info", { entityId, ...(data && { data }) });
 };
 
 // Our views fire this when they can't render. HA's own content takes over.

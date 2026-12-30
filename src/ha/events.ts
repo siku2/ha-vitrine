@@ -1,16 +1,20 @@
-import type { MoreInfoDetail } from "./more-info";
-
 // The events that HA listens for, with their details.
-interface HaEvents {
+export interface HaEvents {
   "camera-aspect-ratio-changed": { aspectRatio: number };
   "camera-controls-height-changed": { height: string };
   // Makes the view lay out its cards again.
   "card-updated": undefined;
   "config-changed": { config: Record<string, unknown> };
-  "hass-more-info": MoreInfoDetail;
+  "hass-more-info": { entityId: string; data?: object };
   // HA's bottom sheet follows touches in its content, except between these two.
   "slider-interaction-start": undefined;
   "slider-interaction-stop": undefined;
+}
+
+type HaEventMap = { [K in keyof HaEvents]: CustomEvent<HaEvents[K]> };
+
+declare global {
+  interface WindowEventMap extends HaEventMap {}
 }
 
 type Detail<K extends keyof HaEvents> = HaEvents[K] extends undefined ? [] : [detail: HaEvents[K]];
