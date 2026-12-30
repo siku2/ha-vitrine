@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, svg } from "lit";
 import { BadgeLift } from "~/components/badge-lift";
 import { SIZE, compass, compassLabels, compassStyles } from "~/components/compass";
 import { compassMarkStyles } from "~/components/compass-marks";
@@ -13,19 +13,12 @@ import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
 import { type CompassConfig, type EntityItem, parseConfig } from "./config";
 import "./editor";
-import {
-  type CompassLayer,
-  KINDS,
-  type LayerType,
-  type LayerStat,
-  statKey,
-  statLayer,
-} from "./layers";
+import { type CompassLayer, KINDS, type LayerStat, layerId, statKey, statLayer } from "./layers";
 import { Picture } from "./picture";
 import { stubConfig } from "./stub";
 
 interface Placed {
-  type: LayerType;
+  id: string;
   layer: CompassLayer;
 }
 
@@ -58,14 +51,15 @@ export class CompassCard extends LitElement {
   setConfig(config: unknown): void {
     this.config = parseConfig(config);
     const old = this.placed;
-    // A layer of the same type keeps its loaded data and selection.
+    // A layer with the same ID keeps its loaded data and selection.
     this.placed = this.config.layers.map((c) => {
-      const kept = old.find((p) => p.type === c.type);
+      const id = layerId(c);
+      const kept = old.find((p) => p.id === id);
       if (kept) {
         kept.layer.setConfig(c);
         return kept;
       }
-      return { type: c.type, layer: KINDS[c.type].create(this, c) };
+      return { id, layer: KINDS[c.type].create(this, c) };
     });
     for (const p of old) if (!this.placed.includes(p)) p.layer.dispose?.();
     if (this._hass) {
@@ -121,8 +115,8 @@ export class CompassCard extends LitElement {
     return this.placed.map((p) => p.layer);
   }
 
-  private layer(type: LayerType): CompassLayer | undefined {
-    return this.placed.find((p) => p.type === type)?.layer;
+  private layer(id: string): CompassLayer | undefined {
+    return this.placed.find((p) => p.id === id)?.layer;
   }
 
   // The configured header layer, or the first one.
@@ -145,21 +139,24 @@ export class CompassCard extends LitElement {
     const hass = this._hass;
     const c = this.config;
     if (!hass || !c || this.layers.length === 0) return nothing;
-    const style = this.layers
-      .map((l) => l.style ?? "")
-      .filter(Boolean)
-      .join("; ");
     const top = this.headerLayer(c);
-    return html`<ha-card class=${this.picture.url ? "on-image" : ""} style=${style}>
+    return html`<ha-card class=${this.picture.url ? "on-image" : ""}>
       ${top ? this.renderHeader(hass, c, top) : nothing}
       <div class="content">
         <div class="chart">
           ${this.renderCompass(hass, c, top ?? this.layers[0]!)}
-          ${this.layers.map((l) => l.below?.(hass) ?? nothing)}
+          ${this.styled((l) => l.below?.(hass))}
         </div>
         ${this.renderStats(this.stats(hass, c))}
       </div>
     </ha-card>`;
+  }
+
+  // Each layer has its own colors, also next to another one of the same type.
+  private styled(part: (layer: CompassLayer) => unknown) {
+    return this.layers.map(
+      (l) => html`<div class="layer" style=${l.style ?? ""}>${part(l) ?? nothing}</div>`,
+    );
   }
 
   private renderHeader(hass: HomeAssistant, c: CompassConfig, top: CompassLayer) {
@@ -197,14 +194,16 @@ export class CompassCard extends LitElement {
           ${compass({
             image,
             imageRotation: c.image_rotation ?? 0,
-            layers: this.layers.map((l) => l.draw(hass, onImage)),
+            layers: this.layers.map(
+              (l) => svg`<g style=${l.style ?? ""}>${l.draw(hass, onImage)}</g>`,
+            ),
           })}
         </svg>
         ${compassLabels(
           (["n", "e", "s", "w"] as const).map((d) => t(`compass.${d}`)),
           this.layers.flatMap((l) => l.covers?.(hass) ?? []),
         )}
-        ${this.layers.map((l) => l.overlay?.(hass, lifted(l)) ?? nothing)}
+        ${this.styled((l) => l.overlay?.(hass, lifted(l)))}
       </div>
     </button>`;
   }
@@ -247,6 +246,9 @@ export class CompassCard extends LitElement {
         height: 100%;
         padding: var(--vitrine-spacing);
         container-type: inline-size;
+      }
+      .layer {
+        display: contents;
       }
       .compass-button {
         border-radius: 50%;

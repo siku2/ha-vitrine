@@ -115,6 +115,9 @@ export const en = {
   "editor.direction_entity_helper": "Its state is a bearing in degrees, clockwise from north.",
   "editor.attribute": "Attribute",
   "editor.attribute_helper": "Reads the bearing from this attribute instead of the state.",
+  "editor.icon_entity": "Icon from entity",
+  "editor.icon_entity_helper":
+    "Shows the current icon of this entity, like the moon phase. A fixed icon replaces it.",
   "editor.track": "Track",
   "editor.track_helper": "Shows where the state pointed over this period.",
   "editor.edit": "Edit",
@@ -155,6 +158,9 @@ export const en = {
   "config.one_layer": ({ layer }: { layer: string }) => `The compass takes only one ${layer} layer`,
   "config.no_layer": ({ option, layer }: Option & { layer: string }) =>
     `${option} needs a ${layer} layer`,
+  "config.duplicate_id": ({ option, id }: Option & { id: string }) =>
+    `${option} must be different from the other layers. There is already a layer ${id}`,
+  "config.reserved_id": ({ option, id }: Option & { id: string }) => `${option} must not be ${id}`,
   "config.name_without_header": "name needs a header. Remove name, or set header to a layer.",
   "config.min_max": "min must be less than max",
   "config.required_any": ({ options }: { options: readonly string[] }, { or }: Lists) =>

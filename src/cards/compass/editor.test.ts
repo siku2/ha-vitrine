@@ -39,3 +39,30 @@ test("keeps a picture's URL and leaves out defaults when something else changes"
     name: "Garden",
   });
 });
+
+test("gives each new direction layer its own ID", async () => {
+  const editor = document.createElement("vitrine-compass-editor") as CompassEditor;
+  editor.hass = fakeHass({ language: "en" });
+  editor.setConfig({ layers: [{ type: "sun" }] });
+  document.body.append(editor);
+  for (let i = 0; i < 3; i++) {
+    await editor.updateComplete;
+    editor.renderRoot
+      .querySelector("ha-dropdown")!
+      .dispatchEvent(new CustomEvent("wa-select", { detail: { item: { value: "direction" } } }));
+  }
+  editor.remove();
+  const layers = editor.config?.layers as Data[];
+  expect(layers.map((l) => l.id)).toEqual([undefined, undefined, "direction_2", "direction_3"]);
+});
+
+test("shows a footer value without its layer", async () => {
+  const editor = document.createElement("vitrine-compass-editor") as CompassEditor;
+  editor.hass = fakeHass({ language: "en" });
+  editor.setConfig({ layers: [{ type: "sun" }], footer: ["moon.bearing", "sun.sunset"] });
+  document.body.append(editor);
+  await editor.updateComplete;
+  const labels = editor.renderRoot.querySelectorAll('[data-list="footer"] .text span:first-child');
+  expect([...labels].map((l) => l.textContent)).toEqual(["moon.bearing", "Sunset"]);
+  editor.remove();
+});

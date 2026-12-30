@@ -21,13 +21,13 @@ const args = {
   weather: "none" as Weather | "none",
   wind: "breezy" as Wind | "none",
   image: true,
-  direction: false,
+  direction: "none" as "none" | "camera" | "moon" | "both",
   windToSun: "never" as "never" | "now" | "gusting",
   periods: "1h,24h",
   color: "",
   greyscale: 50,
   petalOpacity: 75,
-  header: "first" as "first" | "wind" | "sun" | "direction" | "none",
+  header: "first" as "first" | "wind" | "sun" | "direction" | "moon" | "none",
   footer: "default" as keyof typeof FOOTERS,
 };
 
@@ -79,7 +79,11 @@ export default {
     weather: { control: "select", options: ["none", ...WEATHER] },
     wind: { control: "inline-radio", options: ["none", ...WIND] },
     image: { description: "Show the house below the compass" },
-    direction: { description: "Add a direction layer with an invented camera" },
+    direction: {
+      control: "inline-radio",
+      options: ["none", "camera", "moon", "both"],
+      description: "Add direction layers for an invented camera, the moon and its phase, or both",
+    },
     windToSun: {
       control: "inline-radio",
       options: ["never", "now", "gusting"],
@@ -92,7 +96,10 @@ export default {
       options: ["", "white", "black", "amber", "deep-orange", "cyan"],
       description: "Petal color. Empty uses the primary color.",
     },
-    header: { control: "inline-radio", options: ["first", "wind", "sun", "direction", "none"] },
+    header: {
+      control: "inline-radio",
+      options: ["first", "wind", "sun", "direction", "moon", "none"],
+    },
     footer: { control: "inline-radio", options: Object.keys(FOOTERS) },
     greyscale: {
       control: { type: "range", min: 0, max: 100, step: 5 },
@@ -110,7 +117,8 @@ export default {
         wind: args.wind !== "none",
         weather: args.weather !== "none",
         image: args.image,
-        direction: args.direction,
+        direction: args.direction === "camera" || args.direction === "both",
+        moon: args.direction === "moon" || args.direction === "both",
         periods: args.periods.split(",") as Period[],
         ...(args.color ? { color: args.color } : {}),
         ...(args.header === "first" ? {} : { header: args.header }),
@@ -141,7 +149,17 @@ export const PickedFooter: Story = { args: { header: "sun", footer: "picked" } }
 
 export const CompassOnly: Story = { args: { header: "none", footer: "none" } };
 
-export const Direction: Story = { args: { wind: "none", direction: true, header: "direction" } };
+export const Direction: Story = {
+  args: { wind: "none", direction: "camera", header: "direction" },
+};
+
+export const MoonPhase: Story = {
+  args: { wind: "none", direction: "moon", header: "moon" },
+};
+
+export const SeveralDirections: Story = {
+  args: { wind: "none", direction: "both", header: "moon" },
+};
 
 export const Editor: Story = {
   parameters: { fullWidth: true, controls: { disable: true } },
