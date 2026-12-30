@@ -37,11 +37,12 @@ export interface CompassLayer<C = unknown> {
   controls?(hass: HomeAssistant): unknown;
   // SVG on top of the compass disc.
   draw(hass: HomeAssistant, onImage: boolean): unknown;
-  // HTML over the compass, placed with `placeAt`. `lifted` tells whether a badge at a bearing moves off the ring, clear of the `marks`.
-  overlay?(hass: HomeAssistant, lifted: (bearing: number) => boolean): unknown;
+  // HTML over the compass, placed with `placeAt`. A badge moves off the ring by `shift`.
+  overlay?(hass: HomeAssistant, shift: number): unknown;
   // Bearings of marks drawn on the ring, like the wind direction.
   marks?(hass: HomeAssistant): readonly number[];
-  // The bearing on the ring that the overlay covers. The cardinal letter there fades out.
+  // The bearing of the overlay's badge. The cardinal letter there fades out, and other badges there
+  // move out of the way.
   covers?(hass: HomeAssistant): number | undefined;
   // Below the compass, like a legend.
   below?(hass: HomeAssistant): unknown;

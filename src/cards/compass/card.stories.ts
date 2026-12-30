@@ -22,6 +22,7 @@ const args = {
   wind: "breezy" as Wind | "none",
   image: true,
   direction: "none" as "none" | "camera" | "moon" | "both",
+  directionsToSun: false,
   windToSun: "never" as "never" | "now" | "gusting",
   periods: "1h,24h",
   color: "",
@@ -44,15 +45,17 @@ const FOOTERS = {
 
 type Story = StoryObj<typeof args>;
 
-const windAtSun = (hass: HomeAssistant): HomeAssistant => {
-  const wind = hass.states[IDS.direction];
+const atSun = (hass: HomeAssistant, id: string): HomeAssistant => {
+  const st = hass.states[id];
   const azimuth = hass.states["sun.sun"]?.attributes.azimuth;
-  if (!wind || typeof azimuth !== "number") return hass;
+  if (!st || typeof azimuth !== "number") return hass;
   return {
     ...hass,
-    states: { ...hass.states, [IDS.direction]: { ...wind, state: azimuth.toFixed(1) } },
+    states: { ...hass.states, [id]: { ...st, state: azimuth.toFixed(1) } },
   };
 };
+
+const windAtSun = (hass: HomeAssistant) => atSun(hass, IDS.direction);
 
 // Away and at the sun in turns: long enough to lift and return, then gusts too short to move it.
 const SWINGS = [8000, 8000, 20000, 2000, 2000, 2000, 2000, 2000];
@@ -84,6 +87,7 @@ export default {
       options: ["none", "camera", "moon", "both"],
       description: "Add direction layers for an invented camera, the moon and its phase, or both",
     },
+    directionsToSun: { description: "Point the direction layers at the sun" },
     windToSun: {
       control: "inline-radio",
       options: ["never", "now", "gusting"],
@@ -127,12 +131,15 @@ export default {
     );
     card.style.setProperty("--vitrine-compass-image-filter", `grayscale(${args.greyscale}%)`);
     card.style.setProperty("--vitrine-wind-opacity", `${args.petalOpacity}%`);
-    const hass = compassHass({
+    let hass = compassHass({
       language: String(globals.language ?? "en"),
       wind: args.wind === "none" ? "calm" : args.wind,
       at: todayAt(args.hour),
       ...(args.weather === "none" ? {} : { weather: args.weather }),
     });
+    if (args.directionsToSun)
+      for (const id of ["sensor.driveway_camera_pan", "sensor.moon_azimuth"])
+        hass = atSun(hass, id);
     card.hass = args.windToSun === "now" ? windAtSun(hass) : hass;
     if (args.windToSun === "gusting") gust(card, hass);
     return card;
@@ -161,6 +168,10 @@ export const MoonPhase: Story = {
 
 export const SeveralDirections: Story = {
   args: { wind: "none", direction: "both", header: "moon" },
+};
+
+export const StackedMarkers: Story = {
+  args: { direction: "both", directionsToSun: true, windToSun: "now" },
 };
 
 export const Editor: Story = {

@@ -37,15 +37,15 @@ export const track = (points: readonly TrackPoint[], cls: string) => {
 };
 
 // An icon on the ring at `bearing`, over the SVG. It hides the cardinal letter it covers.
-// A lifted badge is just outside the ring and leaves the marks on it uncovered.
+// `shift` moves it outward from the ring, in badge widths.
 export const badge = (
   bearing: number,
   icon: TemplateResult,
-  opts: { tone?: string; opacity?: number; small?: boolean; lifted?: boolean } = {},
+  opts: { tone?: string; opacity?: number; small?: boolean; shift?: number } = {},
 ) =>
   html`<div
-    class="badge ${opts.tone ?? ""} ${opts.small ? "small" : ""} ${opts.lifted ? "lifted" : ""}"
-    style="${placeAt(bearing, RING)}; --bearing: ${bearing}deg${opts.opacity === undefined ? "" : `; opacity: ${opts.opacity.toFixed(2)}`}"
+    class="badge ${opts.tone ?? ""} ${opts.small ? "small" : ""}"
+    style="${placeAt(bearing, RING)}; --bearing: ${bearing}deg; --shift: ${opts.shift ?? 0}${opts.opacity === undefined ? "" : `; opacity: ${opts.opacity.toFixed(2)}`}"
   >
     ${icon}
   </div>`;
@@ -77,12 +77,9 @@ export const compassMarkStyles = css`
     background: var(--vitrine-card-background);
     color: var(--vitrine-badge-color, var(--vitrine-text));
     --mdc-icon-size: 7cqw;
-    --lift: 0cqw;
-    translate: calc(sin(var(--bearing)) * var(--lift)) calc(cos(var(--bearing)) * var(--lift) * -1);
+    --out: calc(var(--shift) * 9cqw);
+    translate: calc(sin(var(--bearing)) * var(--out)) calc(cos(var(--bearing)) * var(--out) * -1);
     transition: translate 0.4s ease;
-  }
-  .badge.lifted {
-    --lift: 4.5cqw;
   }
   .badge.small {
     --mdc-icon-size: 5.5cqw;
