@@ -1,4 +1,5 @@
 import type { LitElement, ReactiveController } from "lit";
+import { fireHaEvent } from "~/ha/events";
 
 // The height of one row in HA's masonry view, in px.
 const ROW = 50;
@@ -32,18 +33,25 @@ export class CardSize implements ReactiveController {
     if (content === this.content) return;
     this.observer.disconnect();
     this.content = content;
-    if (content) this.observer.observe(content);
+    if (!content) return;
+    this.observer.observe(content);
+    // The parts above can change without the content.
+    this.observer.observe(this.host);
   }
 
   private measure(): void {
-    const height = this.content
-      ? this.content.getBoundingClientRect().bottom - this.host.getBoundingClientRect().top
-      : 0;
+    const card = this.content?.parentElement;
     // Hidden or removed from the page.
-    if (height <= 0) return;
+    if (!this.content?.checkVisibility() || !card) return;
+    const { paddingBottom, borderBottomWidth } = getComputedStyle(card);
+    const height =
+      this.content.getBoundingClientRect().bottom -
+      this.host.getBoundingClientRect().top +
+      parseFloat(paddingBottom) +
+      parseFloat(borderBottomWidth);
     this.measured = Math.ceil(height / ROW);
     if (this.reported === undefined || Math.abs(this.measured - this.reported) < TOLERANCE) return;
     this.reported = this.measured;
-    this.host.dispatchEvent(new CustomEvent("card-updated", { bubbles: true, composed: true }));
+    fireHaEvent(this.host, "card-updated");
   }
 }
