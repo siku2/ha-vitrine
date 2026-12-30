@@ -25,7 +25,7 @@ const layer = (more: Data) =>
 
 const drawn = (more: Data): HTMLElement => {
   const root = document.createElement("div");
-  render(layer(more).overlay?.(hass, () => false) as TemplateResult, root);
+  render(layer(more).overlay?.(hass, 0) as TemplateResult, root);
   return root;
 };
 
