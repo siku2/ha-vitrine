@@ -143,6 +143,8 @@ export const WindAndSun: Story = {};
 
 export const Cloudy: Story = { args: { weather: "cloudy" } };
 
+export const Night: Story = { args: { hour: 23 } };
+
 export const SunOnly: Story = { args: { wind: "none", hour: 10 } };
 
 export const PickedFooter: Story = { args: { header: "sun", footer: "picked" } };
