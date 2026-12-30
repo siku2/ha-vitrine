@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, svg } from "lit";
 import { BadgeShifts } from "~/components/badge-shifts";
+import { CardSize } from "~/components/card-size";
 import { SIZE, compass, compassLabels, compassStyles } from "~/components/compass";
 import { compassMarkStyles } from "~/components/compass-marks";
 import { missingValue, quantity } from "~/components/quantity";
@@ -39,6 +40,7 @@ export class CompassCard extends LitElement {
   private placed: Placed[] = [];
   private _hass?: HomeAssistant;
   private picture = new Picture(() => this.requestUpdate());
+  private size = new CardSize(this, ".content");
 
   static getConfigElement(): HTMLElement {
     return document.createElement("vitrine-compass-editor");
@@ -69,13 +71,13 @@ export class CompassCard extends LitElement {
     this.requestUpdate();
   }
 
-  // In rows of about 50 px for the masonry view: the header, the compass with its legend and the footer.
+  // At full column width: the header, the compass with its legend and the footer.
   getCardSize(): number {
     const c = this.config;
     if (!c) return 7;
     const header = c.header === "none" ? 0 : 2;
     const stats = this._hass ? this.stats(this._hass, c).length : 0;
-    return header + 7 + Math.ceil(stats / 3) * 1.5;
+    return this.size.rows(header + 7 + Math.ceil(stats / 3) * 1.5);
   }
 
   getGridOptions() {

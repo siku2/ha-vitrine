@@ -1,13 +1,13 @@
 import { LitElement, css, html } from "lit";
+import type { HaEvents } from "~/ha/events";
 import type { HomeAssistant } from "~/ha/hass";
-import type { MoreInfoDetail } from "~/ha/more-info";
 import { frontendHass } from "./contexts";
 import "./frontend.js";
 
 // HA's own dialog.
 interface MoreInfoDialog extends HTMLElement {
   hass: ReturnType<typeof frontendHass>;
-  showDialog(params: MoreInfoDetail): void;
+  showDialog(params: HaEvents["hass-more-info"]): void;
 }
 
 // What HA's elements ask for a dialog with.

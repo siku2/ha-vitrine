@@ -22,6 +22,7 @@ import "~/components/timeline";
 import { type DetectionKind, type Footage, type Session } from "~/design/footage";
 import { type Crop, cropRatio } from "~/design/crop";
 import { tokens } from "~/design/tokens";
+import { fireHaEvent } from "~/ha/events";
 import type { HassEntityState, HomeAssistant } from "~/ha/hass";
 import { type MoreInfoData, MoreInfoFailedEvent, moreInfo } from "~/ha/more-info";
 import { localize as t } from "~/i18n";
@@ -209,10 +210,10 @@ export class VitrineCameraView extends LitElement {
     this.fitted = ratio;
     const below = stage.offsetHeight - player.offsetHeight + PADDING_PX + 8;
     const beside = this.wide.matches ? 2 * PADDING_PX + LIST_PX + GAP_PX : 0;
-    const tell = (type: string, detail: object) =>
-      this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
-    tell("camera-aspect-ratio-changed", { aspectRatio: ratio });
-    tell("camera-controls-height-changed", { height: `${Math.round(below - beside / ratio)}px` });
+    fireHaEvent(this, "camera-aspect-ratio-changed", { aspectRatio: ratio });
+    fireHaEvent(this, "camera-controls-height-changed", {
+      height: `${Math.round(below - beside / ratio)}px`,
+    });
   };
 
   private onKey = (e: KeyboardEvent): void => {
