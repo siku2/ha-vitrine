@@ -8,12 +8,13 @@ const ROW = 50;
 const TOLERANCE = 2;
 
 // The card's height in rows. HA first asks before the card is on the page, so it gets an estimate.
-// If that turns out wrong, like in a narrow stack, HA lays out the view again.
+// If that turns out wrong, like in a narrow stack, HA lays out the view again. This happens only once,
+// because a new layout can change the card's width and with it the height.
 export class CardSize implements ReactiveController {
   private content?: Element;
   private measured?: number;
-  // What HA used. It stays unset in views that don't ask for the size.
-  private reported?: number;
+  // It stays unset in views that don't ask for the size.
+  private estimate?: number;
   private observer = new ResizeObserver(() => this.measure());
 
   // `selector` is the last part of the card. The card itself may be stretched to its neighbors' height.
@@ -25,7 +26,8 @@ export class CardSize implements ReactiveController {
   }
 
   rows(estimate: number): number {
-    return (this.reported = this.measured ?? estimate);
+    this.estimate = estimate;
+    return this.measured ?? estimate;
   }
 
   hostUpdated(): void {
@@ -49,9 +51,10 @@ export class CardSize implements ReactiveController {
       this.host.getBoundingClientRect().top +
       parseFloat(paddingBottom) +
       parseFloat(borderBottomWidth);
+    const first = this.measured === undefined;
     this.measured = Math.ceil(height / ROW);
-    if (this.reported === undefined || Math.abs(this.measured - this.reported) < TOLERANCE) return;
-    this.reported = this.measured;
-    fireHaEvent(this.host, "card-updated");
+    if (!first || this.estimate === undefined) return;
+    if (Math.abs(this.measured - this.estimate) >= TOLERANCE)
+      fireHaEvent(this.host, "card-updated");
   }
 }
