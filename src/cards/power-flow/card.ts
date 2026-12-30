@@ -118,7 +118,7 @@ const reducedMotion = (): boolean =>
 
 export class PowerFlowCard extends LitElement {
   private config?: PowerFlowConfig;
-  private layout: Layout = layoutFor("curved");
+  private geometry: Layout = layoutFor("curved");
   private _hass?: HomeAssistant;
   private nodes = new Map<string, FlowNode>();
   private shown = new Set<string>();
@@ -165,7 +165,7 @@ export class PowerFlowCard extends LitElement {
     this.config = parseConfig(config);
     this.sources = resolveSources(this.config, this.prefs);
     applyEnergyColors(this, this.config.colors);
-    this.layout = layoutFor(this.config.lines ?? "curved");
+    this.geometry = layoutFor(this.config.lines ?? "curved");
     for (const node of this.nodes.values()) node.curveKey = "";
     this.dots?.clearColors();
     this.sync();
@@ -394,7 +394,7 @@ export class PowerFlowCard extends LitElement {
           Object.assign(node, spec, { target });
           return;
         }
-        const curve = this.layout.line(row, target.x, target.angle);
+        const curve = this.geometry.line(row, target.x, target.angle);
         const flow = new FlowDots();
         if (Math.abs(spec.power) >= this.threshold && !reducedMotion())
           flow.fill(flowPower(spec, spec.power), curve.length);
@@ -446,7 +446,7 @@ export class PowerFlowCard extends LitElement {
       }
       const curveKey = `${node.cur.x},${node.cur.angle}`;
       if (curveKey !== node.curveKey) {
-        node.curve = this.layout.line(node.row, node.cur.x, node.cur.angle);
+        node.curve = this.geometry.line(node.row, node.cur.x, node.cur.angle);
         node.curveKey = curveKey;
       }
       const power =
@@ -536,7 +536,7 @@ export class PowerFlowCard extends LitElement {
   }
 
   private renderBusTotals(hass: HomeAssistant) {
-    const y = this.layout.totalY;
+    const y = this.geometry.totalY;
     if (y === undefined) return nothing;
     return html`
       <div
@@ -560,8 +560,8 @@ export class PowerFlowCard extends LitElement {
 
   // Text that follows the outside of the ring, upright at the top and at the bottom.
   private renderArcTotals(hass: HomeAssistant) {
-    if (this.layout.totalY !== undefined) return nothing;
-    const tr = this.layout.ring.r + 14;
+    if (this.geometry.totalY !== undefined) return nothing;
+    const tr = this.geometry.ring.r + 14;
     const top = `M${CX - tr},${CY} A${tr},${tr} 0 0 1 ${CX + tr},${CY}`;
     const bottom = `M${CX - tr},${CY} A${tr},${tr} 0 0 0 ${CX + tr},${CY}`;
     return svg`
@@ -602,7 +602,7 @@ export class PowerFlowCard extends LitElement {
               (n) => n.id,
               (n) => flowLine(n.curve, n.cur.opacity),
             )}
-            ${ring(this.layout.ring, this.segments())} ${this.renderArcTotals(hass)}
+            ${ring(this.geometry.ring, this.segments())} ${this.renderArcTotals(hass)}
           </svg>
           <canvas></canvas>
           <span class="probe"></span>

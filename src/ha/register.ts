@@ -1,5 +1,6 @@
 import { type StringKey, localize } from "~/i18n";
 import type { ConfigForm } from "./form";
+import type { HomeAssistant } from "./hass";
 
 interface CustomCardEntry {
   type: string;
@@ -17,8 +18,22 @@ declare global {
 // The `<slug>` of every `card.<slug>.name` string. Each card type must have one.
 type CardSlug = { [K in StringKey]: K extends `card.${infer S}.name` ? S : never }[StringKey];
 
+// What HA calls and sets on every card, from `LovelaceCard` and `hui-card` in HA's frontend.
+// A card can't use these names for fields of its own, not even private ones.
+interface LovelaceCard extends HTMLElement {
+  hass?: HomeAssistant;
+  layout?: string;
+  preview?: boolean;
+  editMode?: boolean;
+  isPanel?: boolean;
+  connectedWhileHidden?: boolean;
+  setConfig(config: unknown): void;
+  getCardSize(): number | Promise<number>;
+  getGridOptions?(): object;
+}
+
 // Every card comes with a config form or an editor element for HA's visual editor.
-type CardClass = CustomElementConstructor &
+type CardClass = (new () => LovelaceCard) &
   ({ getConfigForm(): ConfigForm } | { getConfigElement(): HTMLElement });
 
 const PREFIX = "vitrine-";
