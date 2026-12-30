@@ -6,7 +6,17 @@ import type { HomeAssistant } from "~/ha/hass";
 import { localize as t } from "~/i18n";
 import { type FooterItem, checkEditable } from "./config";
 import { cardSchema, entityItemSchema } from "./form";
-import { KINDS, LAYER_TYPES, type LayerType, type StatRef, statLabel, statLayer } from "./layers";
+import {
+  KINDS,
+  LAYER_TYPES,
+  type LayerType,
+  freeId,
+  layerId,
+  statKey,
+  statLabel,
+  statLayer,
+  statRef,
+} from "./layers";
 
 type Data = Record<string, unknown>;
 type Layer = Data & { type: LayerType };
@@ -81,7 +91,7 @@ export class CompassEditor extends LitElement {
     if (footer) return footer;
     return this.layers.flatMap((l) => {
       const kind = KINDS[l.type] as { defaults(c: Data): readonly string[] };
-      return kind.defaults(l).map((key) => `${l.type}.${key}` as StatRef);
+      return kind.defaults(l).map((key) => statRef(layerId(l), key));
     });
   }
 
@@ -108,14 +118,14 @@ export class CompassEditor extends LitElement {
 
   // A header or footer item whose layer is gone goes with it.
   private setLayers(layers: Layer[]) {
-    const types = new Set(layers.map((l) => l.type));
+    const ids = new Set(layers.map(layerId));
     const { header, footer } = this.config ?? {};
-    const keep = (item: FooterItem) => typeof item !== "string" || types.has(statLayer(item));
+    const keep = (item: FooterItem) => typeof item !== "string" || ids.has(statLayer(item));
     this.emit(
       defined({
         ...this.config,
         layers,
-        header: types.has(header as LayerType) || header === "none" ? header : undefined,
+        header: ids.has(header as string) || header === "none" ? header : undefined,
         footer: Array.isArray(footer) ? this.kept((footer as FooterItem[]).filter(keep)) : footer,
       }),
     );
@@ -132,7 +142,12 @@ export class CompassEditor extends LitElement {
 
   private addLayer = (e: DropdownSelect) => {
     const type = e.detail.item.value as LayerType;
-    const layer: Layer = { type, ...(this.hass ? KINDS[type].draft(this.hass) : {}) };
+    const id = freeId(type, this.layers.map(layerId));
+    const layer: Layer = {
+      type,
+      ...(id ? { id } : {}),
+      ...(this.hass ? KINDS[type].draft(this.hass) : {}),
+    };
     this.setOpen("layers", this.layers.length);
     this.setLayers([...this.layers, layer]);
   };
@@ -142,7 +157,7 @@ export class CompassEditor extends LitElement {
     if (value === "entity") {
       this.setOpen("footer", this.items.length);
       this.setItems([...this.items, { entity: "" }]);
-    } else this.setItems([...this.items, value as StatRef]);
+    } else this.setItems([...this.items, value]);
   };
 
   private form(schema: unknown, data: Data, change: (value: Data) => void) {
@@ -162,20 +177,33 @@ export class CompassEditor extends LitElement {
   // The card's own options show the values in effect, but only write the ones the user changed.
   private cardForm() {
     const c = this.config ?? {};
-    const shown: Data = { header: this.layers[0]?.type, image_rotation: 0, ...c };
+    const first = this.layers[0];
+    const shown: Data = { header: first && layerId(first), image_rotation: 0, ...c };
     // HA's media field doesn't take plain URLs.
     if (typeof c.image === "string") shown.image = { media_content_id: c.image };
-    return this.form(cardSchema(this.layers.map((l) => l.type)), shown, (value) => {
-      // Cleared fields are missing from the value.
-      const next: Data = { ...value };
-      for (const [key, v] of Object.entries(shown)) if (next[key] === v) next[key] = c[key];
-      this.emit(defined(next));
-    });
+    return this.form(
+      cardSchema(this.layers.map((l) => ({ value: layerId(l), label: this.layerName(l) }))),
+      shown,
+      (value) => {
+        // Cleared fields are missing from the value.
+        const next: Data = { ...value };
+        for (const [key, v] of Object.entries(shown)) if (next[key] === v) next[key] = c[key];
+        this.emit(defined(next));
+      },
+    );
   }
 
   private entityText(id: unknown, name?: string): string {
     if (typeof id !== "string" || !id || !this.hass) return "";
     return entityName(this.hass, id, name) ?? id;
+  }
+
+  // Layers of the same type also show what they are for.
+  private layerName(layer: Layer): string {
+    const kind = KINDS[layer.type];
+    const alone = this.layers.filter((l) => l.type === layer.type).length <= 1;
+    const about = alone || !this.hass ? "" : kind.describe(this.hass, layer);
+    return about ? `${kind.label()}: ${about}` : kind.label();
   }
 
   private layerList(): List {
@@ -207,11 +235,14 @@ export class CompassEditor extends LitElement {
       key: "footer",
       rows: items.map((item, i): Row => {
         if (typeof item === "string") {
-          const type = statLayer(item);
+          // The layer or value may not exist in a config from the code editor.
+          const layer = this.layers.find((l) => layerId(l) === statLayer(item));
           return {
-            icon: html`<ha-icon icon=${KINDS[type].icon}></ha-icon>`,
-            label: statLabel(item),
-            secondary: KINDS[type].label(),
+            icon: html`<ha-icon
+              icon=${layer ? KINDS[layer.type].icon : "mdi:shape-outline"}
+            ></ha-icon>`,
+            label: (layer && statLabel(layer.type, statKey(item))) ?? item,
+            secondary: layer ? this.layerName(layer) : "",
             removable: true,
           };
         }
@@ -336,8 +367,11 @@ export class CompassEditor extends LitElement {
       const kind = KINDS[l.type] as { available(c: Data): readonly string[] };
       return kind
         .available(l)
-        .map((key) => `${l.type}.${key}` as StatRef)
-        .filter((ref) => !items.includes(ref));
+        .map((key) => ({
+          value: statRef(layerId(l), key),
+          label: `${statLabel(l.type, key)} (${this.layerName(l)})`,
+        }))
+        .filter((o) => !items.includes(o.value));
     });
     return html`
       ${this.cardForm()}
@@ -346,10 +380,12 @@ export class CompassEditor extends LitElement {
         ${this.renderList(this.layerList())}
         ${this.addMenu(
           t("editor.add_layer"),
-          LAYER_TYPES.filter((type) => !types.includes(type)).map((type) => ({
-            value: type,
-            label: KINDS[type].label(),
-          })),
+          LAYER_TYPES.filter((type) => KINDS[type].repeatable || !types.includes(type)).map(
+            (type) => ({
+              value: type,
+              label: KINDS[type].label(),
+            }),
+          ),
           this.addLayer,
         )}
         <p class="helper">${t("editor.layers_helper")}</p>
@@ -363,13 +399,7 @@ export class CompassEditor extends LitElement {
         }
         ${this.addMenu(
           t("editor.add_footer"),
-          [
-            ...free.map((ref) => ({
-              value: ref,
-              label: `${statLabel(ref)} (${KINDS[statLayer(ref)].label()})`,
-            })),
-            { value: "entity", label: t("editor.footer_entity") },
-          ],
+          [...free, { value: "entity", label: t("editor.footer_entity") }],
           this.addItem,
         )}
         <p class="helper">${t("editor.footer_helper")}</p>

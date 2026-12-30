@@ -113,6 +113,9 @@ export const de: Strings = {
     "Ihr Zustand ist eine Richtung in Grad, im Uhrzeigersinn ab Norden.",
   "editor.attribute": "Attribut",
   "editor.attribute_helper": "Liest die Richtung aus diesem Attribut statt aus dem Zustand.",
+  "editor.icon_entity": "Symbol von Entität",
+  "editor.icon_entity_helper":
+    "Zeigt das aktuelle Symbol dieser Entität, zum Beispiel die Mondphase. Ein festes Symbol ersetzt es.",
   "editor.track": "Verlauf",
   "editor.track_helper": "Zeigt, wohin der Zustand in diesem Zeitraum zeigte.",
   "editor.edit": "Bearbeiten",
@@ -151,6 +154,9 @@ export const de: Strings = {
   "config.one_of": ({ option, options }, { or }) => `${option} muss ${or(options)} sein`,
   "config.one_layer": ({ layer }) => `Der Kompass nimmt nur eine Ebene ${layer}`,
   "config.no_layer": ({ option, layer }) => `${option} braucht eine Ebene ${layer}`,
+  "config.duplicate_id": ({ option, id }) =>
+    `${option} muss sich von den anderen Ebenen unterscheiden. Es gibt schon eine Ebene ${id}`,
+  "config.reserved_id": ({ option, id }) => `${option} darf nicht ${id} sein`,
   "config.name_without_header":
     "name braucht eine Kopfzeile. Entferne name oder setze header auf eine Ebene.",
   "config.min_max": "min muss kleiner als max sein",

@@ -166,6 +166,17 @@ const camera = (at: Temporal.Instant): FakeEntity => {
   };
 };
 
+// An invented template sensor for the moon's azimuth, and the phase like HA's Moon integration.
+const moon: FakeEntity[] = [
+  { id: "sensor.moon_azimuth", state: "115", name: "Moon Azimuth", unit: "°" },
+  {
+    id: "sensor.moon",
+    state: "Waxing crescent",
+    name: "Moon Phase",
+    icon: "mdi:moon-waxing-crescent",
+  },
+];
+
 // Today at `hour` in the fake time zone.
 export const todayAt = (hour: number): Temporal.Instant =>
   Temporal.Now.zonedDateTimeISO("Pacific/Auckland")
@@ -185,6 +196,7 @@ export const compassHass = (opts: {
       ...windEntities(opts.wind),
       sun(opts.at),
       camera(opts.at),
+      ...moon,
       {
         id: "sensor.garden_pressure",
         state: "1013.2",
@@ -216,6 +228,7 @@ export const compassConfig = (more: {
   header?: string;
   footer?: unknown;
   direction?: boolean;
+  moon?: boolean;
 }) => ({
   type: "custom:vitrine-compass-card",
   ...(more.image === false ? {} : { image: HOUSE_IMAGE }),
@@ -234,6 +247,17 @@ export const compassConfig = (more: {
         ]),
     ...(more.direction
       ? [{ type: "direction", entity: "sensor.driveway_camera_pan", track: "24h" }]
+      : []),
+    ...(more.moon
+      ? [
+          {
+            type: "direction",
+            id: "moon",
+            entity: "sensor.moon_azimuth",
+            icon_entity: "sensor.moon",
+            color: "deep-purple",
+          },
+        ]
       : []),
     { type: "sun", ...(more.weather ? { weather: "weather.home" } : {}) },
   ],

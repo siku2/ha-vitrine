@@ -14,7 +14,7 @@ test("needs at least one layer", () => {
   expect(() => parseConfig({ type, layers: [] })).toThrow("layers is required");
 });
 
-test("allows only one layer of each type", () => {
+test("allows only one wind and one sun layer", () => {
   expect(() => parseConfig({ type, layers: [wind, sun, wind] })).toThrow(
     "The compass takes only one wind layer",
   );
@@ -50,6 +50,21 @@ test("takes a direction layer for any entity with a bearing", () => {
   const direction = { type: "direction", entity: "sensor.pan", track: "24h" };
   const c = parseConfig({ type, header: "direction", layers: [direction] });
   expect(c.layers[0]).toEqual(direction);
+});
+
+test("takes several direction layers that the header and footer name by ID", () => {
+  const camera = { type: "direction", entity: "sensor.pan" };
+  const moon = { type: "direction", id: "moon", entity: "sensor.moon_azimuth" };
+  const card = { type, header: "moon", footer: ["moon.bearing", "direction.bearing"] };
+  expect(parseConfig({ ...card, layers: [camera, moon] })).toMatchObject(card);
+  expect(() => parseConfig({ ...card, layers: [camera] })).toThrow("header needs a moon layer");
+  expect(() => parseConfig({ type, layers: [moon, moon] })).toThrow(
+    "layers[1].id must be different",
+  );
+  for (const id of ["sun", "none"])
+    expect(() => parseConfig({ type, layers: [{ ...moon, id }] })).toThrow(
+      `layers[0].id must not be ${id}`,
+    );
 });
 
 test("takes a picture as a URL or from the media field", () => {

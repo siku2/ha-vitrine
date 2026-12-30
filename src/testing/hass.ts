@@ -142,10 +142,12 @@ export const fakeHass = ({
       const text = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(v);
       return DEGREES.has(attribute) ? `${text}°` : text;
     },
-    formatEntityState: (stateObj, state) =>
-      formatParts(language, stateObj, state)
-        .map((p) => p.value)
-        .join(""),
+    formatEntityState: (stateObj, state = stateObj.state) =>
+      Number.isNaN(Number(state))
+        ? state
+        : formatParts(language, stateObj, state)
+            .map((p) => p.value)
+            .join(""),
     formatEntityName: (stateObj, name) => {
       if (typeof name === "string") return name;
       if (name?.type === "device") {

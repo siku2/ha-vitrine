@@ -1,19 +1,20 @@
 import { type Field, field } from "~/ha/form";
 import { localize as t } from "~/i18n";
-import type { LayerType } from "./layers";
 
-// The card's own options. The header can be any of `types`, the layer types on the card.
-export const cardSchema = (types: readonly LayerType[]): Field[] => [
+export interface LayerOption {
+  value: string;
+  label: string;
+}
+
+// The card's own options. The header can be any of `layers`.
+export const cardSchema = (layers: readonly LayerOption[]): Field[] => [
   field("name", { text: {} }, "editor.name"),
   field(
     "header",
     {
       select: {
         mode: "dropdown",
-        options: [
-          ...types.map((value) => ({ value, label: t(`layer.${value}`) })),
-          { value: "none", label: t("editor.header_none") },
-        ],
+        options: [...layers, { value: "none", label: t("editor.header_none") }],
       },
     },
     "editor.header",

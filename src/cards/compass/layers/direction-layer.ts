@@ -14,12 +14,16 @@ import { type Infer, color, mapping, optional, period, string } from "~/schema";
 import type { CompassLayer, LayerHeader, LayerHost, LayerKind, LayerStat } from "./layer";
 
 const SHAPE = {
+  // What the header and footer call this layer. Default: `direction`.
+  id: optional(string()),
   // Its state is a bearing in degrees, clockwise from north.
   entity: string(),
   // Reads the bearing from this attribute instead of the state.
   attribute: optional(string()),
   name: optional(string()),
   icon: optional(string()),
+  // Without `icon`, the marker shows the icon of this entity, like the moon phase from `sensor.moon`.
+  icon_entity: optional(string()),
   color: optional(color()),
   // Draws where the bearing pointed over this period, from the state's history.
   track: optional(period()),
@@ -56,7 +60,8 @@ export class DirectionLayer implements CompassLayer<DirectionConfig> {
   }
 
   get entities() {
-    return [this.config.entity];
+    const { entity, icon_entity } = this.config;
+    return icon_entity ? [entity, icon_entity] : [entity];
   }
 
   get target() {
@@ -126,14 +131,23 @@ export class DirectionLayer implements CompassLayer<DirectionConfig> {
     );
   }
 
+  private iconState(hass: HomeAssistant) {
+    const id = this.config.icon_entity;
+    return id ? hass.states[id] : undefined;
+  }
+
+  // Without an icon, an arrow points the way.
+  private icon(hass: HomeAssistant, bearing: number) {
+    const { icon } = this.config;
+    const st = this.iconState(hass);
+    if (icon || st) return html`<ha-state-icon .stateObj=${st} .icon=${icon}></ha-state-icon>`;
+    return html`<ha-icon icon="mdi:navigation" style="transform: rotate(${bearing}deg)"></ha-icon>`;
+  }
+
   overlay(hass: HomeAssistant, lifted: (bearing: number) => boolean) {
     const b = this.bearing(hass);
     if (b === null) return undefined;
-    // Without an icon, an arrow points the way.
-    const icon = this.config.icon
-      ? html`<ha-icon icon=${this.config.icon}></ha-icon>`
-      : html`<ha-icon icon="mdi:navigation" style="transform: rotate(${b}deg)"></ha-icon>`;
-    return badge(b, icon, { tone: "direction", lifted: lifted(b) });
+    return badge(b, this.icon(hass, b), { tone: "direction", lifted: lifted(b) });
   }
 
   covers(hass: HomeAssistant) {
@@ -154,9 +168,19 @@ export class DirectionLayer implements CompassLayer<DirectionConfig> {
     return DIRECTION.defaults(this.config);
   }
 
+  // What the icon tells beyond the bearing, like the moon phase.
+  private iconText(hass: HomeAssistant): string | undefined {
+    const { entity, icon, icon_entity } = this.config;
+    const st = this.iconState(hass);
+    if (!st || icon || icon_entity === entity) return undefined;
+    if (st.state === "unavailable" || st.state === "unknown") return undefined;
+    return hass.formatEntityState(st);
+  }
+
   summary(hass: HomeAssistant): string {
     const point = this.point(hass);
-    return point ? `${this.name(hass)}: ${point}` : this.name(hass);
+    const details = [point, this.iconText(hass)].filter((x) => x !== undefined);
+    return details.length ? `${this.name(hass)}: ${details.join(", ")}` : this.name(hass);
   }
 }
 
@@ -169,7 +193,11 @@ const form = (): Field[] => [
     },
   ),
   field("name", { text: {} }, "editor.name"),
-  field("icon", { icon: {} }, "editor.icon"),
+  // The icon picker shows the icon of `icon_entity` as the default.
+  Object.assign(field("icon", { icon: {} }, "editor.icon"), {
+    context: { icon_entity: "icon_entity" },
+  }),
+  field("icon_entity", { entity: {} }, "editor.icon_entity", "editor.icon_entity_helper"),
   field("color", { ui_color: { default_color: "primary" } }, "editor.color"),
   field(
     "track",
@@ -187,6 +215,7 @@ const form = (): Field[] => [
 export const DIRECTION: LayerKind<"direction", typeof SHAPE, DirectionStat> = {
   type: "direction",
   icon: "mdi:compass-outline",
+  repeatable: true,
   shape: SHAPE,
   stats: STATS,
   styles: css`
@@ -207,11 +236,21 @@ export const DIRECTION: LayerKind<"direction", typeof SHAPE, DirectionStat> = {
   form,
   draft: () => ({ entity: "" }),
   revise: (before, after) => {
-    if (before.entity === after.entity) return after;
-    const { attribute: _, ...rest } = after;
-    return rest;
+    const next = { ...after };
+    // An old fixed icon would hide the new choice.
+    if (after.icon_entity && after.icon_entity !== before.icon_entity) delete next.icon;
+    if (before.entity === after.entity) return next;
+    delete next.attribute;
+    // An icon from the layer's own entity follows it.
+    if (before.icon_entity === before.entity && after.icon_entity === before.icon_entity) {
+      if (before.icon_entity && after.entity) next.icon_entity = after.entity;
+      else delete next.icon_entity;
+    }
+    return next;
   },
-  describe: (hass, c) =>
-    typeof c.entity === "string" && c.entity ? (entityName(hass, c.entity) ?? c.entity) : "",
+  describe: (hass, c) => {
+    if (typeof c.entity !== "string" || !c.entity) return "";
+    return entityName(hass, c.entity, typeof c.name === "string" ? c.name : undefined) ?? c.entity;
+  },
   create: (host, config) => new DirectionLayer(host, config as DirectionConfig),
 };

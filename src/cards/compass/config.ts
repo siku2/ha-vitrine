@@ -10,26 +10,24 @@ import {
   string,
 } from "~/schema";
 import {
+  KINDS,
   LAYER_TYPES,
   type LayerConfig,
-  type LayerType,
-  STAT_REFS,
-  type StatRef,
+  isReserved,
+  layerId,
   layerSchema,
   statLayer,
+  statRef,
 } from "./layers";
 
 const ENTITY_ITEM = mapping({ entity: string(), name: optional(string()) });
 
 export type EntityItem = { entity: string; name?: string };
-export type FooterItem = StatRef | EntityItem;
+export type FooterItem = string | EntityItem;
 
 // A layer's value like `wind.gust`, or any entity.
 const footerItem: Schema<FooterItem> = {
-  check: (value, option) =>
-    typeof value === "string"
-      ? oneOf(STAT_REFS).check(value, option)
-      : ENTITY_ITEM.check(value, option),
+  check: (value, option) => (typeof value === "string" ? value : ENTITY_ITEM.check(value, option)),
 };
 
 const footer = list(footerItem);
@@ -55,8 +53,8 @@ const picture: Schema<string> = {
 
 const parse = cardConfig({
   name: optional(string()),
-  // The layer whose value is in the header. Default: the first layer.
-  header: optional(oneOf([...LAYER_TYPES, "none"])),
+  // The ID of the layer whose value is in the header, or `none`. Default: the first layer.
+  header: optional(string()),
   // Default: each layer's usual values.
   footer: optional(footerList),
   image: optional(picture),
@@ -69,12 +67,25 @@ export type CompassConfig = Omit<ReturnType<typeof parse>, "layers"> & { layers:
 
 export const parseConfig = (config: unknown): CompassConfig => {
   const c = parse(config) as CompassConfig;
-  const types = c.layers.map((l) => l.type);
-  // The header and footer name layers by type.
-  for (const layer of LAYER_TYPES)
-    expect(types.filter((t) => t === layer).length <= 1, "layers", "config.one_layer", { layer });
+  for (const type of LAYER_TYPES)
+    expect(
+      KINDS[type].repeatable || c.layers.filter((l) => l.type === type).length <= 1,
+      "layers",
+      "config.one_layer",
+      { layer: type },
+    );
+  // The header and footer name layers by ID.
+  const layers = new Map<string, LayerConfig>();
+  c.layers.forEach((layer, i) => {
+    const id = layerId(layer);
+    const option = `layers[${i}].id`;
+    expect(!isReserved(id, layer.type), option, "config.reserved_id", { option, id });
+    if (KINDS[layer.type].repeatable)
+      expect(!layers.has(id), option, "config.duplicate_id", { option, id });
+    layers.set(id, layer);
+  });
   if (c.header && c.header !== "none")
-    expect(types.includes(c.header), "header", "config.no_layer", {
+    expect(layers.has(c.header), "header", "config.no_layer", {
       option: "header",
       layer: c.header,
     });
@@ -83,21 +94,21 @@ export const parseConfig = (config: unknown): CompassConfig => {
   if (c.footer !== "none")
     c.footer?.forEach((item, i) => {
       if (typeof item !== "string") return;
-      const layer = statLayer(item);
-      expect(types.includes(layer), `footer[${i}]`, "config.no_layer", {
-        option: `footer[${i}]`,
-        layer,
-      });
+      const option = `footer[${i}]`;
+      const id = statLayer(item);
+      const layer = layers.get(id);
+      expect(layer !== undefined, option, "config.no_layer", { option, layer: id });
+      if (layer) oneOf(KINDS[layer.type].stats.map((key) => statRef(id, key))).check(item, option);
     });
   return c;
 };
 
-// The editor needs known layer types and footer items. The card checks the rest.
+// The editor needs known layer types. The card checks the rest.
 // Entity items may still lack their entity while the user picks one.
 const draftItem: Schema<unknown> = {
   check: (value, option) =>
     typeof value === "string"
-      ? oneOf(STAT_REFS).check(value, option)
+      ? value
       : mapping({ entity: optional(string()), name: optional(string()) }).check(value, option),
 };
 
@@ -111,5 +122,3 @@ export const checkEditable = (config: unknown): void => {
   if (layers !== undefined) list(layerType).check(layers, "layers");
   if (footer !== undefined && footer !== "none") list(draftItem).check(footer, "footer");
 };
-
-export type { LayerType };

@@ -26,7 +26,7 @@ export interface CompassLayer<C = unknown> {
   readonly entities: readonly string[];
   // Opens with a click on the compass.
   readonly target: string;
-  // CSS custom properties for the card, like a configured color.
+  // CSS custom properties for what the layer draws, like a configured color.
   readonly style?: string;
   // Takes a changed config of the same type, keeping loaded data.
   setConfig(config: C): void;
@@ -63,9 +63,11 @@ export type LayerHost = ReactiveControllerHost & HTMLElement;
 export interface LayerKind<T extends string, S extends Shape, K extends string> {
   readonly type: T;
   readonly icon: Icon;
+  // Several can be on the compass, each with its own `id`.
+  readonly repeatable?: boolean;
   // The options, besides `type`.
   readonly shape: S;
-  // The values it can add to the footer, as `<type>.<key>`.
+  // The values it can add to the footer, as `<id>.<key>`.
   readonly stats: readonly K[];
   readonly styles: CSSResult;
   label(): string;
