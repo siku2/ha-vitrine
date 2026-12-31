@@ -6,15 +6,15 @@
 
 ### Added
 
-- support any number of direction layers on the compass (#67)
-- stack compass markers that would overlap (#69)
-- show the minimum and maximum on the spotlight card (#73)
+- The compass card can show any number of direction layers, like a camera and the moon. Give each one an `id` to use its values in the header and footer. With `icon_entity`, a marker shows the current icon of another entity. That way, the moon marker can show the moon phase. (#67)
+- Compass markers that would overlap are stacked towards the center. (#69)
+- The spotlight card can show the lowest and highest value with `min_max: true`. It covers the same hours as the graph. (#73)
 
 ### Fixed
 
-- mark the sun at night with a muted sun instead of a moon (#68)
-- report the compass card's real height in narrow columns (#71)
-- show the power flow card without a wrapper card (#72)
+- At night, the compass card shows a muted sun instead of a moon, which looked like the position of the moon. (#68)
+- The compass card no longer leaves gaps in narrow masonry columns. (#71)
+- The power flow card no longer shows "Configuration error" when it is used without a wrapper card. (#72)
 
 ## [2026.12.6] - 2026-12-24
 
