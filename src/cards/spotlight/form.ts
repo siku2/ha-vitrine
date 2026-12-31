@@ -56,6 +56,7 @@ const schema = (): Field[] => {
       "editor.trend",
       "editor.trend_helper",
     ),
+    field("min_max", { boolean: {} }, "editor.min_max", "editor.min_max_helper"),
     {
       name: "",
       type: "expandable",

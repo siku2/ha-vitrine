@@ -9,6 +9,7 @@ interface StatisticValue {
   start: number;
   end: number;
   mean?: number | null;
+  min?: number | null;
   max?: number | null;
 }
 
@@ -16,6 +17,7 @@ export interface Statistic {
   start: EpochMs;
   end: EpochMs;
   mean?: number;
+  min?: number;
   max?: number;
 }
 
@@ -30,7 +32,7 @@ export const fetchStatistics = async (
   entities: readonly string[],
   start: Temporal.Instant,
   period: StatisticsPeriod,
-  types: readonly ("mean" | "max")[],
+  types: readonly ("mean" | "min" | "max")[],
 ): Promise<Record<string, Statistic[]>> => {
   // HA keeps statistics in the unit they were recorded in. It converts them to the units we ask for.
   const units: Record<string, string> = {};
@@ -52,11 +54,13 @@ export const fetchStatistics = async (
       id,
       (result[id] ?? []).map((v) => {
         const mean = finite(v.mean);
+        const min = finite(v.min);
         const max = finite(v.max);
         return {
           start: epochMs(v.start),
           end: epochMs(v.end),
           ...(mean === undefined ? {} : { mean }),
+          ...(min === undefined ? {} : { min }),
           ...(max === undefined ? {} : { max }),
         };
       }),
@@ -130,6 +134,45 @@ export const fetchSamples = async (
   if (stats.length > 0) return stats;
   const history = await fetchHistory(hass, [entity], start);
   return numericSamples(history[entity] ?? []);
+};
+
+export interface Extremes {
+  min: Sample;
+  max: Sample;
+}
+
+// The lowest and the highest sample. The first one counts when several are equal.
+export const extremesOf = (
+  lows: readonly Sample[],
+  highs: readonly Sample[] = lows,
+): Extremes | null => {
+  if (lows.length === 0 || highs.length === 0) return null;
+  return {
+    min: lows.reduce((a, b) => (b[1] < a[1] ? b : a)),
+    max: highs.reduce((a, b) => (b[1] > a[1] ? b : a)),
+  };
+};
+
+// HA only keeps the 5-minute statistics for some days.
+const FINE_STATISTICS = Temporal.Duration.from({ hours: 48 });
+
+// The extremes since `start`. Averages would hide short peaks, so this doesn't use them.
+export const fetchExtremes = async (
+  hass: HomeAssistant,
+  entity: string,
+  start: Temporal.Instant,
+): Promise<Extremes | null> => {
+  const age = start.until(Temporal.Now.instant());
+  const period = Temporal.Duration.compare(age, FINE_STATISTICS) <= 0 ? "5minute" : "hour";
+  const stats =
+    (await fetchStatistics(hass, [entity], start, period, ["min", "max"]))[entity] ?? [];
+  const extremes = extremesOf(
+    stats.flatMap((s) => (s.min === undefined ? [] : [[s.start, s.min] as const])),
+    stats.flatMap((s) => (s.max === undefined ? [] : [[s.start, s.max] as const])),
+  );
+  if (extremes) return extremes;
+  const history = await fetchHistory(hass, [entity], start);
+  return extremesOf(numericSamples(history[entity] ?? []));
 };
 
 // Averages the samples into `count` buckets of equal duration. Empty buckets are skipped.

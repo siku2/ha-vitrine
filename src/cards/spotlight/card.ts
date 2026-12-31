@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { extremes, extremesStyles } from "~/components/extremes";
 import { Loader } from "~/components/loader";
 import { missingValue } from "~/components/quantity";
 import "~/components/sparkline";
@@ -16,10 +17,17 @@ import type { ConfigForm } from "~/ha/form";
 import { entityName, readNumber } from "~/ha/entity";
 import { type Quantity, formatEntity } from "~/ha/format";
 import type { HomeAssistant } from "~/ha/hass";
-import { type Sample, bucket, fetchSamples } from "~/ha/history";
+import {
+  type Extremes,
+  type Sample,
+  bucket,
+  extremesOf,
+  fetchExtremes,
+  fetchSamples,
+} from "~/ha/history";
 import { type SpotlightConfig, parseConfig } from "./config";
 import { spotlightForm } from "./form";
-import { type Reading, type Resolved, resolve, resolvedEntities } from "./readings";
+import { DEFAULT_HOURS, type Reading, type Resolved, resolve, resolvedEntities } from "./readings";
 import { stubConfig } from "./stub";
 import { defaultScale } from "./tendency";
 
@@ -36,6 +44,7 @@ export class SpotlightCard extends LitElement {
   private resolved?: Resolved;
   private history = new Loader<Sample[]>(this, REFRESH);
   private recent = new Loader<Sample[]>(this, REFRESH);
+  private range = new Loader<Extremes | null>(this, REFRESH);
 
   static getConfigForm(): ConfigForm {
     return spotlightForm();
@@ -92,6 +101,15 @@ export class SpotlightCard extends LitElement {
         ? { key: `${entity}|${period}`, load: () => loadTrend(hass, entity, period) }
         : undefined,
     );
+    const hours = this.config.hours_to_show ?? DEFAULT_HOURS;
+    this.range.set(
+      entity && this.config.min_max
+        ? {
+            key: `${entity}|${hours}`,
+            load: () => fetchExtremes(hass, entity, Temporal.Now.instant().subtract({ hours })),
+          }
+        : undefined,
+    );
     this.requestUpdate();
   }
 
@@ -136,7 +154,7 @@ export class SpotlightCard extends LitElement {
         <div class="info">
           <div class="name">${r.name}</div>
           <div class="value">${this.renderState(hass, formatEntity(hass, spot.entity))}</div>
-          ${this.renderTrend(hass, spot.entity)}
+          ${this.renderTrend(hass, spot.entity)} ${this.renderExtremes(hass, spot.entity)}
         </div>
         <ha-state-icon
           class="icon"
@@ -155,6 +173,16 @@ export class SpotlightCard extends LitElement {
     const current = readNumber(hass, entity);
     const past = pastValue(recent, period);
     return trend(hass, { entity, current, past, period, scale: defaultScale(hass, entity) });
+  }
+
+  // The current value can be past the loaded extremes.
+  private renderExtremes(hass: HomeAssistant, entity: string) {
+    const loaded = this.range.value;
+    if (!loaded) return nothing;
+    const value = readNumber(hass, entity);
+    const live: Sample[] = value === null ? [] : [[toEpochMs(Temporal.Now.instant()), value]];
+    const all = extremesOf([loaded.min, ...live], [loaded.max, ...live]);
+    return all ? extremes(hass, entity, all) : nothing;
   }
 
   private renderGraph(hass: HomeAssistant, g: NonNullable<Resolved["graph"]>) {
@@ -226,6 +254,7 @@ export class SpotlightCard extends LitElement {
     headerStyles,
     levelStyles,
     trendStyles,
+    extremesStyles,
     css`
       :host {
         display: block;

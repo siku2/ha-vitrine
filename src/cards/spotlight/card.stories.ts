@@ -35,6 +35,7 @@ const args = {
   readings: [] as string[],
   thresholds: "default",
   trend: "" as "" | Period,
+  min_max: false,
   graph: "glow" as SparkFill | "none",
   hours_to_show: 24,
   reference: NONE,
@@ -74,6 +75,7 @@ export default {
       options: ["", "1h", "3h", "24h"],
       description: "Change of the main sensor in this period. Empty hides it.",
     },
+    min_max: { control: "boolean", description: "Lowest and highest value of the main sensor" },
     hours_to_show: { control: { type: "range", min: 1, max: 168 } },
     reference: {
       control: "select",
@@ -100,6 +102,7 @@ export default {
         : {}),
       ...(thresholds ? { thresholds } : {}),
       ...(args.trend ? { trend: args.trend } : {}),
+      ...(args.min_max ? { min_max: true } : {}),
       graph: args.graph,
       hours_to_show: args.hours_to_show,
       ...(args.reference ? { reference: args.reference } : {}),
@@ -126,6 +129,10 @@ export const Reference: Story = {
 
 export const Trend: Story = {
   args: { device: NONE, entity: "sensor.living_room_pressure", trend: "3h" },
+};
+
+export const MinMax: Story = {
+  args: { device: NONE, entity: "sensor.living_room_temperature", min_max: true },
 };
 
 export const Unavailable: Story = { args: { unavailable: "sensor.living_room_carbon_dioxide" } };

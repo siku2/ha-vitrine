@@ -10,6 +10,7 @@ import {
   optional,
   period,
   number,
+  boolean,
   string,
 } from "~/schema";
 
@@ -34,6 +35,8 @@ const parse = cardConfig({
   entities: optional(list(reading, { pending: "entity" })),
   // How much the main sensor changed in this period.
   trend: optional(period()),
+  // Shows the main sensor's lowest and highest value in `hours_to_show`.
+  min_max: optional(boolean()),
   // The graph's fill, or `none` for no graph. Default: glow.
   graph: optional(oneOf([...SPARK_FILLS, "none"])),
   hours_to_show: optional(number({ min: 1 })),
