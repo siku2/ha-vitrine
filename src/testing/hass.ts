@@ -116,6 +116,7 @@ export const fakeHass = ({
               start: t,
               end: t + PERIOD_MS[String(msg.period)]!,
               mean: v,
+              min: v,
               max: v,
             })),
           ]),

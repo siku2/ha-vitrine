@@ -136,6 +136,9 @@ export const en = {
   "editor.trend": "Trend",
   "editor.trend_helper":
     "Shows how much the main sensor changed in this period. For air pressure, 3 h also shows the tendency.",
+  "editor.min_max": "Minimum and maximum",
+  "editor.min_max_helper":
+    "Shows the main sensor's lowest and highest value in the hours set for the graph.",
   "editor.min": "Minimum",
   "editor.max": "Maximum",
   "editor.range_helper": "In the unit of the sensor. Default: 950 to 1050 hPa.",
@@ -214,6 +217,8 @@ export const en = {
   "beaufort.12": "Hurricane",
   "trend.change": ({ change, period }: { change: string; period: string }) =>
     `${change} in ${period}`,
+  "extremes.min": "Min",
+  "extremes.max": "Max",
   "entity.missing": ({ entity }: { entity: string }) => `Entity not available: ${entity}`,
   "unit.missing": "The sensor has no unit.",
   "unit.unsupported": ({ unit }: { unit: string }) => `The unit ${unit} is not supported.`,

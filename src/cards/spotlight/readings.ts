@@ -43,7 +43,7 @@ const READING_ORDER = [
   "radon",
 ];
 
-const DEFAULT_HOURS = 24;
+export const DEFAULT_HOURS = 24;
 
 const rank = (order: string[], deviceClass: unknown): number => {
   const i = order.indexOf(String(deviceClass));

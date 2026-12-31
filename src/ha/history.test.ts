@@ -1,7 +1,14 @@
 import { expect, test } from "vitest";
 import { epochMs } from "~/design/epoch";
 import { fakeHass } from "~/testing/hass";
-import { fetchHistory, fetchSamples, numericSamples, valueAt } from "./history";
+import {
+  extremesOf,
+  fetchExtremes,
+  fetchHistory,
+  fetchSamples,
+  numericSamples,
+  valueAt,
+} from "./history";
 
 test("numericSamples keeps the states that are numbers", () => {
   expect(
@@ -66,4 +73,46 @@ test("fetchSamples asks HA for statistics in the sensor's unit", async () => {
     Temporal.Duration.from({ hours: 1 }),
   );
   expect(messages[0]).toMatchObject({ units: { pressure: "inHg" } });
+});
+
+test("extremesOf takes the first of equal samples", () => {
+  const rows = [
+    [epochMs(1), 5],
+    [epochMs(2), 1],
+    [epochMs(3), 1],
+    [epochMs(4), 5],
+  ] as const;
+  expect(extremesOf(rows)).toEqual({ min: rows[1], max: rows[0] });
+  expect(extremesOf([])).toBeNull();
+});
+
+test("fetchExtremes reads the minimum and maximum, not the averages", async () => {
+  const start = Temporal.Now.instant().subtract({ hours: 24 });
+  const at = start.epochMilliseconds;
+  const messages: Record<string, unknown>[] = [];
+  const hass = {
+    ...fakeHass({ language: "en" }),
+    callWS: async <T>(m: { type: string }) => {
+      messages.push(m);
+      return {
+        "sensor.a": [
+          { start: at, end: at + 1, mean: 3, min: 1, max: 9 },
+          { start: at + 1, end: at + 2, mean: 3, min: 2, max: 4 },
+        ],
+      } as T;
+    },
+  };
+  expect(await fetchExtremes(hass, "sensor.a", start)).toEqual({ min: [at, 1], max: [at, 9] });
+  expect(messages).toMatchObject([{ period: "5minute", types: ["min", "max"] }]);
+});
+
+test("fetchExtremes uses the recorded states without statistics", async () => {
+  const time = epochMs(Temporal.Now.instant().epochMilliseconds - 60_000);
+  const hass = {
+    ...fakeHass({ language: "en" }),
+    callWS: async <T>({ type }: { type: string }) =>
+      (type.startsWith("history/") ? { "sensor.a": [{ s: "7", lu: time / 1000 }] } : {}) as T,
+  };
+  const start = Temporal.Now.instant().subtract({ hours: 1 });
+  expect(await fetchExtremes(hass, "sensor.a", start)).toEqual({ min: [time, 7], max: [time, 7] });
 });

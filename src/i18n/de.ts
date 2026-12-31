@@ -134,6 +134,9 @@ export const de: Strings = {
   "editor.trend": "Trend",
   "editor.trend_helper":
     "Zeigt, wie stark sich der Hauptsensor in diesem Zeitraum verändert hat. Bei Luftdruck zeigt 3 h auch die Tendenz.",
+  "editor.min_max": "Minimum und Maximum",
+  "editor.min_max_helper":
+    "Zeigt den tiefsten und höchsten Wert des Hauptsensors in den Stunden des Verlaufs.",
   "editor.min": "Minimum",
   "editor.max": "Maximum",
   "editor.range_helper": "In der Einheit des Sensors. Standard: 950 bis 1050 hPa.",
@@ -208,6 +211,8 @@ export const de: Strings = {
   "beaufort.11": "Orkanartiger Sturm",
   "beaufort.12": "Orkan",
   "trend.change": ({ change, period }) => `${change} in ${period}`,
+  "extremes.min": "Min",
+  "extremes.max": "Max",
   "entity.missing": ({ entity }) => `Entität nicht verfügbar: ${entity}`,
   "unit.missing": "Der Sensor hat keine Einheit.",
   "unit.unsupported": ({ unit }) => `Die Einheit ${unit} wird nicht unterstützt.`,

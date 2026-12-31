@@ -41,7 +41,8 @@ const ARROWS: Record<Tendency, Icon> = {
 };
 
 // As precise as the state. HA may round it further with the entity's display precision.
-const stateDecimals = (state: string | undefined): number => state?.split(".")[1]?.length ?? 0;
+export const stateDecimals = (state: string | undefined): number =>
+  state?.split(".")[1]?.length ?? 0;
 
 export interface TrendOptions {
   entity: string;
