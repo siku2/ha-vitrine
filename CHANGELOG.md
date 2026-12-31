@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [2026.12.7] - 2026-12-31
+
+### Added
+
+- support any number of direction layers on the compass (#67)
+- stack compass markers that would overlap (#69)
+- show the minimum and maximum on the spotlight card (#73)
+
+### Fixed
+
+- mark the sun at night with a muted sun instead of a moon (#68)
+- report the compass card's real height in narrow columns (#71)
+- show the power flow card without a wrapper card (#72)
+
 ## [2026.12.6] - 2026-12-24
 
 ### Added
